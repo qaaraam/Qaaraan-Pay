@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
 import { activeInvite, formatPounds, loadGroup, pausedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
+import Link from "next/link";
+import { unreadCount } from "@/lib/chat";
 import { PayButton } from "../billing-forms";
 import { siteUrl } from "@/lib/site-url";
 import { MoneySection } from "./money-section";
@@ -37,6 +39,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const isOdayga = me.role === "ODAYGA";
   const invite = isOdayga ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
+  const unread = await unreadCount(loaded);
 
   return (
     <div className="grid gap-8">
@@ -65,6 +68,16 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       ) : (
         <BillingSection groupId={group.id} access={me.access} paid={paid} />
       )}
+
+      <Link
+        href={`/groups/${group.id}/chat`}
+        className="flex min-h-14 items-center justify-between rounded-2xl border-2 border-deep p-4 text-lg font-bold text-deep"
+      >
+        <span>Group chat</span>
+        <span className={unread ? "rounded-full bg-deep px-3 py-1 text-white" : "font-normal text-mute"}>
+          {unread ? `${unread} new` : "Open →"}
+        </span>
+      </Link>
 
       <MoneySection viewer={viewer} loaded={loaded} />
 

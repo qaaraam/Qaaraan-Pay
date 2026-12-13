@@ -177,6 +177,7 @@ model Group {
   proofs      Proof[]
   statements  Statement[]
   entries     Entry[]
+  messages    Message[]
 
   @@map("group")
 }
@@ -200,6 +201,8 @@ model Membership {
   subscriptionId     String?          @unique
   subscriptionStatus String?
   paidUntil          DateTime?
+  /// When this member last opened the chat, for the "new messages" count.
+  chatReadAt         DateTime?
 
   @@unique([groupId, userId])
   @@index([userId])
@@ -334,4 +337,21 @@ model StripeEvent {
   receivedAt DateTime @default(now())
 
   @@map("stripe_event")
+}
+
+/// Group chat. The text is encrypted with the group key. Messages are never edited;
+/// a deleted message keeps its place and shows who removed it.
+model Message {
+  id           String    @id @default(uuid())
+  groupId      String
+  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  membershipId String
+  createdAt    DateTime  @default(now())
+  bodyEnc      String
+  deletedAt    DateTime?
+  deletedById  String?
+
+  @@index([groupId, createdAt])
+  @@index([membershipId, createdAt])
+  @@map("message")
 }

@@ -74,7 +74,7 @@ Each phase ends with something Dahir can try on his phone before the next starts
 | 2. Groups (built 13 Dec) | Odayga opens a group, invite link, members register and join | Open a test group and invite people |
 | 3. Money records (built 13 Dec) | Proof upload, accept or reject with reason, statement upload, balance, warnings, corrections | The full statement flow, as in the demo |
 | 4. Payments (built 13 Dec, waiting for Stripe test keys) | Stripe: £10, free first month, £1 a month, grace and pause | Pay with Stripe test cards (no real money) |
-| 5. Chat and staff | Group chat; super admin, admin and support screens (no group data) | Chat; the staff view |
+| 5. Chat and staff (built 13 Dec) | Group chat; super admin, admin and support screens (no group data) | Chat; the staff view |
 | 6. Launch | Somali text checked, security check, privacy policy and terms, real Stripe account, first real group | A real group uses it |
 | 7. Phone apps | iPhone and Android apps, with app store accounts | Install from the stores |
 

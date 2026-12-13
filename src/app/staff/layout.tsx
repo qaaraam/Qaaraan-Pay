@@ -15,7 +15,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
             Access log
           </a>
         )}
-        <span className="ms-auto text-sm text-mute">Staff can see accounts and security only. Group records stay private.</span>
+        <span className="ms-auto text-sm text-mute">Staff see accounts, security and payment status only. Group records and chat stay private.</span>
       </div>
       {children}
     </SignedInShell>

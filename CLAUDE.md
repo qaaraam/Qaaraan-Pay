@@ -8,7 +8,7 @@ Project memory. Read this first. Last updated: 13 December 2026.
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 to 4 are built** (base, groups, money, payments). Live at https://qaaraan-pay.vercel.app (test mode, emails off). Payments stay off until Stripe keys are added. Next: test payments with Stripe test cards, then phase 5 (group chat). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 to 5 are built** (base, groups, money, payments, chat). Live at https://qaaraan-pay.vercel.app (test mode, emails off). Payments stay off until Stripe keys are added. Next: test payments with Stripe test cards, then phase 6 (launch: Somali text, security check, privacy policy, real Stripe and email). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
 
 ## How to run it on this computer
 1. `npm install` (first time only).
@@ -58,6 +58,15 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - **Change card or stop paying:** Stripe's own customer page. Card details never touch the app.
 - **How the app learns about payments:** when the person returns from Stripe, the app asks Stripe to confirm the session belongs to them; and Stripe's webhook (`/api/stripe/webhook`, signed with `STRIPE_WEBHOOK_SECRET`) reports renewals, failed cards and cancellations. Each Stripe event is handled once.
 - **Vercel settings for payments:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Webhook events to choose in Stripe: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`.
+
+## Phase 5: what is built (chat and staff)
+- **Group chat** (`/groups/<id>/chat`): one per group, for active members only (a paused member cannot read it). Text is encrypted with the group key. Up to 1,000 characters; at most 20 messages a minute per person. The page checks for new messages every 10 seconds while it is open. The group page shows how many are new.
+- **No editing.** The sender can delete their own message; the odayga can remove any. The place stays with "Deleted by the sender" or "Removed by the odayga", and the text itself is wiped. Deletions are in the access log; ordinary messages are not.
+- **Staff screens** now show each account's payment status (odayga £10 paid or not; how many groups a member is in and paying in; whether they have a Stripe customer) from `src/lib/staff-billing.ts`, which reads only billing columns, never group names, members, money, proof or chat. A test checks that.
+
+## Logic Claude decided in phase 5 (change any of these)
+- Chat is plain text only: no photos or files, so proof stays in the proof flow.
+- Not built: push notifications or emails for new messages (they need the email service or the phone app).
 
 ## Logic Claude decided in phase 4 (change any of these)
 - A card payment that is late (Stripe "past due") still counts until the paid month ends, then the 7 days' grace starts.
@@ -147,6 +156,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Built phase 5: group chat (encrypted, delete own, odayga removes, unread count) and payment status on staff screens. 78 tests pass.
 - 13 Dec 2026: Built phase 4: Stripe £10 and £1 a month, free month, 7 days grace, pause, Stripe customer page, webhook. Off until Stripe keys are added. 70 tests pass.
 - 13 Dec 2026: Built phase 3: proof of payment, bank CSV statements, matching, balance, bank check and corrections. 57 tests pass; tried member and odayga journeys on a phone-sized screen.
 - 13 Dec 2026: Built phase 2: groups, encryption, invite links, joining, leaving, removing, hand-over. 35 tests pass; tried odayga and member journeys in the browser on a phone-sized screen.

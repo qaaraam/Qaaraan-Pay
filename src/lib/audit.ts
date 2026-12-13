@@ -42,7 +42,9 @@ export type AuditAction =
   | "statement.uploaded"
   | "entry.corrected"
   | "billing.fee_paid"
-  | "billing.member_status";
+  | "billing.member_status"
+  | "chat.deleted_own"
+  | "chat.removed_by_odayga";
 
 export async function audit(entry: {
   action: AuditAction;

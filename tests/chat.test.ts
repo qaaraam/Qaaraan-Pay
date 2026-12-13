@@ -1,0 +1,98 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { db } from "@/lib/db";
+import type { Viewer } from "@/lib/dal";
+import { PER_MINUTE, deleteMessage, postMessage, readChat, unreadCount } from "@/lib/chat";
+import { createGroup, createInvite, joinGroup, loadGroup } from "@/lib/groups";
+import { billingStatus } from "@/lib/staff-billing";
+
+const run = `c${Date.now()}`;
+
+async function person(name: string, role: "USER" | "SUPPORT" = "USER"): Promise<Viewer> {
+  const user = await db.user.create({
+    data: { id: `${name}-${run}`, name, email: `${name}-${run}@example.test`, emailVerified: true, twoFactorEnabled: true, platformRole: role },
+  });
+  return { id: user.id, email: user.email, name: user.name, role, twoFactorEnabled: true };
+}
+
+let odayga: Viewer, amina: Viewer, musa: Viewer, outsider: Viewer;
+let groupId: string;
+const load = async (v: Viewer) => (await loadGroup(v, groupId))!;
+
+beforeAll(async () => {
+  odayga = await person("Hodan");
+  amina = await person("Amina");
+  musa = await person("Musa");
+  outsider = await person("Outsider");
+  groupId = await createGroup(odayga, { name: "Chat fund", purpose: "", goal: "" });
+  const link = await createInvite(odayga, groupId);
+  await joinGroup(amina, link, true);
+  await joinGroup(musa, link, true);
+});
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("group chat", () => {
+  it("lets members write, and stores the text encrypted", async () => {
+    await postMessage(amina, groupId, "  Salaam everyone,\n\n\n\nI paid today.  ");
+    const raw = await db.message.findFirstOrThrow({ where: { groupId } });
+    expect(raw.bodyEnc).not.toContain("paid");
+    const chat = await readChat(await load(musa));
+    expect(chat.at(-1)).toMatchObject({ who: "Amina", text: "Salaam everyone,\n\nI paid today.", mine: false });
+  });
+
+  it("refuses outsiders, empty and too long messages", async () => {
+    await expect(postMessage(outsider, groupId, "hi")).rejects.toThrow("not in this group");
+    await expect(postMessage(amina, groupId, "   ")).rejects.toThrow("Write");
+    await expect(postMessage(amina, groupId, "x".repeat(1001))).rejects.toThrow("at most");
+  });
+
+  it("counts new messages until the member opens the chat", async () => {
+    await postMessage(odayga, groupId, "Thank you Amina");
+    expect(await unreadCount(await load(musa))).toBe(2);
+    await postMessage(musa, groupId, "Me too");
+    expect(await unreadCount(await load(musa))).toBe(0);
+    expect(await unreadCount(await load(amina))).toBe(2);
+  });
+
+  it("lets a member delete only their own message, and the odayga remove any", async () => {
+    const chat = await readChat(await load(odayga));
+    const aminas = chat.find((m) => m.who === "Amina")!;
+    const musas = chat.find((m) => m.who === "Musa")!;
+    await expect(deleteMessage(musa, groupId, aminas.id)).rejects.toThrow("your own");
+    await deleteMessage(musa, groupId, musas.id);
+    await deleteMessage(odayga, groupId, aminas.id);
+    const after = await readChat(await load(amina));
+    expect(after.find((m) => m.id === musas.id)).toMatchObject({ text: null, deleted: "Deleted by the sender" });
+    expect(after.find((m) => m.id === aminas.id)).toMatchObject({ text: null, deleted: "Removed by the odayga" });
+    const raw = await db.message.findUniqueOrThrow({ where: { id: aminas.id } });
+    expect(await load(odayga).then((l) => l.cipher.dec("message", raw.bodyEnc))).toBe("");
+  });
+
+  it("slows down someone sending too fast", async () => {
+    for (let i = 0; i < PER_MINUTE; i++) await db.message.create({ data: { groupId, membershipId: (await load(musa)).me.membershipId, bodyEnc: "x" } });
+    await expect(postMessage(musa, groupId, "one more")).rejects.toThrow("too fast");
+  });
+});
+
+describe("staff payment status", () => {
+  it("shows staff billing facts only, never group data", async () => {
+    const support = await person("Support", "SUPPORT");
+    const status = await billingStatus(support, [odayga.id, amina.id, outsider.id]);
+    expect(status.get(odayga.id)).toMatch(/^odayga/);
+    expect(status.get(amina.id)).toMatch(/member of 1 group, paying in 0/);
+    expect(status.get(outsider.id)).toBe("no groups");
+    expect([...status.values()].join(" ")).not.toMatch(/Chat fund|Amina|Hodan/);
+  });
+
+  it("reads no encrypted group fields", () => {
+    const code = readFileSync("src/lib/staff-billing.ts", "utf8");
+    expect(code).not.toMatch(/Enc\b|wrappedKey|db\.(message|proof|entry|statement|invite)/);
+  });
+
+  it("is not for ordinary users", async () => {
+    expect((await billingStatus(amina, [odayga.id])).size).toBe(0);
+  });
+});

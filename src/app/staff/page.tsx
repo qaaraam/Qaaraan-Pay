@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/dal";
 import { ROLE_LABEL } from "@/lib/roles";
 import { canChangeRole, canLock, listAccounts } from "@/lib/staff";
+import { billingStatus } from "@/lib/staff-billing";
 import { LockForm, RoleForm } from "./staff-forms";
 
 export const metadata: Metadata = { title: "Accounts" };
@@ -14,6 +15,7 @@ export default async function StaffAccountsPage({ searchParams }: PageProps<"/st
   const search = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const page = Math.max(1, Number(params.page) || 1);
   const { rows, total, pages } = await listAccounts(viewer, search, page);
+  const billing = await billingStatus(viewer, rows.map((r) => r.id));
 
   return (
     <div className="grid gap-5">
@@ -37,6 +39,7 @@ export default async function StaffAccountsPage({ searchParams }: PageProps<"/st
                 {ROLE_LABEL[row.platformRole]} · joined {date(row.createdAt)} · email {row.emailVerified ? "confirmed" : "not confirmed"} · two-step{" "}
                 {row.twoFactorEnabled ? "on" : "off"}
               </p>
+              <p className="text-sm text-mute">Payments: {billing.get(row.id)}</p>
               {row.lockedAt && (
                 <p className="mt-1 text-sm font-semibold text-bad">
                   Locked {date(row.lockedAt)}
