@@ -8,7 +8,7 @@ Project memory. Read this first. Last updated: 13 December 2026.
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 (base), 2 (groups and invite links) and 3 (money in and out) are built.** Live at https://qaaraan-pay.vercel.app (test mode, emails off). Next: phase 4 (Stripe: the £10 and £1 a month). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 to 4 are built** (base, groups, money, payments). Live at https://qaaraan-pay.vercel.app (test mode, emails off). Payments stay off until Stripe keys are added. Next: test payments with Stripe test cards, then phase 5 (group chat). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
 
 ## How to run it on this computer
 1. `npm install` (first time only).
@@ -49,6 +49,21 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - **What everyone sees:** balance, money in, money out, progress to the goal, every line with who paid and the running balance. If the bank's balance and the bank lines in the app differ, a red warning shows to everyone.
 - **Corrections:** only the odayga, only who paid (money in from a statement) and the description; dates and amounts never. Every change is listed under the line for everyone, with who and when.
 - All amounts, descriptions, notes, reasons and files are encrypted with the group key. Sums are done in whole pence in code, never by AI.
+
+## Phase 4: what is built (payments)
+- **Off unless `STRIPE_SECRET_KEY` is set:** then everything is free and nothing about payments shows. Use test keys (`sk_test_`) until launch.
+- **Odayga £10 once** (Stripe Checkout). Until it is paid, the odayga can fill in the group but cannot invite, and invite links do not work. The free month starts the day the £10 is paid.
+- **Members £1 a month** (Stripe Checkout, subscription). Free until the group's free month ends; someone who joins later pays from the day they join. Setting it up early takes nothing until the free time ends (a Stripe trial).
+- **7 days' grace**, then the member is paused: they see only a page asking them to pay. Their records stay in the group. The odayga never pays monthly.
+- **Change card or stop paying:** Stripe's own customer page. Card details never touch the app.
+- **How the app learns about payments:** when the person returns from Stripe, the app asks Stripe to confirm the session belongs to them; and Stripe's webhook (`/api/stripe/webhook`, signed with `STRIPE_WEBHOOK_SECRET`) reports renewals, failed cards and cancellations. Each Stripe event is handled once.
+- **Vercel settings for payments:** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Webhook events to choose in Stripe: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`.
+
+## Logic Claude decided in phase 4 (change any of these)
+- A card payment that is late (Stripe "past due") still counts until the paid month ends, then the 7 days' grace starts.
+- A member who leaves and rejoins keeps the time they already paid for.
+- Groups opened while payments were off will be asked for the £10 once payments are switched on (test groups only).
+- Not built yet: reminder emails (they need the email service), refunds (done by staff in Stripe), and payment status on the staff screens.
 
 ## Logic Claude decided in phase 3 (change any of these)
 - Proof files: only the sender and the odayga can open them, because receipts can show bank details. Other members see the payment, not the file.
@@ -132,6 +147,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Built phase 4: Stripe £10 and £1 a month, free month, 7 days grace, pause, Stripe customer page, webhook. Off until Stripe keys are added. 70 tests pass.
 - 13 Dec 2026: Built phase 3: proof of payment, bank CSV statements, matching, balance, bank check and corrections. 57 tests pass; tried member and odayga journeys on a phone-sized screen.
 - 13 Dec 2026: Built phase 2: groups, encryption, invite links, joining, leaving, removing, hand-over. 35 tests pass; tried odayga and member journeys in the browser on a phone-sized screen.
 - 13 Dec 2026: Live sign-up failed: Vercel's Production had no BETTER_AUTH_SECRET or BETTER_AUTH_URL (found with the new `/api/health`). Added the email-off test mode at Dahir's choice.

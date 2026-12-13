@@ -5,6 +5,8 @@ import { groupCipher, hashToken, newGroupKey, newInviteToken, unwrapGroupKey, ty
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { Prisma } from "@/generated/prisma/client";
+import { feeDue, memberAccess, billingOn, type Access } from "@/lib/billing";
+import { GroupError } from "@/lib/errors";
 
 /**
  * Groups, members and invite links. Every function takes the signed-in viewer and checks,
@@ -12,7 +14,7 @@ import { Prisma } from "@/generated/prisma/client";
  * only for an active member of that group.
  */
 
-export class GroupError extends Error {}
+export { GroupError };
 
 export const INVITE_DAYS = 14;
 export const VIEW_LOG_MINUTES = 30;
@@ -57,6 +59,16 @@ function openGroup(group: GroupRow) {
   };
 }
 
+/** A group where the viewer is paused for not paying: only its name, for the page asking them to pay. */
+export async function pausedIn(viewer: Viewer, groupId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(groupId)) return null;
+  const me = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } }, include: { group: true } });
+  if (!me || me.status !== "ACTIVE") return null;
+  const access = memberAccess({ ...me, freeUntil: me.group.freeUntil, billing: billingOn() });
+  if (access.state !== "paused") return null;
+  return { groupId, name: openGroup(me.group).details.name, since: access.since };
+}
+
 /** The viewer's groups, for the account page. */
 export async function myGroups(viewer: Viewer) {
   const rows = await db.membership.findMany({
@@ -82,6 +94,9 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     include: { group: true },
   });
   if (!me || me.status !== "ACTIVE") return null;
+  const access: Access = memberAccess({ ...me, freeUntil: me.group.freeUntil, billing: billingOn() });
+  // A paused member sees only the page asking them to pay. Their records are kept.
+  if (access.state === "paused") return null;
 
   const { cipher, details } = openGroup(me.group);
   const rows = await db.membership.findMany({
@@ -97,7 +112,7 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
   }));
 
   await logViewAtMostEvery(viewer.id, groupId);
-  return { group: details, cipher, me: { membershipId: me.id, role: me.role }, members };
+  return { group: details, cipher, me: { membershipId: me.id, role: me.role, access }, members, feeDue: feeDue(me.group) };
 }
 export type LoadedGroup = NonNullable<Awaited<ReturnType<typeof loadGroup>>>;
 
@@ -202,7 +217,8 @@ export async function activeInvite(groupId: string, cipher: GroupCipher) {
 
 /** A new invite link. Any older link stops working. */
 export async function createInvite(viewer: Viewer, groupId: string) {
-  const { cipher } = await requireOdayga(viewer, groupId);
+  const { cipher, feeDue: unpaid } = await requireOdayga(viewer, groupId);
+  if (unpaid) throw new GroupError("Pay the £10 to open the group first. Then you can invite people.");
   const { token, hash } = newInviteToken();
   const now = new Date();
   await db.$transaction([
@@ -242,6 +258,7 @@ export async function previewInvite(token: string) {
     odaygaName: odayga ? cipher.dec("display-name", odayga.displayNameEnc) : "",
     memberCount,
     cipher,
+    feeDue: feeDue(invite.group),
   };
 }
 
@@ -250,6 +267,7 @@ export async function joinGroup(viewer: Viewer, token: string, consent: boolean)
   const preview = await previewInvite(token);
   if (!preview) throw new GroupError("This invite link has expired or was replaced. Ask the odayga for a new one.");
   const { groupId, cipher } = preview;
+  if (preview.feeDue) throw new GroupError("This group is not open yet. Ask the odayga to finish opening it.");
   const existing = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } } });
   const now = new Date();
 

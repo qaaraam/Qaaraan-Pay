@@ -1,3 +1,4 @@
+import { billingOn } from "@/lib/billing";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -30,7 +31,11 @@ export default async function NewGroupPage() {
         </Alert>
       ) : (
         <>
-          <Alert tone="info">The £10 fee to open a group is not charged yet. Payments come in a later step of the build.</Alert>
+          <Alert tone="info">
+            {billingOn()
+              ? "Fill this in first. On the next page you pay £10 once with Stripe, then you can invite people."
+              : "Test version: the £10 to open a group is not charged."}
+          </Alert>
           <GroupDetailsForm />
         </>
       )}

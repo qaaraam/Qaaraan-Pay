@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
-import { activeInvite, formatPounds, loadGroup } from "@/lib/groups";
+import { activeInvite, formatPounds, loadGroup, pausedIn } from "@/lib/groups";
+import { BillingSection, FeeSection } from "./billing-section";
+import { PayButton } from "../billing-forms";
 import { siteUrl } from "@/lib/site-url";
 import { MoneySection } from "./money-section";
 import { GroupDetailsForm, InviteBox, LeaveGroup, MemberActions } from "../group-forms";
@@ -10,11 +12,26 @@ export const metadata: Metadata = { title: "Your group" };
 
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
 
-export default async function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
+export default async function GroupPage({ params, searchParams }: PageProps<"/groups/[groupId]">) {
   const viewer = await requireViewer();
   const { groupId } = await params;
+  const paidParam = (await searchParams).paid;
+  const paid = typeof paidParam === "string" ? paidParam : undefined;
   const loaded = await loadGroup(viewer, groupId);
-  if (!loaded) notFound();
+  if (!loaded) {
+    const paused = await pausedIn(viewer, groupId);
+    if (!paused) notFound();
+    return (
+      <section className="grid gap-4 rounded-2xl border-2 border-deep p-6">
+        <h1 className="text-3xl font-bold break-words">{paused.name}</h1>
+        <p className="text-lg">
+          Your access is paused because the £1 a month was not paid. Your payments and records in the group are kept. Pay to see the group
+          again.
+        </p>
+        <PayButton groupId={groupId} kind="monthly" label="Pay £1 a month" />
+      </section>
+    );
+  }
 
   const { group, members, me, cipher } = loaded;
   const isOdayga = me.role === "ODAYGA";
@@ -43,9 +60,15 @@ export default async function GroupPage({ params }: PageProps<"/groups/[groupId]
         </dl>
       </section>
 
+      {isOdayga && loaded.feeDue ? (
+        <FeeSection groupId={group.id} paid={paid} />
+      ) : (
+        <BillingSection groupId={group.id} access={me.access} paid={paid} />
+      )}
+
       <MoneySection viewer={viewer} loaded={loaded} />
 
-      {isOdayga && (
+      {isOdayga && !loaded.feeDue && (
         <section className="grid gap-3 rounded-2xl border border-line p-6">
           <h2 className="text-2xl font-bold">Invite people</h2>
           <p className="text-mute">Send this link to the people in your group, for example on WhatsApp. They create an account and join.</p>

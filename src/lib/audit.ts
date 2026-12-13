@@ -40,7 +40,9 @@ export type AuditAction =
   | "proof.rejected"
   | "proof.file_opened"
   | "statement.uploaded"
-  | "entry.corrected";
+  | "entry.corrected"
+  | "billing.fee_paid"
+  | "billing.member_status";
 
 export async function audit(entry: {
   action: AuditAction;

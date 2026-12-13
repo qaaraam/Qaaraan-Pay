@@ -34,6 +34,8 @@ model User {
   platformRole     PlatformRole @default(USER)
   /// When set, the person cannot sign in and their sessions are removed.
   lockedAt         DateTime?
+  /// The Stripe customer that pays this person\'s fees. Card details stay with Stripe.
+  stripeCustomerId String?      @unique
   lockedReason     String?
 
   sessions   Session[]
@@ -152,21 +154,23 @@ enum MembershipStatus {
 }
 
 model Group {
-  id         String    @id @default(uuid())
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id            String    @id @default(uuid())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   /// The group's own key, locked with the master key (QP_MASTER_KEY).
-  wrappedKey String
-  nameEnc    String
-  purposeEnc String
+  wrappedKey    String
+  nameEnc       String
+  purposeEnc    String
   /// Goal in pence, encrypted. Empty means no goal.
-  goalEnc    String
+  goalEnc       String
   /// One group per odayga: the database refuses a second.
-  odaygaId   String    @unique
+  odaygaId      String    @unique
   /// The group's free first month ends here.
-  freeUntil  DateTime
+  freeUntil     DateTime
   /// When the £10 was paid (Stripe comes in phase 4).
-  feePaidAt  DateTime?
+  feePaidAt     DateTime?
+  /// The Stripe Checkout session that paid the £10.
+  feeCheckoutId String?   @unique
 
   memberships Membership[]
   invites     Invite[]
@@ -178,20 +182,24 @@ model Group {
 }
 
 model Membership {
-  id               String           @id @default(uuid())
-  groupId          String
-  group            Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  userId           String
-  role             GroupRole        @default(MEMBER)
-  status           MembershipStatus @default(ACTIVE)
+  id                 String           @id @default(uuid())
+  groupId            String
+  group              Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId             String
+  role               GroupRole        @default(MEMBER)
+  status             MembershipStatus @default(ACTIVE)
   /// The name the group sees, encrypted.
-  displayNameEnc   String
+  displayNameEnc     String
   /// When they agreed that the group sees their name and payments.
-  consentAt        DateTime
-  joinedAt         DateTime         @default(now())
-  endedAt          DateTime?
+  consentAt          DateTime
+  joinedAt           DateTime         @default(now())
+  endedAt            DateTime?
   /// Why the odayga removed them, encrypted.
-  removedReasonEnc String?
+  removedReasonEnc   String?
+  /// The member\'s £1 a month. Status as Stripe reports it; paidUntil is the end of the paid (or free trial) period.
+  subscriptionId     String?          @unique
+  subscriptionStatus String?
+  paidUntil          DateTime?
 
   @@unique([groupId, userId])
   @@index([userId])
@@ -317,4 +325,13 @@ model EntryChange {
 
   @@index([entryId])
   @@map("entry_change")
+}
+
+/// Stripe events already handled, so a repeated event changes nothing.
+model StripeEvent {
+  id         String   @id
+  type       String
+  receivedAt DateTime @default(now())
+
+  @@map("stripe_event")
 }
