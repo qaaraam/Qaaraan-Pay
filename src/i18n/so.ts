@@ -1,9 +1,9 @@
 import type { Dict } from "./en";
 
 /**
- * Somali. DRAFT by Claude, 13 Dec 2026: every line waits for Dahir's corrections.
- * It is hidden on the live site until he approves it (Vercel setting QP_SOMALI=1).
- * Words chosen (to confirm): akoon, furaha sirta ah (password), xaqiijinta laba tallaabo (two-step login),
+ * Somali. Drafted by Claude and approved by Dahir on 13 Dec 2026 ("Somali is fine, turn it on").
+ * Any new or changed line is a draft again until he approves it.
+ * Approved words: akoon, furaha sirta ah (password), xaqiijinta laba tallaabo (two-step login),
  * caddayn (proof), kashfi / kashfiga bangiga (statement), haraaga (balance), hadaf (goal), gini (pound).
  */
 export const so: Dict = {

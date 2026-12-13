@@ -1,6 +1,6 @@
 /**
- * Somali is shown only where it is switched on: always in development, and live only once
- * Dahir has approved the wording (Vercel setting QP_SOMALI=1). Until then everyone sees English.
+ * Somali was approved by Dahir on 13 Dec 2026, so it is on everywhere.
+ * To hide it again without a code change, set QP_SOMALI=0 in Vercel and redeploy.
  */
-export const somaliOn = () => process.env.QP_SOMALI === "1" || process.env.NODE_ENV !== "production";
+export const somaliOn = () => process.env.QP_SOMALI !== "0";
 export const LANG_COOKIE = "qp_lang";

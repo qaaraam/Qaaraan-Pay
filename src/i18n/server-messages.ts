@@ -3,7 +3,7 @@ import type { Lang } from "./format";
 /**
  * Somali for the messages the server code sends back (errors in src/lib).
  * Keyed by the exact English text, so the server code stays in English and the tests keep working.
- * DRAFT by Claude, 13 Dec 2026: waits for Dahir's corrections like so.ts.
+ * Approved by Dahir on 13 Dec 2026 together with so.ts. New lines need his approval.
  */
 export const SO_MESSAGES: Record<string, string> = {
   "Add a photo or PDF of the payment.": "Ku dar sawir ama PDF ah lacag bixinta.",
