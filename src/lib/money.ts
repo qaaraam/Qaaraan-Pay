@@ -143,8 +143,11 @@ export async function openProofFile(viewer: Viewer, groupId: string, proofId: st
   const proof = await db.proof.findFirst({ where: { id: proofId, groupId } });
   if (!proof) return null;
   if (loaded.me.role !== "ODAYGA" && proof.membershipId !== loaded.me.membershipId) return null;
+  const bytes = loaded.cipher.decBytes("proof-file", Buffer.from(proof.fileEnc));
+  // The sender closed their account: the photo is gone, the record stays.
+  if (!bytes.length) return null;
   await audit({ action: "proof.file_opened", actorId: viewer.id, targetType: "group", targetId: groupId });
-  return { bytes: loaded.cipher.decBytes("proof-file", Buffer.from(proof.fileEnc)), type: proof.fileType };
+  return { bytes, type: proof.fileType };
 }
 
 export async function decideProof(viewer: Viewer, groupId: string, proofId: string, decision: "accept" | "reject", reason: string) {

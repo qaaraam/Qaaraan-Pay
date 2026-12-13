@@ -81,6 +81,19 @@ export default async function AccountPage() {
         </form>
       </section>
 
+      <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <h2 className="text-2xl font-bold">Your data</h2>
+        <p className="text-mute">Get a copy of everything Qaaraan Pay holds about you, or close your account.</p>
+        <div className="flex flex-wrap gap-3">
+          <a href="/account/data" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 py-2 font-semibold hover:bg-soft">
+            Download my data
+          </a>
+          <ButtonLink href="/account/close" variant="plain">
+            Close my account
+          </ButtonLink>
+        </div>
+      </section>
+
       {isStaff(viewer.role) && viewer.twoFactorEnabled && (
         <ButtonLink href="/staff" className="justify-self-start">
           Open staff screens

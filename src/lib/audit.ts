@@ -44,7 +44,9 @@ export type AuditAction =
   | "billing.fee_paid"
   | "billing.member_status"
   | "chat.deleted_own"
-  | "chat.removed_by_odayga";
+  | "chat.removed_by_odayga"
+  | "account.data_downloaded"
+  | "account.closed";
 
 export async function audit(entry: {
   action: AuditAction;

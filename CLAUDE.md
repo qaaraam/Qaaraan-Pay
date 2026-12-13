@@ -72,6 +72,17 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Account page: switch for the daily chat email.
 - Tests: `tests/notices.test.ts` (Resend stood in by a fake; checks that no group data is in any email).
 
+## Phase 6, step 3: data rights (built 13 Dec 2026)
+- `src/lib/data-rights.ts`. Download: `/account/data` (JSON of the person's own data only; proof photos not included). Close: `/account/close`, then `/closed`.
+- Tests: `tests/data-rights.test.ts`.
+
+## Logic Claude decided for data rights (change any of these)
+- Closing needs the password and typing CLOSE.
+- Staff can't close their own account (the super admin changes their role first). An odayga with members must hand over first. An odayga alone in their group: the group is deleted with the account.
+- On closing: Stripe £1 a month cancelled; goodbye email sent; name, email, password, two-step login and sessions removed; account kept as a locked "Closed account" row so old records still point somewhere.
+- In the group: name becomes "Former member"; chat text wiped ("Deleted by the sender"); waiting proofs deleted; decided proofs keep date, amount and decision but lose photo, file name and note; statement lines stay, so totals don't change.
+- The download leaves out other members' details, passwords, tokens and proof photos.
+
 ## Logic Claude decided for emails (change any of these)
 - Emails never carry group data: no group name, amounts, reasons, names or message text. Only "something happened" and a link. Reason: emails sit unencrypted in inboxes.
 - Sign-in emails (confirm, reset) stop the action if they fail. Notices never stop the action.
@@ -171,6 +182,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Phase 6 step 3, data rights: download my data and close my account. 94 tests pass.
 - 13 Dec 2026: Phase 6 step 2, security check (`SECURITY-CHECK-2026-12-13.md`): paid-until only from money really taken, staff log no longer names removed members, odayga needs two-step login on every action, Stripe retries handled, Content Security Policy added. 89 tests pass.
 - 13 Dec 2026: Phase 6 step 1, emails: Resend sending, proof and payment notices, daily reminders and chat summary, chat email switch. 85 tests pass. Live needs RESEND_API_KEY, EMAIL_FROM and CRON_SECRET in Vercel.
 - 13 Dec 2026: Wrote the phase 6 launch plan with live prices (`PHASE-6-LAUNCH.md`, phone page https://claude.ai/artifact/EkXGUh4xbkzrTkMyjfJyae). Waiting for Dahir's decisions.
