@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { Alert, AuthShell, Button, Field } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 export default function ForgotPasswordPage() {
+  const t = useT();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +18,7 @@ export default function ForgotPasswordPage() {
     const { error } = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
     setBusy(false);
     if (error?.status === 429) {
-      setError("Too many requests. Wait a few minutes, then try again.");
+      setError(t("forgot.errTooMany"));
       return;
     }
     // Same answer whether or not the email has an account, so nobody can test addresses.
@@ -24,15 +26,15 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell title="Reset your password">
+    <AuthShell title={t("forgot.title")}>
       {sent ? (
-        <Alert tone="good">If that email has an account, a reset link is on its way. It works for 30 minutes.</Alert>
+        <Alert tone="good">{t("forgot.sent")}</Alert>
       ) : (
         <form onSubmit={onSubmit} className="grid gap-5">
-          <Field label="Email" name="email" id="email" type="email" required autoComplete="email" />
+          <Field label={t("common.email")} name="email" id="email" type="email" required autoComplete="email" />
           {error && <Alert>{error}</Alert>}
           <Button type="submit" disabled={busy}>
-            {busy ? "Sending…" : "Send reset link"}
+            {busy ? t("forgot.busy") : t("forgot.button")}
           </Button>
         </form>
       )}

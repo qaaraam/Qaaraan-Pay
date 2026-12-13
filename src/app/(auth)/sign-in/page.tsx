@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell, safeNext } from "@/components/ui";
+import { getT } from "@/i18n/server";
 import { SignInForm } from "./sign-in-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("common.signIn") };
+}
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const { next } = await searchParams;
+  const t = await getT();
   return (
     <AuthShell
-      title="Sign in"
+      title={t("common.signIn")}
       foot={
         <>
-          New here?{" "}
+          {t("signIn.newHere")}{" "}
           <Link href={`/sign-up?next=${encodeURIComponent(safeNext(next))}`} className="font-semibold text-white underline">
-            Create an account
+            {t("common.createAccount")}
           </Link>
         </>
       }

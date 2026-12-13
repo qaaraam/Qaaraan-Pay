@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { deleteMessage, postMessage } from "@/lib/chat";
@@ -15,7 +16,7 @@ export async function postMessageAction(_prev: FormState, form: FormData): Promi
   try {
     await postMessage(viewer, groupId, text);
   } catch (error) {
-    if (error instanceof GroupError) return { ok: false, message: error.message };
+    if (error instanceof GroupError) return { ok: false, message: (await getT()).msg(error.message) };
     throw error;
   }
   revalidatePath(`/groups/${groupId}/chat`);
@@ -29,7 +30,7 @@ export async function deleteMessageAction(_prev: FormState, form: FormData): Pro
   try {
     await deleteMessage(viewer, groupId, messageId);
   } catch (error) {
-    if (error instanceof GroupError) return { ok: false, message: error.message };
+    if (error instanceof GroupError) return { ok: false, message: (await getT()).msg(error.message) };
     throw error;
   }
   revalidatePath(`/groups/${groupId}/chat`);

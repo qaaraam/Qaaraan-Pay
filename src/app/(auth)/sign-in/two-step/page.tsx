@@ -3,9 +3,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, AuthShell, Button, Field } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 export default function TwoStepPage() {
   const router = useRouter();
+  const t = useT();
   const [useBackup, setUseBackup] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,7 +22,7 @@ export default function TwoStepPage() {
       : await authClient.twoFactor.verifyTotp({ code });
     setBusy(false);
     if (error) {
-      setError(error.status === 429 ? "Too many tries. Wait a few minutes." : "That code did not work. Try again.");
+      setError(error.status === 429 ? t("code.errTooMany") : t("code.errWrong"));
       return;
     }
     const saved = sessionStorage.getItem("qp-next") ?? "";
@@ -30,16 +32,12 @@ export default function TwoStepPage() {
   }
 
   return (
-    <AuthShell title="Enter your code">
+    <AuthShell title={t("code.title")}>
       <form onSubmit={onSubmit} className="grid gap-5">
-        <p className="text-mute">
-          {useBackup
-            ? "Type one of the backup codes you saved. Each code works once."
-            : "Open your authenticator app and type the 6-digit code for Qaaraan Pay."}
-        </p>
+        <p className="text-mute">{useBackup ? t("code.backupHelp") : t("code.appHelp")}</p>
         <Field
           key={useBackup ? "backup" : "totp"}
-          label={useBackup ? "Backup code" : "6-digit code"}
+          label={useBackup ? t("code.backupLabel") : t("code.appLabel")}
           name="code"
           id="code"
           required
@@ -50,10 +48,10 @@ export default function TwoStepPage() {
         />
         {error && <Alert>{error}</Alert>}
         <Button type="submit" disabled={busy}>
-          {busy ? "Checking…" : "Continue"}
+          {busy ? t("code.busy") : t("code.continue")}
         </Button>
         <Button type="button" variant="plain" onClick={() => setUseBackup(!useBackup)}>
-          {useBackup ? "Use the app code instead" : "Use a backup code"}
+          {useBackup ? t("code.useApp") : t("code.useBackup")}
         </Button>
       </form>
     </AuthShell>

@@ -4,20 +4,22 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Alert, AuthShell, Button, Field } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 function ResetForm() {
   const params = useSearchParams();
+  const t = useT();
   const token = params.get("token") ?? "";
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(params.get("error") ? "This link has expired or was already used. Ask for a new one." : "");
+  const [error, setError] = useState(params.get("error") ? t("reset.expired") : "");
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const newPassword = String(form.get("password") ?? "");
     if (newPassword !== String(form.get("confirm") ?? "")) {
-      setError("The two passwords are not the same.");
+      setError(t("signUp.errSame"));
       return;
     }
     setBusy(true);
@@ -25,7 +27,7 @@ function ResetForm() {
     const { error } = await authClient.resetPassword({ newPassword, token });
     setBusy(false);
     if (error) {
-      setError(error.message ?? "This link has expired or was already used. Ask for a new one.");
+      setError(t.lang === "en" && error.message ? error.message : t("reset.expired"));
       return;
     }
     setDone(true);
@@ -34,9 +36,9 @@ function ResetForm() {
   if (done)
     return (
       <Alert tone="good">
-        Your password is changed and you are signed out everywhere.{" "}
+        {t("reset.done")}{" "}
         <Link href="/sign-in" className="font-semibold underline">
-          Sign in
+          {t("common.signIn")}
         </Link>
       </Alert>
     );
@@ -44,31 +46,36 @@ function ResetForm() {
   if (!token)
     return (
       <Alert>
-        This link is not complete.{" "}
+        {t("reset.incomplete")}{" "}
         <Link href="/forgot-password" className="font-semibold underline">
-          Ask for a new one
+          {t("reset.askNew")}
         </Link>
       </Alert>
     );
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <Field label="New password" name="password" id="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" hint="At least 10 characters." />
-      <Field label="New password again" name="confirm" id="confirm" type="password" required minLength={10} autoComplete="new-password" />
+      <Field label={t("reset.new")} name="password" id="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" hint={t("reset.hint")} />
+      <Field label={t("reset.newAgain")} name="confirm" id="confirm" type="password" required minLength={10} autoComplete="new-password" />
       {error && <Alert>{error}</Alert>}
       <Button type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save new password"}
+        {busy ? t("common.saving") : t("reset.button")}
       </Button>
     </form>
   );
 }
 
+function Title({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  return <AuthShell title={t("reset.title")}>{children}</AuthShell>;
+}
+
 export default function ResetPasswordPage() {
   return (
-    <AuthShell title="Choose a new password">
+    <Title>
       <Suspense>
         <ResetForm />
       </Suspense>
-    </AuthShell>
+    </Title>
   );
 }

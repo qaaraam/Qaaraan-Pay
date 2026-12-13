@@ -5,37 +5,34 @@ import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
 import { requireViewer } from "@/lib/dal";
 import { isOdaygaSomewhere } from "@/lib/groups";
+import { getT } from "@/i18n/server";
 import { GroupDetailsForm } from "../group-forms";
 
-export const metadata: Metadata = { title: "Open a group" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("newGroup.title") };
+}
 
 export default async function NewGroupPage() {
   const viewer = await requireViewer();
   if (await isOdaygaSomewhere(viewer.id)) redirect("/account");
+  const t = await getT();
 
   return (
     <div className="grid max-w-xl gap-6">
       <div>
-        <h1 className="text-4xl leading-tight font-bold">Open a group</h1>
-        <p className="mt-2 text-mute">
-          You become the group&apos;s odayga: you invite people, check their proof of payment and upload the bank statements. Each odayga
-          runs one group.
-        </p>
+        <h1 className="text-4xl leading-tight font-bold">{t("newGroup.title")}</h1>
+        <p className="mt-2 text-mute">{t("newGroup.text")}</p>
       </div>
       {!viewer.twoFactorEnabled ? (
         <Alert>
-          An odayga must use two-step login, because you look after everyone&apos;s records.{" "}
+          {t("newGroup.need2fa")}{" "}
           <Link href="/account/security" className="font-semibold underline">
-            Switch it on first
+            {t("newGroup.switchFirst")}
           </Link>
         </Alert>
       ) : (
         <>
-          <Alert tone="info">
-            {billingOn()
-              ? "Fill this in first. On the next page you pay £10 once with Stripe, then you can invite people."
-              : "Test version: the £10 to open a group is not charged."}
-          </Alert>
+          <Alert tone="info">{billingOn() ? t("newGroup.payNext") : t("newGroup.testFree")}</Alert>
           <GroupDetailsForm />
         </>
       )}

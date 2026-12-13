@@ -5,17 +5,22 @@ import { JoinForm } from "@/app/groups/group-forms";
 import { getViewer } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { previewInvite } from "@/lib/groups";
+import { rich } from "@/i18n/rich";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Join a group", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("join.title"), robots: { index: false, follow: false } };
+}
 
 export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   const { token } = await params;
+  const t = await getT();
   const invite = await previewInvite(token);
 
   if (!invite) {
     return (
-      <AuthShell title="This link does not work">
-        <p className="text-lg">The invite link has expired or was replaced. Ask your group&apos;s odayga for a new one.</p>
+      <AuthShell title={t("join.badTitle")}>
+        <p className="text-lg">{t("join.badText")}</p>
       </AuthShell>
     );
   }
@@ -32,23 +37,19 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   }
 
   return (
-    <AuthShell title={`Join ${invite.groupName}`}>
+    <AuthShell title={t("join.joinGroup", { group: invite.groupName })}>
       <p className="mb-6 text-lg">
-        {invite.odaygaName ? (
-          <>
-            <b>{invite.odaygaName}</b> invited you to save together.{" "}
-          </>
-        ) : null}
-        The group has {invite.memberCount} {invite.memberCount === 1 ? "member" : "members"}. Everyone sees every payment in and out.
+        {invite.odaygaName ? <>{rich(t("join.invited"), { name: <b>{invite.odaygaName}</b> })} </> : null}
+        {invite.memberCount === 1 ? t("join.countOne") : t("join.countMany", { n: invite.memberCount })}
       </p>
       {viewer ? (
         <JoinForm token={token} groupName={invite.groupName} />
       ) : (
         <div className="grid gap-3">
-          <p className="text-mute">First create an account, or sign in if you already have one. Then you come back here to join.</p>
-          <ButtonLink href={`/sign-up?next=${encodeURIComponent(here)}`}>Create an account</ButtonLink>
+          <p className="text-mute">{t("join.first")}</p>
+          <ButtonLink href={`/sign-up?next=${encodeURIComponent(here)}`}>{t("common.createAccount")}</ButtonLink>
           <ButtonLink href={`/sign-in?next=${encodeURIComponent(here)}`} variant="plain">
-            Sign in
+            {t("common.signIn")}
           </ButtonLink>
         </div>
       )}

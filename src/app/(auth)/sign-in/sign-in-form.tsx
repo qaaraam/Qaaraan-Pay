@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 export function SignInForm({ next }: { next: string }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,13 +26,13 @@ export function SignInForm({ next }: { next: string }) {
     setBusy(false);
     if (error) {
       if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
-        setError("Please confirm your email first. We just sent you a new link.");
+        setError(t("signIn.errConfirm"));
       } else if (error.status === 403) {
-        setError(error.message ?? "This account cannot sign in.");
+        setError(t.lang === "en" && error.message ? error.message : t("signIn.errBlocked"));
       } else if (error.status === 429) {
-        setError("Too many tries. Wait a minute, then try again.");
+        setError(t("signIn.errTooMany"));
       } else {
-        setError("That email and password do not match.");
+        setError(t("signIn.errWrong"));
       }
       return;
     }
@@ -42,14 +44,14 @@ export function SignInForm({ next }: { next: string }) {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <Field label="Email" name="email" id="email" type="email" required autoComplete="email" />
-      <Field label="Password" name="password" id="password" type="password" required autoComplete="current-password" />
+      <Field label={t("common.email")} name="email" id="email" type="email" required autoComplete="email" />
+      <Field label={t("common.password")} name="password" id="password" type="password" required autoComplete="current-password" />
       {error && <Alert>{error}</Alert>}
       <Button type="submit" disabled={busy}>
-        {busy ? "Signing in…" : "Sign in"}
+        {busy ? t("signIn.busy") : t("common.signIn")}
       </Button>
       <Link href="/forgot-password" className="text-center font-semibold text-deep underline">
-        Forgot your password?
+        {t("signIn.forgot")}
       </Link>
     </form>
   );

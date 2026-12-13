@@ -5,9 +5,12 @@ import { Alert, Button, Field } from "@/components/ui";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { TERMS_VERSION } from "@/lib/legal";
+import { useT } from "@/i18n/client";
+import { rich } from "@/i18n/rich";
 
 export function SignUpForm({ next }: { next: string }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -18,11 +21,11 @@ export function SignUpForm({ next }: { next: string }) {
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
     if (form.get("terms") !== "yes") {
-      setError("Please agree to the terms of use and privacy policy.");
+      setError(t("signUp.errAgree"));
       return;
     }
     if (password !== String(form.get("confirm") ?? "")) {
-      setError("The two passwords are not the same.");
+      setError(t("signUp.errSame"));
       return;
     }
     setBusy(true);
@@ -30,7 +33,11 @@ export function SignUpForm({ next }: { next: string }) {
     const { data, error } = await authClient.signUp.email({ name, email, password, callbackURL: next, termsVersion: TERMS_VERSION });
     setBusy(false);
     if (error) {
-      setError(error.message ?? "Could not create the account. Please try again.");
+      const code = error.code ?? "";
+      if (code.includes("ALREADY_EXISTS")) setError(t("signUp.errExists"));
+      else if (code.includes("COMPROMISED")) setError(t("signUp.errLeaked"));
+      else if (code.includes("TOO_SHORT")) setError(t("signUp.errShort"));
+      else setError(t.lang === "en" && error.message ? error.message : t("signUp.errFail"));
       return;
     }
     // In test mode without email the account is signed in straight away.
@@ -42,12 +49,18 @@ export function SignUpForm({ next }: { next: string }) {
     router.push(`/check-email?email=${encodeURIComponent(email)}`);
   }
 
+  const link = (href: string, text: string) => (
+    <Link href={href} target="_blank" className="font-semibold underline">
+      {text}
+    </Link>
+  );
+
   return (
     <form onSubmit={onSubmit} className="grid gap-5" noValidate={false}>
-      <Field label="Your name" name="name" id="name" required maxLength={60} autoComplete="name" />
-      <Field label="Email" name="email" id="email" type="email" required autoComplete="email" />
+      <Field label={t("signUp.name")} name="name" id="name" required maxLength={60} autoComplete="name" />
+      <Field label={t("common.email")} name="email" id="email" type="email" required autoComplete="email" />
       <Field
-        label="Password"
+        label={t("common.password")}
         name="password"
         id="password"
         type="password"
@@ -55,26 +68,16 @@ export function SignUpForm({ next }: { next: string }) {
         minLength={10}
         maxLength={128}
         autoComplete="new-password"
-        hint="At least 10 characters. A short sentence is easy to remember."
+        hint={t("signUp.passwordHint")}
       />
-      <Field label="Password again" name="confirm" id="confirm" type="password" required minLength={10} autoComplete="new-password" />
+      <Field label={t("signUp.again")} name="confirm" id="confirm" type="password" required minLength={10} autoComplete="new-password" />
       <label className="flex items-start gap-3">
         <input type="checkbox" name="terms" value="yes" required className="mt-0.5 h-6 w-6 shrink-0 accent-deep" />
-        <span>
-          I am 18 or over and I agree to the{" "}
-          <Link href="/terms" target="_blank" className="font-semibold underline">
-            terms of use
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" target="_blank" className="font-semibold underline">
-            privacy policy
-          </Link>
-          .
-        </span>
+        <span>{rich(t("signUp.agree"), { terms: link("/terms", t("signUp.terms")), privacy: link("/privacy", t("signUp.privacy")) })}</span>
       </label>
       {error && <Alert>{error}</Alert>}
       <Button type="submit" disabled={busy}>
-        {busy ? "Creating…" : "Create account"}
+        {busy ? t("signUp.busy") : t("signUp.button")}
       </Button>
     </form>
   );

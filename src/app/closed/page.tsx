@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Account closed" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("closed.title") };
+}
 
-export default function ClosedPage() {
+export default async function ClosedPage() {
+  const t = await getT();
   return (
     <main className="mx-auto grid max-w-xl gap-4 px-5 py-16">
-      <h1 className="text-4xl font-bold">Your account is closed</h1>
-      <p className="text-lg">Your personal details are removed and you are signed out. Thank you for using Qaaraan Pay.</p>
+      <h1 className="text-4xl font-bold">{t("closed.title")}</h1>
+      <p className="text-lg">{t("closed.text")}</p>
       <Link href="/" className="font-semibold underline">
-        Back to the home page
+        {t("closed.home")}
       </Link>
     </main>
   );

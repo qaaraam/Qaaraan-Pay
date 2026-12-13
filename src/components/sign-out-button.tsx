@@ -1,9 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 export function SignOutButton() {
   const router = useRouter();
+  const t = useT();
   return (
     <button
       type="button"
@@ -14,7 +16,7 @@ export function SignOutButton() {
         router.refresh();
       }}
     >
-      Sign out
+      {t("nav.signOut")}
     </button>
   );
 }

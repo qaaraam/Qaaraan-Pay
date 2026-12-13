@@ -76,6 +76,14 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - `src/lib/data-rights.ts`. Download: `/account/data` (JSON of the person's own data only; proof photos not included). Close: `/account/close`, then `/closed`.
 - Tests: `tests/data-rights.test.ts`.
 
+## Phase 6, step 5: Somali language switch (built 13 Dec 2026)
+- Every member and odayga screen reads its text from `src/i18n/en.ts`; the Somali is in `src/i18n/so.ts` (same keys). Server error messages stay in English in `src/lib` and are translated at the edge by `src/i18n/server-messages.ts`, keyed by the exact English text.
+- **Adding or changing text:** add the key to `en.ts` and `so.ts` (the test `tests/i18n.test.ts` fails if Somali is missing or its {blanks} differ). A new `GroupError("...")` needs a Somali line in `server-messages.ts` (the same test checks).
+- **The Somali is a DRAFT** until Dahir approves it. Review page: https://claude.ai/artifact/VbFQwYXo72fcY42vsBE8pQ (file `docs/somali-review/index.html`, rebuilt from the word lists). Live, Somali is hidden: the English/Soomaali buttons only appear when Vercel has `QP_SOMALI=1` (always on in development).
+- The choice is saved in the `qp_lang` cookie for a year. `<html lang>` follows it.
+- Still English only: privacy and terms pages (a Somali note says so), emails, staff screens, bank CSV line problems.
+- Somali rules: read `MIDNIMO-AI-OS/references/somali-rules.md` before changing any Somali. Dahir's corrections become rules there.
+
 ## Phase 6, step 4: privacy policy and terms (built 13 Dec 2026)
 - Pages `/privacy` and `/terms`, a footer on every page, a box on sign-up, a privacy link on the join page.
 - `src/lib/legal.ts`: business name, address, contact email and ICO number are still empty (Dahir decides). Until they are filled, both pages show a Draft notice and orange "to be added" marks; `/api/health` shows `legalDetailsReady: false`.
@@ -196,6 +204,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Phase 6 step 5, Somali language switch on every member screen; Somali drafted (373 lines) and hidden live until Dahir approves. 99 tests pass.
 - 13 Dec 2026: Phase 6 step 4, privacy policy and terms pages, sign-up agreement box (enforced on the server), footer links. 95 tests pass. Business details still to be added.
 - 13 Dec 2026: Phase 6 step 3, data rights: download my data and close my account. 94 tests pass.
 - 13 Dec 2026: Phase 6 step 2, security check (`SECURITY-CHECK-2026-12-13.md`): paid-until only from money really taken, staff log no longer names removed members, odayga needs two-step login on every action, Stripe retries handled, Content Security Policy added. 89 tests pass.

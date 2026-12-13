@@ -5,6 +5,7 @@ import { requireViewer } from "@/lib/dal";
 import { GroupError } from "@/lib/groups";
 import { MAX_PROOF_BYTES, correctEntry, decideProof, submitProof, uploadStatement } from "@/lib/money";
 import type { FormState } from "./actions";
+import { getT } from "@/i18n/server";
 
 // Every action checks the signed-in person and their role on the server again.
 
@@ -12,12 +13,13 @@ const id = z.string().uuid();
 const MAX_CSV_BYTES = 2 * 1024 * 1024;
 
 async function run(groupId: string, work: () => Promise<string | void>): Promise<FormState> {
+  const t = await getT();
   try {
     const message = await work();
     revalidatePath(`/groups/${groupId}`);
-    return { ok: true, message: message || "Done." };
+    return { ok: true, message: message || t("common.done") };
   } catch (error) {
-    if (error instanceof GroupError) return { ok: false, message: error.message };
+    if (error instanceof GroupError) return { ok: false, message: t.msg(error.message) };
     throw error;
   }
 }
@@ -26,8 +28,9 @@ export async function submitProofAction(_prev: FormState, form: FormData): Promi
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Add a photo or PDF of the payment." };
-  if (file.size > MAX_PROOF_BYTES) return { ok: false, message: "The file is too big. The most is 4 MB." };
+  const t = await getT();
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("pf.errFile") };
+  if (file.size > MAX_PROOF_BYTES) return { ok: false, message: t.msg("The file is too big. The most is 4 MB.") };
   return run(groupId, async () => {
     await submitProof(viewer, groupId, {
       amount: String(form.get("amount") ?? ""),
@@ -35,7 +38,7 @@ export async function submitProofAction(_prev: FormState, form: FormData): Promi
       note: String(form.get("note") ?? ""),
       file: { bytes: Buffer.from(await file.arrayBuffer()), name: file.name },
     });
-    return "Sent. The odayga will check it, and it shows in the statement once accepted.";
+    return t("msg.proofSent");
   });
 }
 
@@ -45,9 +48,10 @@ export async function decideProofAction(_prev: FormState, form: FormData): Promi
   const proofId = id.parse(form.get("proofId"));
   const decision = z.enum(["accept", "reject"]).parse(form.get("decision"));
   const reason = z.string().max(1000).parse(form.get("reason") ?? "");
+  const t = await getT();
   return run(groupId, async () => {
     await decideProof(viewer, groupId, proofId, decision, reason);
-    return decision === "accept" ? "Accepted. It is now in the statement." : "Rejected. The member can see your reason.";
+    return decision === "accept" ? t("msg.accepted") : t("msg.rejected");
   });
 }
 
@@ -55,17 +59,18 @@ export async function uploadStatementAction(_prev: FormState, form: FormData): P
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose the CSV file from your bank." };
-  if (file.size > MAX_CSV_BYTES) return { ok: false, message: "The file is too big. The most is 2 MB." };
+  const t = await getT();
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("msg.chooseCsv") };
+  if (file.size > MAX_CSV_BYTES) return { ok: false, message: t("msg.csvBig") };
   return run(groupId, async () => {
     const r = await uploadStatement(viewer, groupId, { name: file.name, text: await file.text() });
     const parts = [
-      `${r.lines} lines read.`,
-      `${r.added} added.`,
-      r.matched ? `${r.matched} matched to accepted proofs.` : "",
-      r.skipped ? `${r.skipped} were already in the app.` : "",
-      r.hasBalance ? "" : "The file has no balance column, so the app cannot compare with the bank.",
-      r.problems.length ? `${r.problems.length} lines could not be read: ${r.problems.slice(0, 3).join(" ")}` : "",
+      t("msg.stLines", { n: r.lines }),
+      t("msg.stAdded", { n: r.added }),
+      r.matched ? t("msg.stMatched", { n: r.matched }) : "",
+      r.skipped ? t("msg.stSkipped", { n: r.skipped }) : "",
+      r.hasBalance ? "" : t("msg.stNoBalance"),
+      r.problems.length ? `${t("msg.stProblems", { n: r.problems.length })} ${r.problems.slice(0, 3).join(" ")}` : "",
     ];
     return parts.filter(Boolean).join(" ");
   });
@@ -78,8 +83,9 @@ export async function correctEntryAction(_prev: FormState, form: FormData): Prom
   const who = String(form.get("membershipId") ?? "");
   const membershipId = who ? id.parse(who) : null;
   const description = z.string().max(1000).parse(form.get("description") ?? "");
+  const t = await getT();
   return run(groupId, async () => {
     await correctEntry(viewer, groupId, entryId, { membershipId, description });
-    return "Saved. Everyone can see this correction.";
+    return t("msg.corrected");
   });
 }

@@ -17,6 +17,9 @@ import {
 
 // Every action checks the signed-in person on the server again. The page is never trusted.
 
+import type { Key } from "@/i18n/en";
+import { getT } from "@/i18n/server";
+
 export type FormState = { ok: boolean; message: string } | null;
 
 const id = z.string().uuid();
@@ -26,14 +29,15 @@ const details = z.object({
   goal: z.string().max(40).default(""),
 });
 
-async function run(work: () => Promise<string | void>, done: string): Promise<FormState> {
+async function run(work: () => Promise<string | void>, done: Key | ""): Promise<FormState> {
+  const t = await getT();
   try {
     await work();
   } catch (error) {
-    if (error instanceof GroupError) return { ok: false, message: error.message };
+    if (error instanceof GroupError) return { ok: false, message: t.msg(error.message) };
     throw error;
   }
-  return { ok: true, message: done };
+  return { ok: true, message: done ? t(done) : "" };
 }
 
 export async function createGroupAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -51,7 +55,7 @@ export async function updateGroupAction(_prev: FormState, form: FormData): Promi
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
   const input = details.parse(Object.fromEntries(form));
-  const result = await run(() => updateGroup(viewer, groupId, input), "Saved.");
+  const result = await run(() => updateGroup(viewer, groupId, input), "msg.saved");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }
@@ -59,7 +63,7 @@ export async function updateGroupAction(_prev: FormState, form: FormData): Promi
 export async function newInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
-  const result = await run(() => createInvite(viewer, groupId), "New link made. Any older link no longer works.");
+  const result = await run(() => createInvite(viewer, groupId), "msg.newLink");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }
@@ -67,7 +71,7 @@ export async function newInviteAction(_prev: FormState, form: FormData): Promise
 export async function revokeInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
-  const result = await run(() => revokeInvites(viewer, groupId), "The link is switched off.");
+  const result = await run(() => revokeInvites(viewer, groupId), "msg.linkOff");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }
@@ -77,7 +81,7 @@ export async function removeMemberAction(_prev: FormState, form: FormData): Prom
   const groupId = id.parse(form.get("groupId"));
   const membershipId = id.parse(form.get("membershipId"));
   const reason = z.string().max(1000).parse(form.get("reason") ?? "");
-  const result = await run(() => removeMember(viewer, groupId, membershipId, reason), "Removed from the group.");
+  const result = await run(() => removeMember(viewer, groupId, membershipId, reason), "msg.removed");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }
@@ -86,7 +90,7 @@ export async function handOverAction(_prev: FormState, form: FormData): Promise<
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
   const membershipId = id.parse(form.get("membershipId"));
-  const result = await run(() => handOver(viewer, groupId, membershipId), "Done. They are the odayga now.");
+  const result = await run(() => handOver(viewer, groupId, membershipId), "msg.handed");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }

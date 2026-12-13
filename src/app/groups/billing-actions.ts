@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { billingPortal, startFeeCheckout, startMemberCheckout } from "@/lib/billing";
@@ -14,7 +15,7 @@ async function go(work: () => Promise<string>): Promise<FormState> {
   try {
     url = await work();
   } catch (error) {
-    if (error instanceof GroupError) return { ok: false, message: error.message };
+    if (error instanceof GroupError) return { ok: false, message: (await getT()).msg(error.message) };
     throw error;
   }
   redirect(url);

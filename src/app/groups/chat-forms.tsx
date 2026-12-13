@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button } from "@/components/ui";
+import { useT } from "@/i18n/client";
 import type { FormState } from "./actions";
 import { deleteMessageAction, postMessageAction } from "./chat-actions";
 
@@ -19,6 +20,7 @@ export function ChatRefresher() {
 }
 
 export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [state, action, pending] = useActionState(async (prev: FormState, data: FormData) => {
     const result = await postMessageAction(prev, data);
@@ -33,7 +35,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
     <form ref={form} action={action} className="sticky bottom-0 grid gap-2 border-t border-line bg-white py-3">
       <input type="hidden" name="groupId" value={groupId} />
       <label className="sr-only" htmlFor="chat-text">
-        Message
+        {t("chat.label")}
       </label>
       <div className="flex items-end gap-2">
         <textarea
@@ -51,10 +53,10 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
             }
           }}
           className="block min-h-12 w-full rounded-lg border border-mute/50 bg-white px-3 py-2 text-[16px]"
-          placeholder="Write to the group"
+          placeholder={t("chat.placeholder")}
         />
         <Button type="submit" disabled={pending || !text.trim()} className="min-h-12 shrink-0 rounded-lg px-4 font-semibold">
-          {pending ? "…" : "Send"}
+          {pending ? "…" : t("chat.send")}
         </Button>
       </div>
       {state && !state.ok && <Alert>{state.message}</Alert>}
@@ -63,18 +65,19 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
 }
 
 export function DeleteMessage({ groupId, messageId, mine }: { groupId: string; messageId: string; mine: boolean }) {
+  const t = useT();
   const [state, action, pending] = useActionState(deleteMessageAction, null);
   return (
     <form
       action={action}
       onSubmit={(e) => {
-        if (!confirm(mine ? "Delete your message? Everyone will see that it was deleted." : "Remove this message? Everyone will see that the odayga removed it.")) e.preventDefault();
+        if (!confirm(mine ? t("chat.confirmDelete") : t("chat.confirmRemove"))) e.preventDefault();
       }}
     >
       <input type="hidden" name="groupId" value={groupId} />
       <input type="hidden" name="messageId" value={messageId} />
       <button type="submit" disabled={pending} className="min-h-11 px-2 text-sm text-mute underline">
-        {mine ? "Delete" : "Remove"}
+        {mine ? t("chat.delete") : t("chat.remove")}
       </button>
       {state && !state.ok && <span className="text-sm text-bad">{state.message}</span>}
     </form>
