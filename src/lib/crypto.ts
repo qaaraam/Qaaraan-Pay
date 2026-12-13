@@ -60,6 +60,22 @@ function open(key: Buffer, sealed: string, context: string): string {
   return Buffer.concat([decipher.update(Buffer.from(body, "base64url")), decipher.final()]).toString("utf8");
 }
 
+function sealBytes(key: Buffer, data: Buffer, context: string): Buffer {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(context));
+  const body = Buffer.concat([cipher.update(data), cipher.final()]);
+  return Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body]);
+}
+
+function openBytes(key: Buffer, sealed: Buffer, context: string): Buffer {
+  if (sealed[0] !== 1 || sealed.length < 29) throw new Error("Unreadable encrypted file.");
+  const decipher = createDecipheriv("aes-256-gcm", key, sealed.subarray(1, 13));
+  decipher.setAAD(Buffer.from(context));
+  decipher.setAuthTag(sealed.subarray(13, 29));
+  return Buffer.concat([decipher.update(sealed.subarray(29)), decipher.final()]);
+}
+
 /** A new group key, returned with its locked copy for the database. */
 export function newGroupKey(groupId: string): { key: Buffer; wrapped: string } {
   const key = randomBytes(32);
@@ -93,6 +109,8 @@ export function groupCipher(groupId: string, key: Buffer) {
   return {
     enc: (field: string, value: string) => seal(key, value, `${groupId}:${field}`),
     dec: (field: string, value: string) => open(key, value, `${groupId}:${field}`),
+    encBytes: (field: string, data: Buffer) => sealBytes(key, data, `${groupId}:${field}`),
+    decBytes: (field: string, data: Buffer) => openBytes(key, data, `${groupId}:${field}`),
   };
 }
 export type GroupCipher = ReturnType<typeof groupCipher>;

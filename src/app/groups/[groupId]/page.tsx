@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
 import { activeInvite, formatPounds, loadGroup } from "@/lib/groups";
 import { siteUrl } from "@/lib/site-url";
+import { MoneySection } from "./money-section";
 import { GroupDetailsForm, InviteBox, LeaveGroup, MemberActions } from "../group-forms";
 
 export const metadata: Metadata = { title: "Your group" };
@@ -42,12 +43,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[groupId]
         </dl>
       </section>
 
-      <section className="rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">Money in and out</h2>
-        <p className="mt-2 text-mute">
-          The statement, proof of payment and bank statement upload come in the next part of the build.
-        </p>
-      </section>
+      <MoneySection viewer={viewer} loaded={loaded} />
 
       {isOdayga && (
         <section className="grid gap-3 rounded-2xl border border-line p-6">

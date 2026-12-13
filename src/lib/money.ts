@@ -1,0 +1,454 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { audit } from "@/lib/audit";
+import { balancesOf, readBankCsv } from "@/lib/bank-csv";
+import { db } from "@/lib/db";
+import type { Viewer } from "@/lib/dal";
+import { GroupError, loadGroup, type LoadedGroup } from "@/lib/groups";
+
+/**
+ * Money records: proof of payment, bank statements, the statement everyone sees, and corrections.
+ * The app never holds or moves money. Sums are done here in whole pence, never by AI.
+ * Dates and amounts can never be corrected; only who paid and the description can.
+ */
+
+export const MAX_PROOF_BYTES = 4 * 1024 * 1024;
+export const MATCH_DAYS = 3;
+const MAX_PENCE = 100_000_000;
+
+// ---------- small helpers ----------
+
+/** "12.50" → 1250. For payments: at least 1p, at most £1,000,000. */
+export function parseAmount(text: string): number {
+  const clean = text.replace(/[£,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) throw new GroupError("Write the amount in pounds, such as 50 or 12.50.");
+  const [whole, frac = ""] = clean.split(".");
+  const pence = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  if (pence < 1 || pence > MAX_PENCE) throw new GroupError("The amount must be between 1p and £1,000,000.");
+  return pence;
+}
+
+function parseDay(text: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new GroupError("Choose the date you paid.");
+  const date = new Date(`${text}T00:00:00Z`);
+  const tomorrow = Date.now() + 86_400_000;
+  if (Number.isNaN(date.getTime()) || date.getTime() > tomorrow || date.getUTCFullYear() < 2000) {
+    throw new GroupError("The date must be today or earlier.");
+  }
+  return date;
+}
+
+/** The file's real type from its first bytes. The name and the browser's claim are not trusted. */
+export function sniffFileType(bytes: Buffer): "image/jpeg" | "image/png" | "application/pdf" | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (bytes.length >= 5 && bytes.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
+  return null;
+}
+
+const dayMs = 86_400_000;
+
+/** Each member's payment reference, such as QP3F9A1C. Members put it on their bank transfer. */
+export function memberReference(membershipId: string) {
+  return "QP" + membershipId.replace(/-/g, "").slice(0, 6).toUpperCase();
+}
+
+/** The member whose reference is in a bank line's description, if exactly one matches. */
+function payerFromReference(description: string, members: { membershipId: string }[]) {
+  const text = description.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const found = members.filter((m) => text.includes(memberReference(m.membershipId)));
+  return found.length === 1 ? found[0]!.membershipId : null;
+}
+
+async function requireOdayga(viewer: Viewer, groupId: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  return loaded;
+}
+
+/** Names of everyone who was ever in the group, so old payments keep their payer's name. */
+async function namesOf(loaded: LoadedGroup) {
+  const all = await db.membership.findMany({ where: { groupId: loaded.group.id } });
+  return new Map(all.map((m) => [m.id, loaded.cipher.dec("display-name", m.displayNameEnc)]));
+}
+
+// ---------- proof of payment ----------
+
+export async function submitProof(
+  viewer: Viewer,
+  groupId: string,
+  input: { amount: string; paidOn: string; note: string; file: { bytes: Buffer; name: string } },
+) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded) throw new GroupError("You are not in this group.");
+  const amount = parseAmount(input.amount);
+  const paidOn = parseDay(input.paidOn);
+  const note = input.note.trim().replace(/\s+/g, " ").slice(0, 200);
+  const { bytes } = input.file;
+  if (!bytes.length) throw new GroupError("Add a photo or PDF of the payment.");
+  if (bytes.length > MAX_PROOF_BYTES) throw new GroupError("The file is too big. The most is 4 MB.");
+  const type = sniffFileType(bytes);
+  if (!type) throw new GroupError("Use a photo (JPG or PNG) or a PDF.");
+
+  const c = loaded.cipher;
+  const proof = await db.proof.create({
+    data: {
+      groupId,
+      membershipId: loaded.me.membershipId,
+      paidOn,
+      amountEnc: c.enc("amount", String(amount)),
+      noteEnc: c.enc("note", note),
+      fileEnc: new Uint8Array(c.encBytes("proof-file", bytes)),
+      fileType: type,
+      fileNameEnc: c.enc("file-name", input.file.name.slice(0, 120)),
+    },
+    select: { id: true },
+  });
+  await audit({ action: "proof.submitted", actorId: viewer.id, targetType: "group", targetId: groupId });
+  return proof.id;
+}
+
+/** The odayga sees every proof; a member sees their own. */
+export async function listProofs(viewer: Viewer, loaded: LoadedGroup) {
+  const isOdayga = loaded.me.role === "ODAYGA";
+  const rows = await db.proof.findMany({
+    where: { groupId: loaded.group.id, ...(isOdayga ? {} : { membershipId: loaded.me.membershipId }) },
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    take: 200,
+    select: { id: true, membershipId: true, createdAt: true, paidOn: true, amountEnc: true, noteEnc: true, status: true, rejectReasonEnc: true, decidedAt: true, fileType: true },
+  });
+  const names = await namesOf(loaded);
+  const c = loaded.cipher;
+  return rows.map((p) => ({
+    id: p.id,
+    mine: p.membershipId === loaded.me.membershipId,
+    who: names.get(p.membershipId) ?? "Former member",
+    sentAt: p.createdAt,
+    paidOn: p.paidOn,
+    amount: Number(c.dec("amount", p.amountEnc)),
+    note: c.dec("note", p.noteEnc),
+    status: p.status,
+    rejectReason: p.rejectReasonEnc ? c.dec("reject-reason", p.rejectReasonEnc) : null,
+    decidedAt: p.decidedAt,
+    fileType: p.fileType,
+  }));
+}
+
+/** The proof file, for its sender and the odayga only: receipts can show bank details. */
+export async function openProofFile(viewer: Viewer, groupId: string, proofId: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded || !/^[0-9a-f-]{36}$/.test(proofId)) return null;
+  const proof = await db.proof.findFirst({ where: { id: proofId, groupId } });
+  if (!proof) return null;
+  if (loaded.me.role !== "ODAYGA" && proof.membershipId !== loaded.me.membershipId) return null;
+  await audit({ action: "proof.file_opened", actorId: viewer.id, targetType: "group", targetId: groupId });
+  return { bytes: loaded.cipher.decBytes("proof-file", Buffer.from(proof.fileEnc)), type: proof.fileType };
+}
+
+export async function decideProof(viewer: Viewer, groupId: string, proofId: string, decision: "accept" | "reject", reason: string) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const c = loaded.cipher;
+  const proof = await db.proof.findFirst({ where: { id: proofId, groupId } });
+  if (!proof) throw new GroupError("That proof was not found.");
+  if (proof.status !== "PENDING") throw new GroupError("This proof was already checked.");
+
+  if (decision === "reject") {
+    const text = reason.trim().replace(/\s+/g, " ");
+    if (text.length < 5) throw new GroupError("Write a reason of at least 5 characters. The member will see it.");
+    await db.proof.update({
+      where: { id: proofId },
+      data: { status: "REJECTED", decidedAt: new Date(), decidedById: viewer.id, rejectReasonEnc: c.enc("reject-reason", text.slice(0, 300)) },
+    });
+    await audit({ action: "proof.rejected", actorId: viewer.id, targetType: "group", targetId: groupId });
+    return;
+  }
+
+  const amount = Number(c.dec("amount", proof.amountEnc));
+  const note = c.dec("note", proof.noteEnc);
+  // If a bank statement already showed this payment without a name, attach the proof to that line.
+  const bankLine = await findUnclaimedBankLine(loaded, amount, proof.paidOn, proof.membershipId);
+
+  await db.$transaction(async (tx) => {
+    const updated = await tx.proof.updateMany({
+      where: { id: proofId, status: "PENDING" },
+      data: { status: "ACCEPTED", decidedAt: new Date(), decidedById: viewer.id },
+    });
+    if (updated.count !== 1) throw new GroupError("This proof was already checked.");
+    if (bankLine) {
+      await tx.entry.update({ where: { id: bankLine }, data: { proofId, membershipId: proof.membershipId } });
+    } else {
+      await tx.entry.create({
+        data: {
+          groupId,
+          bookedOn: proof.paidOn,
+          direction: "IN",
+          source: "PROOF",
+          amountEnc: c.enc("amount", String(amount)),
+          descriptionEnc: c.enc("description", note || "Payment"),
+          membershipId: proof.membershipId,
+          proofId,
+        },
+      });
+    }
+  });
+  await audit({ action: "proof.accepted", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { matchedBankLine: !!bankLine } });
+}
+
+async function findUnclaimedBankLine(loaded: LoadedGroup, amount: number, on: Date, payer: string) {
+  const candidates = await db.entry.findMany({
+    where: {
+      groupId: loaded.group.id,
+      direction: "IN",
+      source: "STATEMENT",
+      proofId: null,
+      // A line with no payer yet, or one the bank reference already linked to this member.
+      OR: [{ membershipId: null }, { membershipId: payer }],
+      bookedOn: { gte: new Date(on.getTime() - MATCH_DAYS * dayMs), lte: new Date(on.getTime() + MATCH_DAYS * dayMs) },
+    },
+    orderBy: { bookedOn: "asc" },
+  });
+  const same = candidates.filter((e) => Number(loaded.cipher.dec("amount", e.amountEnc)) === amount);
+  return (same.find((e) => e.membershipId === payer) ?? same[0])?.id ?? null;
+}
+
+// ---------- bank statements ----------
+
+function lineHash(groupId: string, date: string, amount: number, description: string, nth: number) {
+  return createHash("sha256").update([groupId, date, amount, description.toLowerCase(), nth].join("|")).digest("hex");
+}
+
+export async function uploadStatement(viewer: Viewer, groupId: string, file: { name: string; text: string }) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const c = loaded.cipher;
+  const csv = readBankCsv(file.text);
+  if (!csv.lines.length) throw new GroupError(csv.problems[0] ?? "No payments were found in this file.");
+  const { closing, opening, firstDate, lastDate } = balancesOf(csv);
+
+  // Lines already in the app (from an earlier upload) are skipped by their fingerprint.
+  const seen = new Map<string, number>();
+  const lines = csv.lines.map((l) => {
+    const key = `${l.date}|${l.amount}|${l.description.toLowerCase()}`;
+    const nth = (seen.get(key) ?? 0) + 1;
+    seen.set(key, nth);
+    return { ...l, hash: lineHash(groupId, l.date, l.amount, l.description, nth) };
+  });
+  const existing = new Set(
+    (await db.entry.findMany({ where: { groupId, bankLineHash: { in: lines.map((l) => l.hash) } }, select: { bankLineHash: true } })).map(
+      (e) => e.bankLineHash,
+    ),
+  );
+
+  // Accepted proofs not yet confirmed by the bank, to match money-in lines against.
+  const waiting = (
+    await db.entry.findMany({ where: { groupId, source: "PROOF", bankLineHash: null }, orderBy: { bookedOn: "asc" } })
+  ).map((e) => ({ id: e.id, on: e.bookedOn.getTime(), amount: Number(c.dec("amount", e.amountEnc)), used: false }));
+
+  const isFirstStatement = (await db.statement.count({ where: { groupId } })) === 0;
+  let added = 0;
+  let matched = 0;
+  let skipped = 0;
+
+  const statementId = await db.$transaction(async (tx) => {
+    const statement = await tx.statement.create({
+      data: {
+        groupId,
+        uploadedById: viewer.id,
+        fileNameEnc: c.enc("file-name", file.name.slice(0, 120)),
+        lines: lines.length,
+        added: 0,
+        matched: 0,
+        skipped: 0,
+        closingBalanceEnc: c.enc("closing-balance", closing === null ? "" : String(closing)),
+        lastDate: lastDate ? new Date(`${lastDate}T00:00:00Z`) : null,
+      },
+    });
+
+    if (isFirstStatement && opening !== null && opening !== 0 && firstDate) {
+      await tx.entry.create({
+        data: {
+          groupId,
+          bookedOn: new Date(`${firstDate}T00:00:00Z`),
+          direction: opening > 0 ? "IN" : "OUT",
+          source: "OPENING_BALANCE",
+          amountEnc: c.enc("amount", String(Math.abs(opening))),
+          descriptionEnc: c.enc("description", "Money already in the account before the first statement"),
+          statementId: statement.id,
+          bankLineHash: `opening:${groupId}`,
+        },
+      });
+    }
+
+    for (const line of lines) {
+      if (existing.has(line.hash)) {
+        skipped++;
+        continue;
+      }
+      const on = new Date(`${line.date}T00:00:00Z`).getTime();
+      if (line.amount > 0) {
+        const proof = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
+        if (proof) {
+          proof.used = true;
+          await tx.entry.update({ where: { id: proof.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
+          matched++;
+          continue;
+        }
+      }
+      await tx.entry.create({
+        data: {
+          groupId,
+          membershipId: line.amount > 0 ? payerFromReference(line.description, loaded.members) : null,
+          bookedOn: new Date(on),
+          direction: line.amount > 0 ? "IN" : "OUT",
+          source: "STATEMENT",
+          amountEnc: c.enc("amount", String(Math.abs(line.amount))),
+          descriptionEnc: c.enc("description", line.description),
+          statementId: statement.id,
+          bankLineHash: line.hash,
+        },
+      });
+      added++;
+    }
+    await tx.statement.update({ where: { id: statement.id }, data: { added, matched, skipped } });
+    return statement.id;
+  });
+
+  await audit({ action: "statement.uploaded", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { lines: lines.length, added, matched, skipped } });
+  return { statementId, lines: lines.length, added, matched, skipped, problems: csv.problems, hasBalance: closing !== null };
+}
+
+// ---------- what everyone sees ----------
+
+export async function groupMoney(loaded: LoadedGroup) {
+  const c = loaded.cipher;
+  const [entries, latest, pendingProofs, names] = await Promise.all([
+    db.entry.findMany({
+      where: { groupId: loaded.group.id },
+      orderBy: [{ bookedOn: "asc" }, { createdAt: "asc" }],
+      include: { _count: { select: { changes: true } } },
+    }),
+    db.statement.findFirst({ where: { groupId: loaded.group.id }, orderBy: [{ lastDate: "desc" }, { uploadedAt: "desc" }] }),
+    db.proof.count({ where: { groupId: loaded.group.id, status: "PENDING" } }),
+    namesOf(loaded),
+  ]);
+
+  let balance = 0;
+  let confirmed = 0;
+  let totalIn = 0;
+  let totalOut = 0;
+  let notOnStatement = 0;
+  const rows = entries.map((e) => {
+    const amount = Number(c.dec("amount", e.amountEnc));
+    const signed = e.direction === "IN" ? amount : -amount;
+    balance += signed;
+    if (e.bankLineHash) confirmed += signed;
+    else notOnStatement += signed;
+    if (e.direction === "IN") totalIn += amount;
+    else totalOut += amount;
+    return {
+      id: e.id,
+      date: e.bookedOn,
+      direction: e.direction,
+      source: e.source,
+      amount,
+      description: c.dec("description", e.descriptionEnc),
+      who: e.membershipId ? (names.get(e.membershipId) ?? "Former member") : null,
+      membershipId: e.membershipId,
+      onBankStatement: !!e.bankLineHash,
+      corrections: e._count.changes,
+      balanceAfter: balance,
+    };
+  });
+
+  const bankText = latest ? c.dec("closing-balance", latest.closingBalanceEnc) : "";
+  const bankBalance = bankText ? Number(bankText) : null;
+  return {
+    entries: rows.reverse(),
+    balance,
+    totalIn,
+    totalOut,
+    notOnStatement,
+    pendingProofs,
+    bank: latest
+      ? {
+          balance: bankBalance,
+          upTo: latest.lastDate,
+          uploadedAt: latest.uploadedAt,
+          // Only money the bank has shown is compared, so proofs still on their way do not cause a warning.
+          differs: bankBalance !== null && bankBalance !== confirmed,
+          confirmed,
+        }
+      : null,
+  };
+}
+
+// ---------- corrections ----------
+
+/**
+ * The odayga can say who paid and change the description. Dates and amounts come from the
+ * bank or an accepted proof and can never be changed. Every change is shown to everyone.
+ */
+export async function correctEntry(
+  viewer: Viewer,
+  groupId: string,
+  entryId: string,
+  input: { membershipId: string | null; description: string },
+) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const c = loaded.cipher;
+  const entry = await db.entry.findFirst({ where: { id: entryId, groupId } });
+  if (!entry) throw new GroupError("That line was not found.");
+  if (entry.source === "OPENING_BALANCE") throw new GroupError("The opening balance comes from the bank and cannot be changed.");
+
+  const names = await namesOf(loaded);
+  const description = input.description.trim().replace(/\s+/g, " ");
+  if (description.length < 2 || description.length > 140) throw new GroupError("The description must be 2 to 140 characters.");
+  if (input.membershipId && !loaded.members.some((m) => m.membershipId === input.membershipId)) {
+    throw new GroupError("Choose someone who is in the group now.");
+  }
+  if (input.membershipId && entry.direction !== "IN") throw new GroupError("Only money in has a payer.");
+  if (entry.proofId && input.membershipId !== entry.membershipId) {
+    throw new GroupError("This payment came with a proof, so its payer cannot be changed.");
+  }
+
+  const oldDescription = c.dec("description", entry.descriptionEnc);
+  const changes: { field: string; old: string; now: string }[] = [];
+  if (description !== oldDescription) changes.push({ field: "description", old: oldDescription, now: description });
+  if ((input.membershipId ?? null) !== entry.membershipId) {
+    const label = (id: string | null) => (id ? (names.get(id) ?? "Former member") : "Not known");
+    changes.push({ field: "who paid", old: label(entry.membershipId), now: label(input.membershipId) });
+  }
+  if (!changes.length) throw new GroupError("Nothing was changed.");
+
+  await db.$transaction([
+    db.entry.update({
+      where: { id: entryId },
+      data: { descriptionEnc: c.enc("description", description), membershipId: input.membershipId },
+    }),
+    ...changes.map((ch) =>
+      db.entryChange.create({
+        data: { entryId, changedById: viewer.id, field: ch.field, oldEnc: c.enc("change-old", ch.old), newEnc: c.enc("change-new", ch.now) },
+      }),
+    ),
+  ]);
+  await audit({ action: "entry.corrected", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { fields: changes.length } });
+}
+
+/** One line with its whole history of corrections, for the detail view. */
+export async function entryHistory(loaded: LoadedGroup, entryId: string) {
+  const c = loaded.cipher;
+  const changes = await db.entryChange.findMany({
+    where: { entryId, entry: { groupId: loaded.group.id } },
+    orderBy: { at: "asc" },
+  });
+  const users = await db.membership.findMany({
+    where: { groupId: loaded.group.id, userId: { in: [...new Set(changes.map((x) => x.changedById))] } },
+  });
+  const byUser = new Map(users.map((m) => [m.userId, c.dec("display-name", m.displayNameEnc)]));
+  return changes.map((x) => ({
+    at: x.at,
+    by: byUser.get(x.changedById) ?? "The odayga",
+    field: x.field,
+    old: c.dec("change-old", x.oldEnc),
+    now: c.dec("change-new", x.newEnc),
+  }));
+}

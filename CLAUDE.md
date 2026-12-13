@@ -8,7 +8,7 @@ Project memory. Read this first. Last updated: 13 December 2026.
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 (base) and 2 (groups and invite links) are built.** Live at https://qaaraan-pay.vercel.app (test mode, emails off). Next: phase 3 (money records: proof, statements, balance). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 (base), 2 (groups and invite links) and 3 (money in and out) are built.** Live at https://qaaraan-pay.vercel.app (test mode, emails off). Next: phase 4 (Stripe: the £10 and £1 a month). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
 
 ## How to run it on this computer
 1. `npm install` (first time only).
@@ -41,6 +41,20 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - **Test mode without `QP_MASTER_KEY`:** group keys are locked with a key made from `BETTER_AUTH_SECRET` and marked `test:`. Changing that secret, or switching test mode off, makes those test groups unreadable. Real use needs `QP_MASTER_KEY` (Vercel kept reporting it missing on 13 Dec).
 - **`QP_MASTER_KEY` must be backed up somewhere safe (a password manager). If it is lost, every group's data is lost.** Vercel needs its own key, made once and never changed.
 - Access log: group opened, edited, viewed (at most once per half hour per person), invite made or switched off, joined, rejoined, left, removed, handed over. No names in the log.
+
+## Phase 3: what is built
+- **Proof of payment:** a member sends the amount, the date and a photo or PDF (photos shrunk on the phone to at most 2000 px, which also strips location data; 4 MB limit because Vercel refuses bigger uploads). The file's real type is checked from its bytes. The file is stored encrypted in the database; only the sender and the odayga can open it (`/groups/<id>/proof/<proofId>`, never cached).
+- **The odayga decides:** Accept puts it in the statement; Reject needs a reason of 5+ characters that the member sees.
+- **Bank statements (CSV):** columns found by name (Date, Description, Amount or Paid in/Paid out, Balance); UK date and money formats; unreadable lines are reported, never guessed. Each line has a fingerprint, so the same file twice adds nothing. Money-in lines match an accepted proof with the same amount within 3 days. A member's reference (QP + 6 characters) in the description links the line to them. The first statement adds the opening balance.
+- **What everyone sees:** balance, money in, money out, progress to the goal, every line with who paid and the running balance. If the bank's balance and the bank lines in the app differ, a red warning shows to everyone.
+- **Corrections:** only the odayga, only who paid (money in from a statement) and the description; dates and amounts never. Every change is listed under the line for everyone, with who and when.
+- All amounts, descriptions, notes, reasons and files are encrypted with the group key. Sums are done in whole pence in code, never by AI.
+
+## Logic Claude decided in phase 3 (change any of these)
+- Proof files: only the sender and the odayga can open them, because receipts can show bank details. Other members see the payment, not the file.
+- A proof accepted after the bank line arrived joins that line instead of adding the money again.
+- The bank check only compares lines that came from the bank, so proofs still on their way do not trigger the warning.
+- Money out has no payer; a payment that came with a proof keeps its payer.
 
 ## Logic Claude decided in phase 2 (change any of these)
 - The new odayga in a hand-over must use two-step login and must not run another group.
@@ -118,6 +132,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Built phase 3: proof of payment, bank CSV statements, matching, balance, bank check and corrections. 57 tests pass; tried member and odayga journeys on a phone-sized screen.
 - 13 Dec 2026: Built phase 2: groups, encryption, invite links, joining, leaving, removing, hand-over. 35 tests pass; tried odayga and member journeys in the browser on a phone-sized screen.
 - 13 Dec 2026: Live sign-up failed: Vercel's Production had no BETTER_AUTH_SECRET or BETTER_AUTH_URL (found with the new `/api/health`). Added the email-off test mode at Dahir's choice.
 - 13 Dec 2026: First Vercel deploy failed ("Can't resolve '@/generated/prisma/client'"): the generated database code is git-ignored. Fixed: `build` and `postinstall` run `prisma generate`; `vercel-build` also runs `prisma migrate deploy`. The app now builds without a database address.

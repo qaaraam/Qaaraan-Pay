@@ -170,6 +170,9 @@ model Group {
 
   memberships Membership[]
   invites     Invite[]
+  proofs      Proof[]
+  statements  Statement[]
+  entries     Entry[]
 
   @@map("group")
 }
@@ -210,4 +213,108 @@ model Invite {
 
   @@index([groupId])
   @@map("invite")
+}
+
+// ---- Money records (phase 3) ----
+// Amounts, descriptions, notes, reasons and proof files are encrypted with the group's key.
+// Dates and the direction (in or out) are not, so the statement can be sorted.
+
+enum Direction {
+  IN
+  OUT
+}
+
+enum EntrySource {
+  PROOF
+  STATEMENT
+  OPENING_BALANCE
+}
+
+enum ProofStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Proof {
+  id              String      @id @default(uuid())
+  groupId         String
+  group           Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  membershipId    String
+  createdAt       DateTime    @default(now())
+  paidOn          DateTime    @db.Date
+  amountEnc       String
+  noteEnc         String
+  fileEnc         Bytes
+  fileType        String
+  fileNameEnc     String
+  status          ProofStatus @default(PENDING)
+  decidedAt       DateTime?
+  decidedById     String?
+  rejectReasonEnc String?
+  entry           Entry?
+
+  @@index([groupId, status])
+  @@index([membershipId])
+  @@map("proof")
+}
+
+model Statement {
+  id                String    @id @default(uuid())
+  groupId           String
+  group             Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  uploadedById      String
+  uploadedAt        DateTime  @default(now())
+  fileNameEnc       String
+  lines             Int
+  added             Int
+  matched           Int
+  skipped           Int
+  /// The bank's balance after the last line, encrypted. Empty if the file had no balance column.
+  closingBalanceEnc String
+  lastDate          DateTime? @db.Date
+  entries           Entry[]
+
+  @@index([groupId])
+  @@map("statement")
+}
+
+model Entry {
+  id             String        @id @default(uuid())
+  groupId        String
+  group          Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  bookedOn       DateTime      @db.Date
+  direction      Direction
+  source         EntrySource
+  amountEnc      String
+  descriptionEnc String
+  /// Who paid, for money in. Null when not known yet.
+  membershipId   String?
+  proofId        String?       @unique
+  proof          Proof?        @relation(fields: [proofId], references: [id])
+  statementId    String?
+  statement      Statement?    @relation(fields: [statementId], references: [id])
+  /// Set when a bank statement line confirms this entry. Unique per group, so a line is never counted twice.
+  bankLineHash   String?
+  changes        EntryChange[]
+
+  @@unique([groupId, bankLineHash])
+  @@index([groupId, bookedOn])
+  @@map("entry")
+}
+
+/// Every correction, shown to the whole group. Dates and amounts can never be corrected.
+model EntryChange {
+  id          String   @id @default(uuid())
+  entryId     String
+  entry       Entry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  changedById String
+  at          DateTime @default(now())
+  field       String
+  oldEnc      String
+  newEnc      String
+
+  @@index([entryId])
+  @@map("entry_change")
 }

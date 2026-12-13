@@ -34,7 +34,13 @@ export type AuditAction =
   | "group.rejoined"
   | "group.left"
   | "group.member_removed"
-  | "group.handed_over";
+  | "group.handed_over"
+  | "proof.submitted"
+  | "proof.accepted"
+  | "proof.rejected"
+  | "proof.file_opened"
+  | "statement.uploaded"
+  | "entry.corrected";
 
 export async function audit(entry: {
   action: AuditAction;

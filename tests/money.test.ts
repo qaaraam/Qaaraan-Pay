@@ -1,0 +1,239 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import type { Viewer } from "@/lib/dal";
+import { balancesOf, parseMoney, parseUkDate, readBankCsv } from "@/lib/bank-csv";
+import { createGroup, createInvite, joinGroup, loadGroup } from "@/lib/groups";
+import {
+  correctEntry,
+  decideProof,
+  entryHistory,
+  groupMoney,
+  listProofs,
+  memberReference,
+  openProofFile,
+  sniffFileType,
+  submitProof,
+  uploadStatement,
+} from "@/lib/money";
+
+const run = `m${Date.now()}`;
+const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+const PDF = Buffer.from("%PDF-1.4\n%test\n");
+
+async function person(name: string): Promise<Viewer> {
+  const user = await db.user.create({
+    data: { id: `${name}-${run}`, name, email: `${name}-${run}@example.test`, emailVerified: true, twoFactorEnabled: true },
+  });
+  return { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: true };
+}
+
+let odayga: Viewer, amina: Viewer, musa: Viewer, outsider: Viewer;
+let groupId: string;
+const load = async (v: Viewer) => (await loadGroup(v, groupId))!;
+
+beforeAll(async () => {
+  odayga = await person("Hodan");
+  amina = await person("Amina");
+  musa = await person("Musa");
+  outsider = await person("Outsider");
+  groupId = await createGroup(odayga, { name: "Money fund", purpose: "", goal: "1000" });
+  const link = await createInvite(odayga, groupId);
+  await joinGroup(amina, link, true);
+  await joinGroup(musa, link, true);
+});
+
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("reading bank files", () => {
+  it("reads UK dates and amounts", () => {
+    expect(parseUkDate("13/12/2026")).toBe("2026-12-13");
+    expect(parseUkDate("13 Dec 2026")).toBe("2026-12-13");
+    expect(parseUkDate("2026-12-13")).toBe("2026-12-13");
+    expect(parseUkDate("31/02/2026")).toBeNull();
+    expect(parseMoney("£1,234.50")).toBe(123450);
+    expect(parseMoney("(12.00)")).toBe(-1200);
+    expect(parseMoney("12.00 DR")).toBe(-1200);
+    expect(parseMoney("")).toBeNull();
+    expect(parseMoney("abc")).toBeNaN();
+  });
+
+  it("reads separate paid in and paid out columns, newest first, with a balance", () => {
+    const csv = readBankCsv(
+      [
+        "Date,Description,Paid out,Paid in,Balance",
+        "03/12/2026,ROOF CO,200.00,,350.00",
+        '02/12/2026,"AMINA, AM01",,50.00,550.00',
+        "01/12/2026,MUSA,,100.00,500.00",
+      ].join("\n"),
+    );
+    expect(csv.problems).toEqual([]);
+    expect(csv.lines.map((l) => l.amount)).toEqual([-20000, 5000, 10000]);
+    expect(csv.lines[1]!.description).toBe("AMINA, AM01");
+    expect(balancesOf(csv)).toMatchObject({ closing: 35000, opening: 40000, firstDate: "2026-12-01", lastDate: "2026-12-03" });
+  });
+
+  it("reports lines it cannot read instead of guessing", () => {
+    const csv = readBankCsv("Date,Description,Amount\n01/12/2026,OK,10.00\nnot a date,X,5\n02/12/2026,Bad,ten");
+    expect(csv.lines).toHaveLength(1);
+    expect(csv.problems).toHaveLength(2);
+  });
+
+  it("refuses a file without a date column", () => {
+    expect(readBankCsv("a,b\n1,2").problems[0]).toMatch(/Date/);
+  });
+});
+
+describe("proof of payment", () => {
+  let proofId: string;
+
+  it("checks the file's real type", () => {
+    expect(sniffFileType(PNG)).toBe("image/png");
+    expect(sniffFileType(PDF)).toBe("application/pdf");
+    expect(sniffFileType(Buffer.from("<html>"))).toBeNull();
+  });
+
+  it("refuses a file that is not a photo or PDF", async () => {
+    await expect(
+      submitProof(amina, groupId, { amount: "50", paidOn: "2026-12-01", note: "", file: { bytes: Buffer.from("<script>"), name: "x.png" } }),
+    ).rejects.toThrow("photo");
+  });
+
+  it("refuses an outsider and a date in the future", async () => {
+    const file = { bytes: PNG, name: "p.png" };
+    await expect(submitProof(outsider, groupId, { amount: "50", paidOn: "2026-12-01", note: "", file })).rejects.toThrow("not in this group");
+    await expect(submitProof(amina, groupId, { amount: "50", paidOn: "2999-01-01", note: "", file })).rejects.toThrow("today or earlier");
+  });
+
+  it("stores the proof encrypted and keeps it pending", async () => {
+    proofId = await submitProof(amina, groupId, { amount: "50", paidOn: "2026-12-02", note: "December", file: { bytes: PNG, name: "bank.png" } });
+    const raw = await db.proof.findUniqueOrThrow({ where: { id: proofId } });
+    expect(raw.status).toBe("PENDING");
+    expect(raw.amountEnc).not.toContain("5000");
+    expect(Buffer.from(raw.fileEnc).includes(PNG)).toBe(false);
+    expect((await groupMoney(await load(odayga))).balance).toBe(0);
+  });
+
+  it("lets only the sender and the odayga open the file", async () => {
+    expect((await openProofFile(amina, groupId, proofId))!.bytes.equals(PNG)).toBe(true);
+    expect((await openProofFile(odayga, groupId, proofId))!.type).toBe("image/png");
+    expect(await openProofFile(musa, groupId, proofId)).toBeNull();
+    expect(await openProofFile(outsider, groupId, proofId)).toBeNull();
+  });
+
+  it("shows members only their own proofs", async () => {
+    expect(await listProofs(musa, await load(musa))).toHaveLength(0);
+    expect(await listProofs(odayga, await load(odayga))).toHaveLength(1);
+  });
+
+  it("only the odayga decides, and a rejection needs a reason", async () => {
+    await expect(decideProof(amina, groupId, proofId, "accept", "")).rejects.toThrow("Only the odayga");
+    await expect(decideProof(odayga, groupId, proofId, "reject", "no")).rejects.toThrow("reason");
+  });
+
+  it("puts an accepted proof in the statement once", async () => {
+    await decideProof(odayga, groupId, proofId, "accept", "");
+    await expect(decideProof(odayga, groupId, proofId, "accept", "")).rejects.toThrow("already");
+    const money = await groupMoney(await load(musa));
+    expect(money.balance).toBe(5000);
+    expect(money.entries[0]).toMatchObject({ who: "Amina", source: "PROOF", onBankStatement: false });
+  });
+
+  it("shows the member the reason for a rejection", async () => {
+    const id = await submitProof(musa, groupId, { amount: "20", paidOn: "2026-12-02", note: "", file: { bytes: PDF, name: "p.pdf" } });
+    await decideProof(odayga, groupId, id, "reject", "The screenshot shows a different account.");
+    const mine = await listProofs(musa, await load(musa));
+    expect(mine[0]).toMatchObject({ status: "REJECTED", rejectReason: "The screenshot shows a different account." });
+  });
+});
+
+describe("bank statements", () => {
+  const musaRef = () => memberReference(musaMembership);
+  let musaMembership: string;
+
+  beforeAll(async () => {
+    musaMembership = (await load(musa)).me.membershipId;
+  });
+
+  const file = () => ({
+    name: "statement.csv",
+    text: [
+      "Date,Description,Amount,Balance",
+      "01/12/2026,MONEY ALREADY THERE,0.00,100.00",
+      "02/12/2026,AMINA TRANSFER,50.00,150.00",
+      `02/12/2026,FP ${musaRef()},30.00,180.00`,
+      "03/12/2026,STRANGER,25.00,205.00",
+      "04/12/2026,ROOF SURVEY,-45.00,160.00",
+    ].join("\n"),
+  });
+
+  it("is only for the odayga", async () => {
+    await expect(uploadStatement(amina, groupId, file())).rejects.toThrow("Only the odayga");
+  });
+
+  it("matches the accepted proof, adds the rest, links a reference, and agrees with the bank", async () => {
+    const r = await uploadStatement(odayga, groupId, file());
+    expect(r).toMatchObject({ lines: 4, matched: 1, added: 3, skipped: 0 });
+    const money = await groupMoney(await load(odayga));
+    // 100 opening + 50 Amina + 30 Musa + 25 stranger - 45 survey
+    expect(money.balance).toBe(16000);
+    expect(money.bank).toMatchObject({ balance: 16000, differs: false });
+    expect(money.entries.find((e) => e.description.includes(musaRef()))?.who).toBe("Musa");
+    expect(money.entries.find((e) => e.description === "STRANGER")?.who).toBeNull();
+    expect(money.entries.filter((e) => e.who === "Amina")).toHaveLength(1);
+  });
+
+  it("does not count the same file twice", async () => {
+    const r = await uploadStatement(odayga, groupId, file());
+    expect(r).toMatchObject({ added: 0, matched: 0, skipped: 4 });
+    expect((await groupMoney(await load(odayga))).balance).toBe(16000);
+  });
+
+  it("warns everyone when the app and the bank disagree", async () => {
+    await uploadStatement(odayga, groupId, { name: "gap.csv", text: "Date,Description,Amount,Balance\n10/12/2026,LATE,10.00,999.00" });
+    const money = await groupMoney(await load(amina));
+    expect(money.bank).toMatchObject({ balance: 99900, differs: true });
+  });
+
+  it("a later proof attaches to the bank line instead of adding it again", async () => {
+    const before = (await groupMoney(await load(odayga))).balance;
+    const id = await submitProof(musa, groupId, { amount: "30", paidOn: "2026-12-02", note: "", file: { bytes: PNG, name: "p.png" } });
+    await decideProof(odayga, groupId, id, "accept", "");
+    expect((await groupMoney(await load(odayga))).balance).toBe(before);
+  });
+});
+
+describe("corrections", () => {
+  it("lets the odayga say who paid, shows the change to everyone, and never changes the amount", async () => {
+    const odaygaView = await load(odayga);
+    const stranger = (await groupMoney(odaygaView)).entries.find((e) => e.description === "STRANGER")!;
+    const aminaId = odaygaView.members.find((m) => m.name === "Amina")!.membershipId;
+    await expect(correctEntry(amina, groupId, stranger.id, { membershipId: aminaId, description: "STRANGER" })).rejects.toThrow("Only the odayga");
+    await correctEntry(odayga, groupId, stranger.id, { membershipId: aminaId, description: "Amina, cash paid in" });
+
+    const memberView = await load(musa);
+    const after = (await groupMoney(memberView)).entries.find((e) => e.id === stranger.id)!;
+    expect(after).toMatchObject({ who: "Amina", amount: 2500, description: "Amina, cash paid in", corrections: 2 });
+    const history = await entryHistory(memberView, stranger.id);
+    expect(history.map((h) => h.field).sort()).toEqual(["description", "who paid"]);
+    expect(history.find((h) => h.field === "who paid")).toMatchObject({ old: "Not known", now: "Amina", by: "Hodan" });
+  });
+
+  it("does not let money out have a payer, or change a proof's payer", async () => {
+    const view = await load(odayga);
+    const entries = (await groupMoney(view)).entries;
+    const out = entries.find((e) => e.direction === "OUT")!;
+    const musaId = view.members.find((m) => m.name === "Musa")!.membershipId;
+    await expect(correctEntry(odayga, groupId, out.id, { membershipId: musaId, description: "x survey" })).rejects.toThrow("Only money in");
+    const fromProof = entries.find((e) => e.source === "PROOF")!;
+    await expect(correctEntry(odayga, groupId, fromProof.id, { membershipId: musaId, description: "Payment" })).rejects.toThrow("proof");
+  });
+});
+
+describe("bank files out of order", () => {
+  it("takes the balance from the newest date, whatever order the lines are in", () => {
+    const csv = readBankCsv("Date,Description,Amount,Balance\n05/12/2026,B,-45.00,105.00\n13/12/2026,C,50.00,155.00\n02/12/2026,A,100.00,150.00");
+    expect(balancesOf(csv)).toMatchObject({ closing: 15500, lastDate: "2026-12-13", firstDate: "2026-12-02", opening: 5000 });
+  });
+});
