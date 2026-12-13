@@ -156,6 +156,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Wrote the phase 6 launch plan with live prices (`PHASE-6-LAUNCH.md`, phone page https://claude.ai/artifact/EkXGUh4xbkzrTkMyjfJyae). Waiting for Dahir's decisions.
 - 13 Dec 2026: Built phase 5: group chat (encrypted, delete own, odayga removes, unread count) and payment status on staff screens. 78 tests pass.
 - 13 Dec 2026: Built phase 4: Stripe £10 and £1 a month, free month, 7 days grace, pause, Stripe customer page, webhook. Off until Stripe keys are added. 70 tests pass.
 - 13 Dec 2026: Built phase 3: proof of payment, bank CSV statements, matching, balance, bank check and corrections. 57 tests pass; tried member and odayga journeys on a phone-sized screen.

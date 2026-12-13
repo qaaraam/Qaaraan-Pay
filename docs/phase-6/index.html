@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Qaaraan Pay: launch plan</title><style>:root{--ink:#14221c;--deep:#134e3a;--soft:#eef5f0;--line:#d5e3da}
+*{box-sizing:border-box}body{margin:0;background:#fbfdfb;color:var(--ink);font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font-size:30px;line-height:1.2;color:var(--deep);margin:0 0 8px}
+h2{font-size:23px;margin:36px 0 10px;padding-top:18px;border-top:2px solid var(--line);color:var(--deep)}
+p,li{max-width:68ch}strong{color:var(--deep)}code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.9em}
+.table{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;min-width:560px;width:100%;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}li{margin:4px 0}</style></head><body><main><h1>Qaaraan Pay: phase 6 launch plan</h1>
+<p>Draft for Dahir to approve, 13 December 2026. Nothing here is bought, signed up for or built yet.</p>
+<p><strong>Goal:</strong> one real group (5 to 10 people you know) uses Qaaraan Pay for 4 weeks, paying real fees, with their data safe.</p>
+<h2>1. What it costs to run</h2>
+<p>Prices checked today. Each figure is tagged <strong>seen</strong> (on a price page or several sources), <strong>inferred</strong> or <strong>unknown</strong>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Cost</th>
+<th>Needed when</th>
+<th>Tag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vercel Pro (hosting)</td>
+<td>$20 a month (about £16)</td>
+<td>Before charging anyone: the free plan is for non-commercial use</td>
+<td>seen</td>
+</tr>
+<tr>
+<td>Database (Prisma Postgres)</td>
+<td>Free plan has a hard cap of 200,000 operations a month. Starter is about $10 a month</td>
+<td>At launch. An open chat checks for messages every 10 seconds, so one busy group could reach the free cap</td>
+<td>Free cap: seen. Starter price: seen in one source only</td>
+</tr>
+<tr>
+<td>Email (Resend)</td>
+<td>Free: 3,000 emails a month, at most 100 a day. Pro: $20 a month</td>
+<td>Free is enough for the first groups</td>
+<td>seen</td>
+</tr>
+<tr>
+<td>Domain, such as qaaraanpay.com</td>
+<td>About £10 a year</td>
+<td>Before launch</td>
+<td>inferred</td>
+</tr>
+<tr>
+<td>ICO data protection fee</td>
+<td>£52 a year (tier 1), or £47 by direct debit</td>
+<td>Before real people's data is stored. The law requires it for a business that stores personal data</td>
+<td>seen</td>
+</tr>
+<tr>
+<td>Stripe</td>
+<td>No monthly fee. 1.5% + 20p per standard UK card. Premium cards cost more</td>
+<td>Per payment</td>
+<td>seen</td>
+</tr>
+<tr>
+<td>Stripe Billing (the £1 a month)</td>
+<td>Probably 0.7% of each payment; the UK rate is not confirmed</td>
+<td>Per payment</td>
+<td>unknown</td>
+</tr>
+<tr>
+<td>Privacy policy and terms checked by a solicitor</td>
+<td>Not priced</td>
+<td>Your choice: Claude drafts them either way</td>
+<td>unknown</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Running total:</strong> about <strong>£24 a month</strong> (Vercel plus the database), plus about <strong>£62 a year</strong> (ICO plus domain).</p>
+<p><strong>What one member brings in:</strong> Stripe keeps about 22p of each £1, so you keep about <strong>77p</strong> a month. About <strong>31 paying members</strong> would cover the running costs. Each odayga's £10 leaves about <strong>£9.65</strong>. (inferred)</p>
+<h2>2. What Claude builds (no extra cost)</h2>
+<ol>
+<li><strong>Emails, for real.</strong> Connect Resend to the app's existing emails (sign-up, password reset), then add these:<ul>
+<li>your free month ends in 3 days;</li>
+<li>your payment failed;</li>
+<li>your proof was accepted or rejected;</li>
+<li>you have new chat messages (at most once a day).</li>
+</ul>
+</li>
+<li><strong>Somali.</strong> A language switch: English and Somali on every page. Claude writes English first. Claude and the Somali writer draft the Somali, and you correct it before it goes live. Following your rules: Heerka, no em dashes, no emojis in first contact.</li>
+<li><strong>Your rights under UK data law.</strong> Members can download their own data and close their account. Their payments stay in the group's statement under "Former member", because the group's records must stay complete.</li>
+<li><strong>Security check.</strong> Claude reviews the whole code for security problems and fixes what it finds, then you get a short report. This covers:<ul>
+<li>the security headers the browser gets;</li>
+<li>limits on repeated sign-in attempts;</li>
+<li>the uploads, the Stripe webhook and every permission check;</li>
+<li>known problems in the libraries the app uses.</li>
+</ul>
+</li>
+<li><strong>Privacy policy and terms.</strong> Plain English, then Somali. They say:<ul>
+<li>the app never holds or moves savings;</li>
+<li>what is stored, and that it is encrypted;</li>
+<li>who processes it (Vercel, Prisma, Stripe, Resend);</li>
+<li>how long it is kept, and how to complain to the ICO.</li>
+</ul>
+</li>
+<li><strong>Error alerts.</strong> You get told when the live site has errors, using Vercel's own logs.</li>
+<li><strong>Clean start.</strong> Clear the test accounts and test groups from the live database. Claude asks you before deleting anything.</li>
+</ol>
+<h2>3. What only you can do</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Why</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decide who receives the money: Midnimo or a new company</td>
+<td>Stripe needs the business name, address and bank account</td>
+<td>Free (a new company costs £50 at Companies House: inferred)</td>
+</tr>
+<tr>
+<td>Pay the ICO fee</td>
+<td>Legal requirement</td>
+<td>£52 a year</td>
+</tr>
+<tr>
+<td>Buy the domain</td>
+<td>People trust a proper address</td>
+<td>About £10 a year</td>
+</tr>
+<tr>
+<td>Upgrade Vercel to Pro, and the database to Starter</td>
+<td>The free plans don't allow a paid service, and the database cap</td>
+<td>About £24 a month</td>
+</tr>
+<tr>
+<td>Create the Stripe account and verify it</td>
+<td>Only you can give ID and bank details</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Set the name on card statements, such as QAARAAN PAY</td>
+<td>Members recognise the charge</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Create the Resend account and verify the domain</td>
+<td>Real emails</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Fix <code>QP_MASTER_KEY</code> in Vercel and keep a copy in a password manager</td>
+<td>The live site still reports it <strong>missing</strong> today. Real groups must not use the test key</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Correct the Somali text</td>
+<td>Only you can judge it</td>
+<td>Free</td>
+</tr>
+<tr>
+<td>Find the first group</td>
+<td>5 to 10 people you know, with a real goal and a treasurer</td>
+<td>Free</td>
+</tr>
+</tbody>
+</table></div>
+<h2>4. Launch day, in order</h2>
+<ol>
+<li>Point the domain at Vercel.</li>
+<li>Switch on Resend, then remove <code>QP_SKIP_EMAIL_VERIFICATION</code>: the orange test bar disappears and new accounts must confirm their email.</li>
+<li>Check that <code>QP_MASTER_KEY</code> shows as set on the health page.</li>
+<li>Clear the test data, after your yes.</li>
+<li>Add the live Stripe keys and the webhook.</li>
+<li>Pay the £10 yourself with your own card as the first real test, then refund it from Stripe.</li>
+<li>Invite the first group. Check in with the odayga after week 1 and week 4.</li>
+</ol>
+<h2>5. Decisions for you</h2>
+<ol>
+<li>Who receives the money: Midnimo or a new company?</li>
+<li>A solicitor check of the terms, or Claude's draft only for the first group?</li>
+<li>Offer £12 a year as well as £1 a month? (Stripe would keep about 38p a year instead of about £2.60.)</li>
+<li>The order of the build: Claude suggests <strong>emails → security check → data rights → Somali → policy pages</strong>. Somali comes late so the wording is final before you correct it.</li>
+</ol>
+<h2>6. What is still open from earlier phases</h2>
+<ul>
+<li>Stripe test payments: waiting for your test key.</li>
+<li>The bank statement reader: try it with the first group's real bank file.</li>
+<li>Phone apps (phase 7): after the first group has used the web app for 4 weeks.</li>
+</ul></main></body></html>
