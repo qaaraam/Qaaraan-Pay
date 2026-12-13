@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 
 /**
  * Group encryption (privacy Level 1).
@@ -19,6 +19,20 @@ function masterKey(): Buffer {
   if (key.length !== 32) throw new Error("QP_MASTER_KEY must be 32 random bytes in base64.");
   return key;
 }
+
+/**
+ * Test mode only (QP_SKIP_EMAIL_VERIFICATION=1) and only while QP_MASTER_KEY is not set:
+ * a key derived from the login secret. Groups locked this way are marked "test:" and keep
+ * opening after QP_MASTER_KEY is added. If the login secret changes, they can no longer be opened.
+ */
+function testModeKey(): Buffer | null {
+  if (process.env.QP_SKIP_EMAIL_VERIFICATION !== "1") return null;
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) return null;
+  return Buffer.from(hkdfSync("sha256", secret, "qaaraan-pay", "group-master-key-test-mode", 32));
+}
+
+const TEST_PREFIX = "test:";
 
 export function masterKeyIsSet(): boolean {
   try {
@@ -49,11 +63,29 @@ function open(key: Buffer, sealed: string, context: string): string {
 /** A new group key, returned with its locked copy for the database. */
 export function newGroupKey(groupId: string): { key: Buffer; wrapped: string } {
   const key = randomBytes(32);
-  return { key, wrapped: seal(masterKey(), key.toString("base64"), `group-key:${groupId}`) };
+  const value = key.toString("base64");
+  const context = `group-key:${groupId}`;
+  if (!masterKeyIsSet()) {
+    const test = testModeKey();
+    if (test) return { key, wrapped: TEST_PREFIX + seal(test, value, context) };
+  }
+  return { key, wrapped: seal(masterKey(), value, context) };
 }
 
 export function unwrapGroupKey(groupId: string, wrapped: string): Buffer {
-  return Buffer.from(open(masterKey(), wrapped, `group-key:${groupId}`), "base64");
+  const context = `group-key:${groupId}`;
+  if (wrapped.startsWith(TEST_PREFIX)) {
+    const test = testModeKey();
+    if (!test) throw new Error("This group was made in test mode, and test mode is off.");
+    return Buffer.from(open(test, wrapped.slice(TEST_PREFIX.length), context), "base64");
+  }
+  return Buffer.from(open(masterKey(), wrapped, context), "base64");
+}
+
+/** "master", "test mode" or "none": which key new groups are locked with. */
+export function groupKeySource(): "master" | "test mode" | "none" {
+  if (masterKeyIsSet()) return "master";
+  return testModeKey() ? "test mode" : "none";
 }
 
 /** Seals and opens one field of one group's data. */

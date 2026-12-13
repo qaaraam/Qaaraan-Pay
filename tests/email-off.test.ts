@@ -21,3 +21,17 @@ describe("test mode without email", () => {
     expect(signIn.user.email).toBe(email);
   });
 });
+
+describe("groups in test mode without the master key", () => {
+  it("locks a group with the test-mode key and opens it again, also after the master key is added", async () => {
+    const { newGroupKey, unwrapGroupKey } = await import("@/lib/crypto");
+    const saved = process.env.QP_MASTER_KEY;
+    delete process.env.QP_MASTER_KEY;
+    const { key, wrapped } = newGroupKey("11111111-1111-1111-1111-111111111111");
+    expect(wrapped.startsWith("test:")).toBe(true);
+    expect(unwrapGroupKey("11111111-1111-1111-1111-111111111111", wrapped).equals(key)).toBe(true);
+    process.env.QP_MASTER_KEY = saved;
+    expect(unwrapGroupKey("11111111-1111-1111-1111-111111111111", wrapped).equals(key)).toBe(true);
+    expect(newGroupKey("22222222-2222-2222-2222-222222222222").wrapped.startsWith("test:")).toBe(false);
+  });
+});

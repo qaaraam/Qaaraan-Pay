@@ -38,6 +38,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Group page (`/groups/<id>`): goal, members, free-until date (one month from opening); the odayga edits details, makes or switches off the invite link, removes members with a reason, hands the group over.
 - Invite link (`/join/<token>`): 14 days; a new link stops the old one; shows the group name and the odayga's name; carries people through sign-up or sign-in and back; they must tick that the group may see their name and payments.
 - Encryption (`src/lib/crypto.ts`): each group has its own AES-256-GCM key, locked by `QP_MASTER_KEY` (server setting, never in the database). Name, purpose, goal, members' names, removal reasons and invite links are stored encrypted. Only a hash of each invite link is used to look it up.
+- **Test mode without `QP_MASTER_KEY`:** group keys are locked with a key made from `BETTER_AUTH_SECRET` and marked `test:`. Changing that secret, or switching test mode off, makes those test groups unreadable. Real use needs `QP_MASTER_KEY` (Vercel kept reporting it missing on 13 Dec).
 - **`QP_MASTER_KEY` must be backed up somewhere safe (a password manager). If it is lost, every group's data is lost.** Vercel needs its own key, made once and never changed.
 - Access log: group opened, edited, viewed (at most once per half hour per person), invite made or switched off, joined, rejoined, left, removed, handed over. No names in the log.
 
