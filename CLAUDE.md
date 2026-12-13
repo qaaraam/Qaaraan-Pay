@@ -19,6 +19,8 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phase 1
 6. First super admin: create an account in the app, confirm the email, then `npm run make-super-admin -- you@example.com`. Then switch on two-step login.
 7. Checks: `npm test` (16 tests, uses the separate `qaaraan_pay_test` database), `npm run lint`, `npm run typecheck`, `npx next build`.
 
+Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs `DATABASE_URL` (from Prisma Postgres), `BETTER_AUTH_SECRET` (a new random key, never the local one) and `BETTER_AUTH_URL` (the site address). Real emails need an email service first (Resend planned); until then sign-up fails online on purpose.
+
 `.env` holds the database password and the login secret. It is git-ignored; never print or commit it. `.env.example` lists the names only.
 
 ## Phase 1: what is built
@@ -100,4 +102,5 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: First Vercel deploy failed ("Can't resolve '@/generated/prisma/client'"): the generated database code is git-ignored. Fixed: `build` and `postinstall` run `prisma generate`; `vercel-build` also runs `prisma migrate deploy`. The app now builds without a database address.
 - 13 Dec 2026: Dahir approved `PLAN.md`. Built phase 1: logins, email confirmation, password reset, two-step login, roles, staff screens and the append-only access log. 16 tests pass; tried in the browser on a phone-sized screen.
