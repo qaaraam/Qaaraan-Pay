@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Button, Field } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,7 @@ export function SignUpForm() {
     }
     setBusy(true);
     setError("");
-    const { data, error } = await authClient.signUp.email({ name, email, password, callbackURL: "/account" });
+    const { data, error } = await authClient.signUp.email({ name, email, password, callbackURL: next });
     setBusy(false);
     if (error) {
       setError(error.message ?? "Could not create the account. Please try again.");
@@ -29,7 +29,7 @@ export function SignUpForm() {
     }
     // In test mode without email the account is signed in straight away.
     if (data?.token) {
-      router.replace("/account");
+      router.replace(next);
       router.refresh();
       return;
     }

@@ -8,7 +8,7 @@ Project memory. Read this first. Last updated: 13 December 2026.
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phase 1 (base) is built and tested on this computer.** Next: Dahir tries it, then phase 2 (groups and invite links). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 (base) and 2 (groups and invite links) are built.** Live at https://qaaraan-pay.vercel.app (test mode, emails off). Next: phase 3 (money records: proof, statements, balance). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
 
 ## How to run it on this computer
 1. `npm install` (first time only).
@@ -32,6 +32,21 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Staff screens: accounts (email, joined, email confirmed, two-step, role, locked) and the access log. No group data. No "log in as" (impersonation), on purpose.
 - Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
 - Rate limits on sign-in, sign-up, reset and codes. Security headers. Locked accounts cannot get a session.
+
+## Phase 2: what is built
+- Open a group (`/groups/new`): name, purpose, optional goal. Needs two-step login. One group per odayga (the database refuses a second). The £10 is not charged yet (phase 4).
+- Group page (`/groups/<id>`): goal, members, free-until date (one month from opening); the odayga edits details, makes or switches off the invite link, removes members with a reason, hands the group over.
+- Invite link (`/join/<token>`): 14 days; a new link stops the old one; shows the group name and the odayga's name; carries people through sign-up or sign-in and back; they must tick that the group may see their name and payments.
+- Encryption (`src/lib/crypto.ts`): each group has its own AES-256-GCM key, locked by `QP_MASTER_KEY` (server setting, never in the database). Name, purpose, goal, members' names, removal reasons and invite links are stored encrypted. Only a hash of each invite link is used to look it up.
+- **`QP_MASTER_KEY` must be backed up somewhere safe (a password manager). If it is lost, every group's data is lost.** Vercel needs its own key, made once and never changed.
+- Access log: group opened, edited, viewed (at most once per half hour per person), invite made or switched off, joined, rejoined, left, removed, handed over. No names in the log.
+
+## Logic Claude decided in phase 2 (change any of these)
+- The new odayga in a hand-over must use two-step login and must not run another group.
+- A removed member cannot rejoin with a link. A member who left can.
+- The odayga cannot leave; they hand the group over first.
+- The invite page shows the group name and the odayga's name before joining, so people know what they join.
+- Members can be in several groups; the account page lists them.
 
 ## Logic Claude decided in phase 1 (change any of these)
 - Staff open the staff screens only with two-step login on.
@@ -102,6 +117,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Built phase 2: groups, encryption, invite links, joining, leaving, removing, hand-over. 35 tests pass; tried odayga and member journeys in the browser on a phone-sized screen.
 - 13 Dec 2026: Live sign-up failed: Vercel's Production had no BETTER_AUTH_SECRET or BETTER_AUTH_URL (found with the new `/api/health`). Added the email-off test mode at Dahir's choice.
 - 13 Dec 2026: First Vercel deploy failed ("Can't resolve '@/generated/prisma/client'"): the generated database code is git-ignored. Fixed: `build` and `postinstall` run `prisma generate`; `vercel-build` also runs `prisma migrate deploy`. The app now builds without a database address.
 - 13 Dec 2026: Dahir approved `PLAN.md`. Built phase 1: logins, email confirmation, password reset, two-step login, roles, staff screens and the append-only access log. 16 tests pass; tried in the browser on a phone-sized screen.

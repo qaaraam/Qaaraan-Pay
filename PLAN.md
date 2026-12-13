@@ -71,7 +71,7 @@ Each phase ends with something Dahir can try on his phone before the next starts
 | Phase | What | Dahir can try |
 |---|---|---|
 | 1. Base (built 13 Dec, on this computer) | Project, database, logins, roles, two-step login, access log | Sign up, log in, two-step code |
-| 2. Groups | Odayga opens a group, invite link, members register and join | Open a test group and invite people |
+| 2. Groups (built 13 Dec) | Odayga opens a group, invite link, members register and join | Open a test group and invite people |
 | 3. Money records | Proof upload, accept or reject with reason, statement upload, balance, warnings, corrections | The full statement flow, as in the demo |
 | 4. Payments | Stripe: £10, free first month, £1 a month, grace and pause | Pay with Stripe test cards (no real money) |
 | 5. Chat and staff | Group chat; super admin, admin and support screens (no group data) | Chat; the staff view |

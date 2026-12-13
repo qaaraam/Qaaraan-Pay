@@ -23,7 +23,9 @@ export default function TwoStepPage() {
       setError(error.status === 429 ? "Too many tries. Wait a few minutes." : "That code did not work. Try again.");
       return;
     }
-    router.replace("/account");
+    const saved = sessionStorage.getItem("qp-next") ?? "";
+    sessionStorage.removeItem("qp-next");
+    router.replace(saved.startsWith("/") && !saved.startsWith("//") && !saved.startsWith("/\\") ? saved : "/account");
     router.refresh();
   }
 

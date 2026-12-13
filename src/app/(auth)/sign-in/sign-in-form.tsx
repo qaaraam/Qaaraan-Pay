@@ -15,6 +15,7 @@ export function SignInForm({ next }: { next: string }) {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
+    sessionStorage.setItem("qp-next", next);
     const { data, error } = await authClient.signIn.email({
       email: String(form.get("email") ?? "").trim().toLowerCase(),
       password: String(form.get("password") ?? ""),

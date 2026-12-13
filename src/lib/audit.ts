@@ -24,7 +24,17 @@ export type AuditAction =
   | "staff.locked_account"
   | "staff.unlocked_account"
   | "staff.changed_role"
-  | "system.super_admin_granted";
+  | "system.super_admin_granted"
+  | "group.created"
+  | "group.updated"
+  | "group.viewed"
+  | "group.invite_created"
+  | "group.invite_revoked"
+  | "group.joined"
+  | "group.rejoined"
+  | "group.left"
+  | "group.member_removed"
+  | "group.handed_over";
 
 export async function audit(entry: {
   action: AuditAction;

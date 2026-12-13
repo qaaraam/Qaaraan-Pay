@@ -1,0 +1,308 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { audit } from "@/lib/audit";
+import { groupCipher, hashToken, newGroupKey, newInviteToken, unwrapGroupKey, type GroupCipher } from "@/lib/crypto";
+import { db } from "@/lib/db";
+import type { Viewer } from "@/lib/dal";
+import { Prisma } from "@/generated/prisma/client";
+
+/**
+ * Groups, members and invite links. Every function takes the signed-in viewer and checks,
+ * itself, that the viewer may do this to this group. Group data is opened only here,
+ * only for an active member of that group.
+ */
+
+export class GroupError extends Error {}
+
+export const INVITE_DAYS = 14;
+export const VIEW_LOG_MINUTES = 30;
+export const LIMITS = { name: [3, 60], purpose: [0, 300], reason: [5, 300] } as const;
+export const MAX_GOAL_PENCE = 100_000_000; // £1,000,000
+
+// ---------- money ----------
+
+/** "1,250.50" or "£1250" → 125050 pence. Empty → null. Anything odd → error. */
+export function parsePounds(text: string): number | null {
+  const clean = text.replace(/[£,\s]/g, "");
+  if (!clean) return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) throw new GroupError("Write the goal as an amount in pounds, such as 2000 or 2,000.50.");
+  const [whole, frac = ""] = clean.split(".");
+  const pence = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  if (pence < 100 || pence > MAX_GOAL_PENCE) throw new GroupError("The goal must be between £1 and £1,000,000.");
+  return pence;
+}
+
+export function formatPounds(pence: number): string {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+}
+
+// ---------- reading ----------
+
+type GroupRow = Prisma.GroupGetPayload<object>;
+
+function openGroup(group: GroupRow) {
+  const c = groupCipher(group.id, unwrapGroupKey(group.id, group.wrappedKey));
+  const goal = c.dec("goal", group.goalEnc);
+  return {
+    cipher: c,
+    details: {
+      id: group.id,
+      name: c.dec("name", group.nameEnc),
+      purpose: c.dec("purpose", group.purposeEnc),
+      goalPence: goal ? Number(goal) : null,
+      createdAt: group.createdAt,
+      freeUntil: group.freeUntil,
+      feePaidAt: group.feePaidAt,
+    },
+  };
+}
+
+/** The viewer's groups, for the account page. */
+export async function myGroups(viewer: Viewer) {
+  const rows = await db.membership.findMany({
+    where: { userId: viewer.id, status: "ACTIVE" },
+    include: { group: true },
+    orderBy: { joinedAt: "asc" },
+  });
+  return rows.map((m) => ({ id: m.groupId, role: m.role, name: openGroup(m.group).details.name }));
+}
+
+export async function isOdaygaSomewhere(userId: string) {
+  return !!(await db.group.findUnique({ where: { odaygaId: userId }, select: { id: true } }));
+}
+
+/**
+ * Opens one group for an active member. Returns null for anyone else, so pages show
+ * "not found" and nobody learns whether the group exists.
+ */
+export async function loadGroup(viewer: Viewer, groupId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(groupId)) return null;
+  const me = await db.membership.findUnique({
+    where: { groupId_userId: { groupId, userId: viewer.id } },
+    include: { group: true },
+  });
+  if (!me || me.status !== "ACTIVE") return null;
+
+  const { cipher, details } = openGroup(me.group);
+  const rows = await db.membership.findMany({
+    where: { groupId, status: "ACTIVE" },
+    orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
+  });
+  const members = rows.map((m) => ({
+    membershipId: m.id,
+    userId: m.userId,
+    role: m.role,
+    joinedAt: m.joinedAt,
+    name: cipher.dec("display-name", m.displayNameEnc),
+  }));
+
+  await logViewAtMostEvery(viewer.id, groupId);
+  return { group: details, cipher, me: { membershipId: me.id, role: me.role }, members };
+}
+export type LoadedGroup = NonNullable<Awaited<ReturnType<typeof loadGroup>>>;
+
+/** Views are logged, but at most once per half hour per person and group, so the log stays readable. */
+async function logViewAtMostEvery(userId: string, groupId: string) {
+  const since = new Date(Date.now() - VIEW_LOG_MINUTES * 60_000);
+  const recent = await db.auditLog.findFirst({
+    where: { actorId: userId, targetId: groupId, action: "group.viewed", at: { gte: since } },
+    select: { id: true },
+  });
+  if (!recent) await audit({ action: "group.viewed", actorId: userId, targetType: "group", targetId: groupId });
+}
+
+// ---------- creating and editing ----------
+
+function cleanText(value: string, [min, max]: readonly [number, number], label: string) {
+  const text = value.trim().replace(/\s+/g, " ");
+  if (text.length < min) throw new GroupError(`${label} needs at least ${min} characters.`);
+  if (text.length > max) throw new GroupError(`${label} can be at most ${max} characters.`);
+  return text;
+}
+
+export async function createGroup(viewer: Viewer, input: { name: string; purpose: string; goal: string }) {
+  if (!viewer.twoFactorEnabled) throw new GroupError("Switch on two-step login before you open a group.");
+  const name = cleanText(input.name, LIMITS.name, "The group name");
+  const purpose = cleanText(input.purpose, LIMITS.purpose, "The purpose");
+  const goal = parsePounds(input.goal);
+  if (await isOdaygaSomewhere(viewer.id)) throw new GroupError("You already run a group. Each odayga runs one group.");
+
+  const id = randomUUID();
+  const { key, wrapped } = newGroupKey(id);
+  const c = groupCipher(id, key);
+  const now = new Date();
+  const freeUntil = new Date(now);
+  freeUntil.setMonth(freeUntil.getMonth() + 1);
+
+  try {
+    await db.$transaction([
+      db.group.create({
+        data: {
+          id,
+          wrappedKey: wrapped,
+          nameEnc: c.enc("name", name),
+          purposeEnc: c.enc("purpose", purpose),
+          goalEnc: c.enc("goal", goal === null ? "" : String(goal)),
+          odaygaId: viewer.id,
+          freeUntil,
+        },
+      }),
+      db.membership.create({
+        data: {
+          groupId: id,
+          userId: viewer.id,
+          role: "ODAYGA",
+          displayNameEnc: c.enc("display-name", viewer.name),
+          consentAt: now,
+        },
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new GroupError("You already run a group. Each odayga runs one group.");
+    }
+    throw error;
+  }
+  await audit({ action: "group.created", actorId: viewer.id, targetType: "group", targetId: id });
+  return id;
+}
+
+async function requireOdayga(viewer: Viewer, groupId: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  return loaded;
+}
+
+export async function updateGroup(viewer: Viewer, groupId: string, input: { name: string; purpose: string; goal: string }) {
+  const { cipher } = await requireOdayga(viewer, groupId);
+  const name = cleanText(input.name, LIMITS.name, "The group name");
+  const purpose = cleanText(input.purpose, LIMITS.purpose, "The purpose");
+  const goal = parsePounds(input.goal);
+  await db.group.update({
+    where: { id: groupId },
+    data: {
+      nameEnc: cipher.enc("name", name),
+      purposeEnc: cipher.enc("purpose", purpose),
+      goalEnc: cipher.enc("goal", goal === null ? "" : String(goal)),
+    },
+  });
+  await audit({ action: "group.updated", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
+// ---------- invite links ----------
+
+/** The link that works now, if any, for the odayga to copy again. */
+export async function activeInvite(groupId: string, cipher: GroupCipher) {
+  const invite = await db.invite.findFirst({
+    where: { groupId, revokedAt: null, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+  });
+  return invite ? { token: cipher.dec("invite", invite.tokenEnc), expiresAt: invite.expiresAt, uses: invite.uses } : null;
+}
+
+/** A new invite link. Any older link stops working. */
+export async function createInvite(viewer: Viewer, groupId: string) {
+  const { cipher } = await requireOdayga(viewer, groupId);
+  const { token, hash } = newInviteToken();
+  const now = new Date();
+  await db.$transaction([
+    db.invite.updateMany({ where: { groupId, revokedAt: null }, data: { revokedAt: now } }),
+    db.invite.create({
+      data: {
+        groupId,
+        tokenHash: hash,
+        tokenEnc: cipher.enc("invite", token),
+        createdById: viewer.id,
+        expiresAt: new Date(now.getTime() + INVITE_DAYS * 86_400_000),
+      },
+    }),
+  ]);
+  await audit({ action: "group.invite_created", actorId: viewer.id, targetType: "group", targetId: groupId });
+  return token;
+}
+
+export async function revokeInvites(viewer: Viewer, groupId: string) {
+  await requireOdayga(viewer, groupId);
+  await db.invite.updateMany({ where: { groupId, revokedAt: null }, data: { revokedAt: new Date() } });
+  await audit({ action: "group.invite_revoked", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
+/** What the invite page may show before joining: the group's name and its odayga's name. */
+export async function previewInvite(token: string) {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const invite = await db.invite.findUnique({ where: { tokenHash: hashToken(token) }, include: { group: true } });
+  if (!invite || invite.revokedAt || invite.expiresAt <= new Date()) return null;
+  const { cipher, details } = openGroup(invite.group);
+  const odayga = await db.membership.findFirst({ where: { groupId: invite.groupId, role: "ODAYGA", status: "ACTIVE" } });
+  const memberCount = await db.membership.count({ where: { groupId: invite.groupId, status: "ACTIVE" } });
+  return {
+    inviteId: invite.id,
+    groupId: invite.groupId,
+    groupName: details.name,
+    odaygaName: odayga ? cipher.dec("display-name", odayga.displayNameEnc) : "",
+    memberCount,
+    cipher,
+  };
+}
+
+export async function joinGroup(viewer: Viewer, token: string, consent: boolean) {
+  if (!consent) throw new GroupError("Tick the box to agree before you join.");
+  const preview = await previewInvite(token);
+  if (!preview) throw new GroupError("This invite link has expired or was replaced. Ask the odayga for a new one.");
+  const { groupId, cipher } = preview;
+  const existing = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } } });
+  const now = new Date();
+
+  if (existing?.status === "ACTIVE") return groupId;
+  if (existing?.status === "REMOVED") throw new GroupError("The odayga removed you from this group. Speak to them first.");
+
+  const data = { status: "ACTIVE" as const, role: "MEMBER" as const, displayNameEnc: cipher.enc("display-name", viewer.name), consentAt: now };
+  await db.$transaction([
+    existing
+      ? db.membership.update({ where: { id: existing.id }, data: { ...data, joinedAt: now, endedAt: null } })
+      : db.membership.create({ data: { ...data, groupId, userId: viewer.id } }),
+    db.invite.update({ where: { id: preview.inviteId }, data: { uses: { increment: 1 } } }),
+  ]);
+  await audit({ action: existing ? "group.rejoined" : "group.joined", actorId: viewer.id, targetType: "group", targetId: groupId });
+  return groupId;
+}
+
+// ---------- leaving, removing, handing over ----------
+
+export async function leaveGroup(viewer: Viewer, groupId: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded) throw new GroupError("You are not in this group.");
+  if (loaded.me.role === "ODAYGA") throw new GroupError("Hand the group over to another member before you leave.");
+  await db.membership.update({ where: { id: loaded.me.membershipId }, data: { status: "LEFT", endedAt: new Date() } });
+  await audit({ action: "group.left", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
+export async function removeMember(viewer: Viewer, groupId: string, membershipId: string, reason: string) {
+  const { cipher, members } = await requireOdayga(viewer, groupId);
+  const target = members.find((m) => m.membershipId === membershipId);
+  if (!target) throw new GroupError("That person is not in the group.");
+  if (target.role === "ODAYGA") throw new GroupError("The odayga cannot be removed.");
+  const text = cleanText(reason, LIMITS.reason, "The reason");
+  await db.membership.update({
+    where: { id: membershipId },
+    data: { status: "REMOVED", endedAt: new Date(), removedReasonEnc: cipher.enc("removed-reason", text) },
+  });
+  await audit({ action: "group.member_removed", actorId: viewer.id, targetType: "user", targetId: target.userId, detail: { groupId } });
+}
+
+export async function handOver(viewer: Viewer, groupId: string, membershipId: string) {
+  const { members } = await requireOdayga(viewer, groupId);
+  const target = members.find((m) => m.membershipId === membershipId && m.role === "MEMBER");
+  if (!target) throw new GroupError("Choose a member of this group.");
+  const user = await db.user.findUnique({ where: { id: target.userId }, select: { twoFactorEnabled: true } });
+  if (!user?.twoFactorEnabled) throw new GroupError("That member must switch on two-step login first.");
+  if (await isOdaygaSomewhere(target.userId)) throw new GroupError("That member already runs another group.");
+  const mine = members.find((m) => m.userId === viewer.id)!;
+
+  await db.$transaction([
+    db.group.update({ where: { id: groupId }, data: { odaygaId: target.userId } }),
+    db.membership.update({ where: { id: mine.membershipId }, data: { role: "MEMBER" } }),
+    db.membership.update({ where: { id: target.membershipId }, data: { role: "ODAYGA" } }),
+  ]);
+  await audit({ action: "group.handed_over", actorId: viewer.id, targetType: "user", targetId: target.userId, detail: { groupId } });
+}

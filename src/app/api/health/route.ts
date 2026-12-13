@@ -1,3 +1,4 @@
+import { masterKeyIsSet } from "@/lib/crypto";
 import { db } from "@/lib/db";
 
 // A yes/no check of the server's setup. It never shows a value, only whether each setting is present.
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
   }
   return Response.json(
     {
+      groupMasterKeySet: masterKeyIsSet(),
       secretKeySet: (process.env.BETTER_AUTH_SECRET ?? "").length >= 32,
       authUrlSet: !!authUrl,
       authUrlMatchesThisSite: !!authUrl && new URL(request.url).origin === safeOrigin(authUrl),

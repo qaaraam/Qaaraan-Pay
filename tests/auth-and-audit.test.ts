@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { setLocked, setRole, listAccounts } from "@/lib/staff";
@@ -18,12 +18,6 @@ async function signUp(name: string) {
 async function signIn(name: string) {
   return auth.api.signInEmail({ body: { email: email(name), password: PASSWORD }, headers: headers() });
 }
-
-beforeAll(async () => {
-  // The test database gets the same tables and the same append-only rule.
-  const { execSync } = await import("node:child_process");
-  execSync("npx prisma migrate deploy", { env: process.env, stdio: "ignore" });
-});
 
 afterAll(async () => {
   await db.$disconnect();

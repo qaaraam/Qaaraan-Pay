@@ -135,3 +135,79 @@ model AuditLog {
   @@index([targetId])
   @@map("audit_log")
 }
+
+// ---- Groups (phase 2) ----
+// Group data a person could read (name, purpose, goal, names, reasons) is stored encrypted
+// with the group's own key. Staff screens never read these tables.
+
+enum GroupRole {
+  ODAYGA
+  MEMBER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+model Group {
+  id         String    @id @default(uuid())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  /// The group's own key, locked with the master key (QP_MASTER_KEY).
+  wrappedKey String
+  nameEnc    String
+  purposeEnc String
+  /// Goal in pence, encrypted. Empty means no goal.
+  goalEnc    String
+  /// One group per odayga: the database refuses a second.
+  odaygaId   String    @unique
+  /// The group's free first month ends here.
+  freeUntil  DateTime
+  /// When the £10 was paid (Stripe comes in phase 4).
+  feePaidAt  DateTime?
+
+  memberships Membership[]
+  invites     Invite[]
+
+  @@map("group")
+}
+
+model Membership {
+  id               String           @id @default(uuid())
+  groupId          String
+  group            Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId           String
+  role             GroupRole        @default(MEMBER)
+  status           MembershipStatus @default(ACTIVE)
+  /// The name the group sees, encrypted.
+  displayNameEnc   String
+  /// When they agreed that the group sees their name and payments.
+  consentAt        DateTime
+  joinedAt         DateTime         @default(now())
+  endedAt          DateTime?
+  /// Why the odayga removed them, encrypted.
+  removedReasonEnc String?
+
+  @@unique([groupId, userId])
+  @@index([userId])
+  @@map("membership")
+}
+
+model Invite {
+  id          String    @id @default(uuid())
+  groupId     String
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the link's secret part, for lookup. The link itself is kept encrypted for the odayga.
+  tokenHash   String    @unique
+  tokenEnc    String
+  createdById String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  uses        Int       @default(0)
+
+  @@index([groupId])
+  @@map("invite")
+}
