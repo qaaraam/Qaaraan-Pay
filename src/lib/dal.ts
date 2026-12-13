@@ -1,0 +1,53 @@
+import "server-only";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { can, type Permission, type PlatformRole } from "@/lib/roles";
+
+/**
+ * Data access layer: the only place pages and actions learn who is signed in.
+ * Every check reads the database, so a lock or role change applies at once.
+ */
+export type Viewer = {
+  id: string;
+  email: string;
+  name: string;
+  role: PlatformRole;
+  twoFactorEnabled: boolean;
+};
+
+export const getViewer = cache(async (): Promise<Viewer | null> => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const user = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, email: true, name: true, platformRole: true, twoFactorEnabled: true, lockedAt: true, emailVerified: true },
+  });
+  if (!user || user.lockedAt || !user.emailVerified) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.platformRole,
+    twoFactorEnabled: !!user.twoFactorEnabled,
+  };
+});
+
+export async function requireViewer(): Promise<Viewer> {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in");
+  return viewer;
+}
+
+/**
+ * Staff screens. Anyone without the permission gets a plain "not found", so the staff
+ * area is not even confirmed to exist. Staff must have two-step login switched on.
+ */
+export async function requireStaff(permission: Permission): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!can(viewer.role, permission)) notFound();
+  if (!viewer.twoFactorEnabled) redirect("/account/security?required=staff");
+  return viewer;
+}

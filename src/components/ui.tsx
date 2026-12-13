@@ -1,0 +1,88 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+// Small shared building blocks. 44px+ touch targets, 16px inputs (no zoom on iPhone).
+
+export function Button({ variant = "main", className = "", ...props }: ComponentProps<"button"> & { variant?: "main" | "plain" | "danger" }) {
+  const look = {
+    main: "bg-deep text-white hover:bg-deep-2",
+    plain: "border border-line bg-white text-ink hover:bg-soft",
+    danger: "bg-bad text-white hover:opacity-90",
+  }[variant];
+  return (
+    <button
+      className={`min-h-11 rounded-lg px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function ButtonLink({ variant = "main", className = "", ...props }: ComponentProps<typeof Link> & { variant?: "main" | "plain" }) {
+  const look = variant === "main" ? "bg-deep text-white hover:bg-deep-2" : "border border-line bg-white text-ink hover:bg-soft";
+  return <Link className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 font-semibold ${look} ${className}`} {...props} />;
+}
+
+export function Field({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
+  return (
+    <label className="block font-semibold">
+      {label}
+      <input
+        className="mt-1.5 block min-h-12 w-full rounded-lg border border-mute/50 bg-white px-3 text-[16px] font-normal"
+        {...props}
+      />
+      {hint && <span className="mt-1 block text-sm font-normal text-mute">{hint}</span>}
+    </label>
+  );
+}
+
+export function Alert({ tone = "bad", children }: { tone?: "bad" | "good" | "info"; children: ReactNode }) {
+  const look = { bad: "bg-bad-soft text-bad", good: "bg-lime text-ink", info: "bg-soft text-ink" }[tone];
+  return (
+    <p role={tone === "bad" ? "alert" : "status"} className={`rounded-lg px-4 py-3 ${look}`}>
+      {children}
+    </p>
+  );
+}
+
+export function AuthShell({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
+  return (
+    <main className="flex flex-1 flex-col bg-deep px-4 py-10 sm:py-16">
+      <div className="mx-auto w-full max-w-md">
+        <Link href="/" className="mb-6 inline-block text-xl font-bold text-white">
+          Qaaraan Pay
+        </Link>
+        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+          <h1 className="mb-6 text-3xl leading-tight font-bold">{title}</h1>
+          {children}
+        </div>
+        {foot && <div className="mt-6 text-center text-lime">{foot}</div>}
+      </div>
+    </main>
+  );
+}
+
+export function AppShell({ children, nav }: { children: ReactNode; nav: ReactNode }) {
+  return (
+    <>
+      <header className="bg-deep text-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <Link href="/account" className="text-xl font-bold">
+            Qaaraan Pay
+          </Link>
+          <nav className="flex flex-wrap items-center gap-1">{nav}</nav>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+    </>
+  );
+}
+
+export function NavLink(props: ComponentProps<typeof Link>) {
+  return <Link className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10" {...props} />;
+}
+
+/** Only same-site paths, so a link can never send someone to another website after sign-in. */
+export function safeNext(next: string | string[] | undefined, fallback = "/account") {
+  const value = Array.isArray(next) ? next[0] : next;
+  return value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : fallback;
+}

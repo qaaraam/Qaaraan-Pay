@@ -1,12 +1,44 @@
 # Qaaraan Pay (group savings app)
 
-Project memory. Read this first. Last updated: 12 December 2026.
+Project memory. Read this first. Last updated: 13 December 2026.
+
+**The full app is planned in `PLAN.md` (roles, fees, privacy, technology, phases, costs). Read it before any build work.**
 
 ## The idea
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Clickable demo finished. The user is showing it to a friend or colleague to decide whether to continue and what to add. **Do not build the real version until the user says so, and give the costs first.**
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phase 1 (base) is built and tested on this computer.** Next: Dahir tries it, then phase 2 (groups and invite links). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+
+## How to run it on this computer
+1. `npm install` (first time only).
+2. `npm run db`: starts the local PostgreSQL 17 database (port 5433, data in `.pgdata/`). Leave it running.
+3. `npx prisma migrate dev`: creates or updates the tables.
+4. Dev server: the `qaaraan-pay` entry in `MIDNIMO-AI-OS/.claude/launch.json`, on **port 3400** (3000 is n8n). It must run with `NODE_OPTIONS=--use-system-ca`, or the leaked-password check fails and sign-up says "Failed to check password".
+5. Emails are not sent yet. In development each one is saved in `.dev-mail/` (confirm-email and reset links).
+6. First super admin: create an account in the app, confirm the email, then `npm run make-super-admin -- you@example.com`. Then switch on two-step login.
+7. Checks: `npm test` (16 tests, uses the separate `qaaraan_pay_test` database), `npm run lint`, `npm run typecheck`, `npx next build`.
+
+`.env` holds the database password and the login secret. It is git-ignored; never print or commit it. `.env.example` lists the names only.
+
+## Phase 1: what is built
+- Next.js 16 (App Router, TypeScript, Tailwind), PostgreSQL 17 via Prisma 7, Better Auth 1.7.
+- Sign-up with email confirmation; sign-in; forgot and reset password (30-minute link, signs out everywhere); change password.
+- Passwords: 10 to 128 characters, checked against known leaked passwords (only 5 characters of a hash leave the server).
+- Two-step login with an authenticator app (QR code or typed key), 10 backup codes, lockout after 5 wrong codes for 15 minutes. Required for staff.
+- Roles: Super admin, Admin, Support, User (`src/lib/roles.ts`). Group roles (odayga, member) come in phase 2.
+- Staff screens: accounts (email, joined, email confirmed, two-step, role, locked) and the access log. No group data. No "log in as" (impersonation), on purpose.
+- Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
+- Rate limits on sign-in, sign-up, reset and codes. Security headers. Locked accounts cannot get a session.
+
+## Logic Claude decided in phase 1 (change any of these)
+- Staff open the staff screens only with two-step login on.
+- Admins lock users; only the super admin locks staff or changes roles; nobody changes their own role or locks themselves; the super admin role is given only by the command-line script.
+- Locking needs a written reason (kept in the access log) and signs the person out everywhere. A role change also signs them out.
+- Support can see accounts but cannot lock or read the access log.
+- Failed sign-ins are logged without the email address typed.
+- Sessions last 7 days; sensitive changes need a sign-in from the last 15 minutes.
+- Anyone without staff rights who opens `/staff` gets "not found", so the screens are not advertised.
 
 ## Where things are
 - Demo link (private to the user until they share it): https://claude.ai/artifact/Aawx5xGk1EZ9BJz6idWvnU
@@ -53,10 +85,10 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 5. Is a weekly statement upload enough, or must it update by itself?
 
 ## Next steps
-1. Collect the friend's feedback and add it below.
-2. Agree what to add or remove.
-3. Give costs for the real version: logins, shared secure database, hosting, AI.
-4. Build only after the user's go-ahead.
+1. Dahir tries phase 1 (sign up, two-step login, staff screens) and says what to change.
+2. Phase 2: groups, the odayga, invite links, members joining.
+3. Collect the friend's and first group's feedback and add it below.
+4. Before going online: live costs for hosting, the database, email and Stripe, and Dahir's go.
 
 ## Feedback
 None yet.
@@ -65,5 +97,7 @@ None yet.
 - 12 Dec 2026: Built and published the demo.
 - 12 Dec 2026: Replaced the spending paragraph with groups, totals and bars.
 - 12 Dec 2026: Created this file.
+- 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Dahir approved `PLAN.md`. Built phase 1: logins, email confirmation, password reset, two-step login, roles, staff screens and the append-only access log. 16 tests pass; tried in the browser on a phone-sized screen.

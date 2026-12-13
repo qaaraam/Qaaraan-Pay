@@ -1,0 +1,19 @@
+import path from "node:path";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      // Next.js blocks this package in the browser; in tests it is a no-op.
+      "server-only": path.resolve(__dirname, "tests/server-only-stub.ts"),
+    },
+  },
+  test: {
+    environment: "node",
+    setupFiles: ["tests/setup.ts"],
+    fileParallelism: false,
+    testTimeout: 30000,
+    hookTimeout: 60000,
+  },
+});
