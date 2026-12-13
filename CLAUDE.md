@@ -76,6 +76,20 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - `src/lib/data-rights.ts`. Download: `/account/data` (JSON of the person's own data only; proof photos not included). Close: `/account/close`, then `/closed`.
 - Tests: `tests/data-rights.test.ts`.
 
+## Phase 6, step 4: privacy policy and terms (built 13 Dec 2026)
+- Pages `/privacy` and `/terms`, a footer on every page, a box on sign-up, a privacy link on the join page.
+- `src/lib/legal.ts`: business name, address, contact email and ICO number are still empty (Dahir decides). Until they are filled, both pages show a Draft notice and orange "to be added" marks; `/api/health` shows `legalDetailsReady: false`.
+- Sign-up is refused on the server unless the form sends the current `TERMS_VERSION`; the version agreed is stored on the user (`termsVersion`). Change `TERMS_VERSION` and `LEGAL_UPDATED` whenever the terms change.
+
+## Logic Claude decided for the policy and terms (change any of these)
+- 18 or over only.
+- £10 refund in full if asked within 14 days and nobody has joined yet. £1 a month stops at the end of the paid month; no part refunds.
+- Price or terms changes: 30 days' notice.
+- Liability capped at the fees paid in the last 12 months (not for death, injury from negligence, or fraud; consumer rights kept).
+- England and Wales law; Scotland and Northern Ireland residents can use their own courts.
+- Fee records kept 6 years (UK tax law). Data outside the UK covered by the safeguards UK law requires.
+- Before launch, check: which countries Vercel and Prisma store data in (choose UK or EU regions if possible), and a solicitor check if Dahir wants one.
+
 ## Logic Claude decided for data rights (change any of these)
 - Closing needs the password and typing CLOSE.
 - Staff can't close their own account (the super admin changes their role first). An odayga with members must hand over first. An odayga alone in their group: the group is deleted with the account.
@@ -182,6 +196,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Phase 6 step 4, privacy policy and terms pages, sign-up agreement box (enforced on the server), footer links. 95 tests pass. Business details still to be added.
 - 13 Dec 2026: Phase 6 step 3, data rights: download my data and close my account. 94 tests pass.
 - 13 Dec 2026: Phase 6 step 2, security check (`SECURITY-CHECK-2026-12-13.md`): paid-until only from money really taken, staff log no longer names removed members, odayga needs two-step login on every action, Stripe retries handled, Content Security Policy added. 89 tests pass.
 - 13 Dec 2026: Phase 6 step 1, emails: Resend sending, proof and payment notices, daily reminders and chat summary, chat email switch. 85 tests pass. Live needs RESEND_API_KEY, EMAIL_FROM and CRON_SECRET in Vercel.

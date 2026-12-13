@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { setLocked, setRole, listAccounts } from "@/lib/staff";
 import type { Viewer } from "@/lib/dal";
+import { TERMS_VERSION } from "@/lib/legal";
 
 const PASSWORD = "correct horse battery 42";
 const run = `t${Date.now()}`;
@@ -10,7 +11,7 @@ const email = (n: string) => `${n}-${run}@example.test`;
 const headers = () => new Headers({ "x-forwarded-for": "203.0.113.9" });
 
 async function signUp(name: string) {
-  await auth.api.signUpEmail({ body: { name, email: email(name), password: PASSWORD }, headers: headers() });
+  await auth.api.signUpEmail({ body: { name, email: email(name), password: PASSWORD, termsVersion: TERMS_VERSION }, headers: headers() });
   const user = await db.user.update({ where: { email: email(name) }, data: { emailVerified: true } });
   return user;
 }
@@ -31,17 +32,29 @@ describe("sign-up and sign-in", () => {
   });
 
   it("does not sign in before the email is confirmed", async () => {
-    await auth.api.signUpEmail({ body: { name: "Unconfirmed", email: email("unconfirmed"), password: PASSWORD }, headers: headers() });
+    await auth.api.signUpEmail({ body: { name: "Unconfirmed", email: email("unconfirmed"), password: PASSWORD, termsVersion: TERMS_VERSION }, headers: headers() });
     await expect(signIn("unconfirmed")).rejects.toThrow();
   });
 
   it("ignores a role sent in the sign-up form", async () => {
     await auth.api.signUpEmail({
-      body: { name: "Sneaky", email: email("sneaky"), password: PASSWORD, platformRole: "SUPER_ADMIN" } as never,
+      body: { name: "Sneaky", email: email("sneaky"), password: PASSWORD, termsVersion: TERMS_VERSION, platformRole: "SUPER_ADMIN" } as never,
       headers: headers(),
     }).catch(() => undefined);
     const user = await db.user.findUnique({ where: { email: email("sneaky") } });
-    expect(user?.platformRole ?? "USER").toBe("USER");
+    expect(user).not.toBeNull();
+    expect(user!.platformRole).toBe("USER");
+  });
+
+  it("refuses sign-up without agreeing to the current terms, and records the version agreed", async () => {
+    for (const termsVersion of [undefined, "2020-01-01"]) {
+      await expect(
+        auth.api.signUpEmail({ body: { name: "No Terms", email: email("noterms"), password: PASSWORD, termsVersion } as never, headers: headers() }),
+      ).rejects.toThrow(/terms/);
+    }
+    expect(await db.user.findUnique({ where: { email: email("noterms") } })).toBeNull();
+    await signUp("agreed");
+    expect((await db.user.findUniqueOrThrow({ where: { email: email("agreed") } })).termsVersion).toBe(TERMS_VERSION);
   });
 
   it("signs in a confirmed user and writes it to the access log", async () => {

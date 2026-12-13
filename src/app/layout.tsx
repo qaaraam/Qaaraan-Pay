@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { SiteFooter } from "@/components/legal";
 import { emailOff } from "@/lib/config";
 import "./globals.css";
 
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </p>
         )}
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

@@ -190,7 +190,12 @@ export function JoinForm({ token, groupName }: { token: string; groupName: strin
           onChange={(e) => setAgree(e.target.checked)}
         />
         <span>
-          I agree that everyone in <b>{groupName}</b> can see my name and every payment I make into the group.
+          I agree that everyone in <b>{groupName}</b> can see my name and every payment I make into the group. You can take this back by
+          leaving the group. See our{" "}
+          <a href="/privacy" target="_blank" className="font-semibold underline">
+            privacy policy
+          </a>
+          .
         </span>
       </label>
       <Message state={state} />

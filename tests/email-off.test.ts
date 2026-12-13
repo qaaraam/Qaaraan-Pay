@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from "@/lib/legal";
 import { afterAll, describe, expect, it } from "vitest";
 
 // Test mode without email: must be set before the app's modules load.
@@ -13,7 +14,7 @@ describe("test mode without email", () => {
   it("signs a new account in straight away, without a confirmation email", async () => {
     const email = `noemail-${Date.now()}@example.test`;
     const result = await auth.api.signUpEmail({
-      body: { name: "No Email", email, password: "steady lantern harbour 88" },
+      body: { name: "No Email", email, password: "steady lantern harbour 88", termsVersion: TERMS_VERSION },
       headers: new Headers(),
     });
     expect(result.token).toBeTruthy();

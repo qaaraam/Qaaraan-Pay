@@ -39,6 +39,8 @@ model User {
   lockedReason     String?
   /// Daily email when there are new chat messages. The person can switch it off.
   chatEmails       Boolean      @default(true)
+  /// Which version of the terms and privacy policy the person agreed to when they signed up.
+  termsVersion     String?
 
   sessions   Session[]
   accounts   Account[]

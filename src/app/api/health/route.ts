@@ -1,3 +1,4 @@
+import { legalDetailsReady } from "@/lib/legal";
 import { groupKeySource, masterKeyIsSet } from "@/lib/crypto";
 import { db } from "@/lib/db";
 
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
       emailServiceSet: !!process.env.RESEND_API_KEY,
       emailFromSet: !!process.env.EMAIL_FROM,
       dailyJobSecretSet: !!process.env.CRON_SECRET,
+      legalDetailsReady: legalDetailsReady(),
       emailOffTestMode: process.env.QP_SKIP_EMAIL_VERIFICATION === "1",
     },
     { headers: { "Cache-Control": "no-store" } },

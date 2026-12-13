@@ -8,6 +8,7 @@ import { audit, ipFrom, type AuditAction } from "@/lib/audit";
 import { emailOff } from "@/lib/config";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { TERMS_VERSION } from "@/lib/legal";
 
 const LOCKED_MESSAGE = "This account is locked. Contact Qaaraan Pay support.";
 
@@ -58,6 +59,8 @@ export const auth = betterAuth({
       // Never accepted from a form (input: false). Changed only by our own server code.
       platformRole: { type: "string", input: false, defaultValue: "USER", required: false },
       lockedAt: { type: "date", input: false, required: false },
+      // Sent by the sign-up form; the server only accepts the current version (see databaseHooks).
+      termsVersion: { type: "string", input: true, required: false },
     },
   },
 
@@ -88,6 +91,14 @@ export const auth = betterAuth({
 
   databaseHooks: {
     user: {
+      create: {
+        // Nobody gets an account without agreeing to the current terms and privacy policy.
+        before: async (user) => {
+          if ((user as { termsVersion?: unknown }).termsVersion !== TERMS_VERSION) {
+            throw new APIError("BAD_REQUEST", { message: "Please agree to the terms of use and privacy policy." });
+          }
+        },
+      },
       update: {
         after: async (user, ctx) => {
           // Two-step login is switched on when the first code is confirmed.
