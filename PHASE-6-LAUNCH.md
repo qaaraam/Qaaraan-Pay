@@ -1,6 +1,6 @@
 # Qaaraan Pay: phase 6 launch plan
 
-Draft for Dahir to approve, 13 December 2026. Nothing here is bought, signed up for or built yet.
+Updated 13 December 2026. Steps marked **Done** are built and live on the test site. Nothing has been bought or signed up for yet.
 
 **Goal:** one real group (5 to 10 people you know) uses Qaaraan Pay for 4 weeks, paying real fees, with their data safe.
 
@@ -25,18 +25,20 @@ Prices checked today. Each figure is tagged **seen** (on a price page or several
 
 ## 2. What Claude builds (no extra cost)
 
-1. **Emails, for real.** Connect Resend to the app's existing emails (sign-up, password reset), then add these:
+1. **Done: emails, for real.** Connect Resend to the app's existing emails (sign-up, password reset), then add these:
     - your free month ends in 3 days;
     - your payment failed;
     - your proof was accepted or rejected;
     - you have new chat messages (at most once a day).
 2. **Somali.** A language switch: English and Somali on every page. Claude writes English first. Claude and the Somali writer draft the Somali, and you correct it before it goes live. Following your rules: Heerka, no em dashes, no emojis in first contact.
 3. **Your rights under UK data law.** Members can download their own data and close their account. Their payments stay in the group's statement under "Former member", because the group's records must stay complete.
-4. **Security check.** Claude reviews the whole code for security problems and fixes what it finds, then you get a short report. This covers:
+4. **Done: security check.** Claude reviews the whole code for security problems and fixes what it finds, then you get a short report. This covers:
     - the security headers the browser gets;
     - limits on repeated sign-in attempts;
     - the uploads, the Stripe webhook and every permission check;
     - known problems in the libraries the app uses.
+
+    Result: no serious problem; 4 smaller issues fixed and a Content Security Policy added.
 5. **Privacy policy and terms.** Plain English, then Somali. They say:
     - the app never holds or moves savings;
     - what is stored, and that it is encrypted;
@@ -75,7 +77,7 @@ Prices checked today. Each figure is tagged **seen** (on a price page or several
 1. Who receives the money: Midnimo or a new company?
 2. A solicitor check of the terms, or Claude's draft only for the first group?
 3. Offer £12 a year as well as £1 a month? (Stripe would keep about 38p a year instead of about £2.60.)
-4. The order of the build: Claude suggests **emails → security check → data rights → Somali → policy pages**. Somali comes late so the wording is final before you correct it.
+4. The order of the build: **emails (done) → security check (done) → data rights → Somali → policy pages**. Somali comes late so the wording is final before you correct it.
 
 ## 6. What is still open from earlier phases
 

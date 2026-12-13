@@ -6,7 +6,7 @@ h2{font-size:23px;margin:36px 0 10px;padding-top:18px;border-top:2px solid var(-
 p,li{max-width:68ch}strong{color:var(--deep)}code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.9em}
 .table{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;min-width:560px;width:100%;font-size:16px}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft)}li{margin:4px 0}</style></head><body><main><h1>Qaaraan Pay: phase 6 launch plan</h1>
-<p>Draft for Dahir to approve, 13 December 2026. Nothing here is bought, signed up for or built yet.</p>
+<p>Updated 13 December 2026. Steps marked <strong>Done</strong> are built and live on the test site. Nothing has been bought or signed up for yet.</p>
 <p><strong>Goal:</strong> one real group (5 to 10 people you know) uses Qaaraan Pay for 4 weeks, paying real fees, with their data safe.</p>
 <h2>1. What it costs to run</h2>
 <p>Prices checked today. Each figure is tagged <strong>seen</strong> (on a price page or several sources), <strong>inferred</strong> or <strong>unknown</strong>.</p>
@@ -74,7 +74,7 @@ th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-ali
 <p><strong>What one member brings in:</strong> Stripe keeps about 22p of each £1, so you keep about <strong>77p</strong> a month. About <strong>31 paying members</strong> would cover the running costs. Each odayga's £10 leaves about <strong>£9.65</strong>. (inferred)</p>
 <h2>2. What Claude builds (no extra cost)</h2>
 <ol>
-<li><strong>Emails, for real.</strong> Connect Resend to the app's existing emails (sign-up, password reset), then add these:<ul>
+<li><strong>Done: emails, for real.</strong> Connect Resend to the app's existing emails (sign-up, password reset), then add these:<ul>
 <li>your free month ends in 3 days;</li>
 <li>your payment failed;</li>
 <li>your proof was accepted or rejected;</li>
@@ -83,22 +83,23 @@ th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-ali
 </li>
 <li><strong>Somali.</strong> A language switch: English and Somali on every page. Claude writes English first. Claude and the Somali writer draft the Somali, and you correct it before it goes live. Following your rules: Heerka, no em dashes, no emojis in first contact.</li>
 <li><strong>Your rights under UK data law.</strong> Members can download their own data and close their account. Their payments stay in the group's statement under "Former member", because the group's records must stay complete.</li>
-<li><strong>Security check.</strong> Claude reviews the whole code for security problems and fixes what it finds, then you get a short report. This covers:<ul>
+<li>
+<p><strong>Done: security check.</strong> Claude reviews the whole code for security problems and fixes what it finds, then you get a short report. This covers:</p>
+<ul>
 <li>the security headers the browser gets;</li>
 <li>limits on repeated sign-in attempts;</li>
 <li>the uploads, the Stripe webhook and every permission check;</li>
 <li>known problems in the libraries the app uses.</li>
 </ul>
+<p>Result: no serious problem; 4 smaller issues fixed and a Content Security Policy added.
+5. <strong>Privacy policy and terms.</strong> Plain English, then Somali. They say:
+- the app never holds or moves savings;
+- what is stored, and that it is encrypted;
+- who processes it (Vercel, Prisma, Stripe, Resend);
+- how long it is kept, and how to complain to the ICO.
+6. <strong>Error alerts.</strong> You get told when the live site has errors, using Vercel's own logs.
+7. <strong>Clean start.</strong> Clear the test accounts and test groups from the live database. Claude asks you before deleting anything.</p>
 </li>
-<li><strong>Privacy policy and terms.</strong> Plain English, then Somali. They say:<ul>
-<li>the app never holds or moves savings;</li>
-<li>what is stored, and that it is encrypted;</li>
-<li>who processes it (Vercel, Prisma, Stripe, Resend);</li>
-<li>how long it is kept, and how to complain to the ICO.</li>
-</ul>
-</li>
-<li><strong>Error alerts.</strong> You get told when the live site has errors, using Vercel's own logs.</li>
-<li><strong>Clean start.</strong> Clear the test accounts and test groups from the live database. Claude asks you before deleting anything.</li>
 </ol>
 <h2>3. What only you can do</h2>
 <div class="table"><table>
@@ -177,7 +178,7 @@ th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-ali
 <li>Who receives the money: Midnimo or a new company?</li>
 <li>A solicitor check of the terms, or Claude's draft only for the first group?</li>
 <li>Offer £12 a year as well as £1 a month? (Stripe would keep about 38p a year instead of about £2.60.)</li>
-<li>The order of the build: Claude suggests <strong>emails → security check → data rights → Somali → policy pages</strong>. Somali comes late so the wording is final before you correct it.</li>
+<li>The order of the build: <strong>emails (done) → security check (done) → data rights → Somali → policy pages</strong>. Somali comes late so the wording is final before you correct it.</li>
 </ol>
 <h2>6. What is still open from earlier phases</h2>
 <ul>
