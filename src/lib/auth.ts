@@ -5,6 +5,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { haveIBeenPwned, twoFactor } from "better-auth/plugins";
 import { audit, ipFrom, type AuditAction } from "@/lib/audit";
+import { emailOff } from "@/lib/config";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 
@@ -18,7 +19,7 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    requireEmailVerification: !emailOff,
     minPasswordLength: 10,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
@@ -36,8 +37,8 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: !emailOff,
+    sendOnSignIn: !emailOff,
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {

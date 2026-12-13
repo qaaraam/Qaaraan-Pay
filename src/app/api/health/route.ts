@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       database,
       tables,
       emailServiceSet: !!process.env.RESEND_API_KEY,
+      emailOffTestMode: process.env.QP_SKIP_EMAIL_VERIFICATION === "1",
     },
     { headers: { "Cache-Control": "no-store" } },
   );

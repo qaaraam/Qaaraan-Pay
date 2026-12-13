@@ -8,6 +8,10 @@ import path from "node:path";
  * before launch; until then production refuses to pretend an email was sent.
  */
 export async function sendEmail(message: { to: string; subject: string; text: string }) {
+  if (process.env.NODE_ENV === "production" && process.env.QP_SKIP_EMAIL_VERIFICATION === "1") {
+    console.warn(`[email off] Not sent: ${message.subject}`);
+    return;
+  }
   if (process.env.NODE_ENV === "production") {
     throw new Error("Email sending is not set up yet. Add the email provider before launch.");
   }

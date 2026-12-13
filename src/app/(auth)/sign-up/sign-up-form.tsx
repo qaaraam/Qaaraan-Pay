@@ -21,10 +21,16 @@ export function SignUpForm() {
     }
     setBusy(true);
     setError("");
-    const { error } = await authClient.signUp.email({ name, email, password, callbackURL: "/account" });
+    const { data, error } = await authClient.signUp.email({ name, email, password, callbackURL: "/account" });
     setBusy(false);
     if (error) {
       setError(error.message ?? "Could not create the account. Please try again.");
+      return;
+    }
+    // In test mode without email the account is signed in straight away.
+    if (data?.token) {
+      router.replace("/account");
+      router.refresh();
       return;
     }
     router.push(`/check-email?email=${encodeURIComponent(email)}`);

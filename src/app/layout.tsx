@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { emailOff } from "@/lib/config";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -15,7 +16,14 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans text-[16px]">{children}</body>
+      <body className="flex min-h-full flex-col font-sans text-[16px]">
+        {emailOff && (
+          <p className="bg-coral px-4 py-2 text-center font-semibold text-ink">
+            Test version: emails are switched off. Use test data only.
+          </p>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
+import { emailOff } from "@/lib/config";
 import { db } from "@/lib/db";
 import { can, type Permission, type PlatformRole } from "@/lib/roles";
 
@@ -25,7 +26,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     where: { id: session.user.id },
     select: { id: true, email: true, name: true, platformRole: true, twoFactorEnabled: true, lockedAt: true, emailVerified: true },
   });
-  if (!user || user.lockedAt || !user.emailVerified) return null;
+  if (!user || user.lockedAt || (!user.emailVerified && !emailOff)) return null;
   return {
     id: user.id,
     email: user.email,
