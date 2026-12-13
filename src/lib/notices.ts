@@ -1,0 +1,132 @@
+import "server-only";
+import { billingOn, memberAccess, MONTHLY_PENCE } from "@/lib/billing";
+import { db } from "@/lib/db";
+import { emailServiceOn, sendEmail, sendNotice } from "@/lib/email";
+
+/**
+ * The emails the app sends about groups. They never include group data (group name, amounts,
+ * reasons or messages), only that something happened and a link to sign in and see it.
+ */
+
+const base = () => (process.env.BETTER_AUTH_URL ?? "http://localhost:3400").replace(/\/$/, "");
+const groupLink = (groupId: string) => `${base()}/groups/${groupId}`;
+const pounds = `£${(MONTHLY_PENCE / 100).toFixed(2)}`;
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" });
+const SIGN_OFF = "\n\nQaaraan Pay";
+
+async function emailOf(userId: string) {
+  return (await db.user.findUnique({ where: { id: userId }, select: { email: true } }))?.email ?? null;
+}
+
+/** Sends an email at most once per person, kind and key. Returns true when it was sent now. */
+export async function once(userId: string, kind: string, key: string, message: { subject: string; text: string }) {
+  const to = await emailOf(userId);
+  if (!to) return false;
+  const claimed = await db.emailSent.createMany({ data: [{ userId, kind, key }], skipDuplicates: true });
+  if (!claimed.count) return false;
+  try {
+    await sendEmail({ to, ...message });
+    return true;
+  } catch (error) {
+    // Not sent: free the record so tomorrow's run tries again.
+    await db.emailSent.deleteMany({ where: { userId, kind, key } });
+    console.error(`[email] ${kind} not sent: ${(error as Error).message}`);
+    return false;
+  }
+}
+
+// ---------- right after something happens ----------
+
+export async function noticeProofSent(groupId: string) {
+  const group = await db.group.findUnique({ where: { id: groupId }, select: { odaygaId: true } });
+  const to = group && (await emailOf(group.odaygaId));
+  if (!to) return;
+  await sendNotice({
+    to,
+    subject: "A proof of payment is waiting for you",
+    text: `A member of your group sent a proof of payment. Please check it and accept or reject it:\n${groupLink(groupId)}${SIGN_OFF}`,
+  });
+}
+
+export async function noticeProofDecided(groupId: string, membershipId: string, accepted: boolean) {
+  const membership = await db.membership.findUnique({ where: { id: membershipId }, select: { userId: true } });
+  const to = membership && (await emailOf(membership.userId));
+  if (!to) return;
+  await sendNotice({
+    to,
+    subject: accepted ? "Your proof of payment was accepted" : "Your proof of payment was not accepted",
+    text: accepted
+      ? `The odayga accepted your proof of payment. It is now in your group's statement:\n${groupLink(groupId)}${SIGN_OFF}`
+      : `The odayga did not accept your proof of payment. Their reason is in the app:\n${groupLink(groupId)}${SIGN_OFF}`,
+  });
+}
+
+export async function noticePaymentFailed(membershipId: string) {
+  const membership = await db.membership.findUnique({ where: { id: membershipId }, select: { userId: true, groupId: true } });
+  const to = membership && (await emailOf(membership.userId));
+  if (!to) return;
+  await sendNotice({
+    to,
+    subject: `Your ${pounds} payment did not go through`,
+    text: `Stripe could not take your ${pounds} for Qaaraan Pay. Please check your card. You can change it here:\n${groupLink(membership.groupId)}\n\nYou keep access for 7 days while you sort it out.${SIGN_OFF}`,
+  });
+}
+
+// ---------- once a day ----------
+
+/** Reminders and chat summaries. Safe to run more than once a day: each email goes once. */
+export async function runDailyEmails(now = new Date()) {
+  const counts = { freeEnding: 0, due: 0, paused: 0, chat: 0 };
+  if (!emailServiceOn() && process.env.NODE_ENV === "production") return { ...counts, skipped: "no email service" };
+
+  const members = await db.membership.findMany({
+    where: { status: "ACTIVE" },
+    include: { group: { select: { freeUntil: true, feePaidAt: true } } },
+  });
+
+  if (billingOn()) {
+    for (const m of members) {
+      if (m.role !== "MEMBER") continue;
+      const access = memberAccess({ ...m, freeUntil: m.group.freeUntil, billing: true, now });
+      const link = groupLink(m.groupId);
+      if (access.state === "free" && access.until.getTime() - now.getTime() <= 3 * 86_400_000 && !m.subscriptionId) {
+        const sent = await once(m.userId, "free-ending", `${m.groupId}:${access.until.toISOString().slice(0, 10)}`, {
+          subject: "Your free time in your savings group ends soon",
+          text: `Your free time ends on ${day(access.until)}. After that it is ${pounds} a month. Set it up now and nothing is taken before then:\n${link}${SIGN_OFF}`,
+        });
+        if (sent) counts.freeEnding++;
+      } else if (access.state === "due") {
+        const sent = await once(m.userId, "due", `${m.groupId}:${access.payBy.toISOString().slice(0, 10)}`, {
+          subject: "Please pay to keep seeing your savings group",
+          text: `Your free time has ended. Pay ${pounds} a month by ${day(access.payBy)} to keep seeing your group. Your payments in the group are kept either way:\n${link}${SIGN_OFF}`,
+        });
+        if (sent) counts.due++;
+      } else if (access.state === "paused") {
+        const sent = await once(m.userId, "paused", `${m.groupId}:${access.since.toISOString().slice(0, 10)}`, {
+          subject: "Your access to your savings group is paused",
+          text: `Your access is paused because the ${pounds} a month was not paid. Your records are kept. Pay to see the group again:\n${link}${SIGN_OFF}`,
+        });
+        if (sent) counts.paused++;
+      }
+    }
+  }
+
+  // Chat: one email a day at most, only when there is something new and the person has not switched it off.
+  const users = new Map((await db.user.findMany({ where: { id: { in: members.map((m) => m.userId) } }, select: { id: true, chatEmails: true } })).map((u) => [u.id, u]));
+  const today = now.toISOString().slice(0, 10);
+  for (const m of members) {
+    if (!users.get(m.userId)?.chatEmails) continue;
+    const access = memberAccess({ ...m, freeUntil: m.group.freeUntil, billing: billingOn(), now });
+    if (access.state === "paused") continue;
+    const fresh = await db.message.count({
+      where: { groupId: m.groupId, deletedAt: null, membershipId: { not: m.id }, createdAt: { gt: m.chatReadAt ?? m.joinedAt } },
+    });
+    if (!fresh) continue;
+    const sent = await once(m.userId, "chat", `${m.groupId}:${today}`, {
+      subject: fresh === 1 ? "1 new message in your group chat" : `${fresh} new messages in your group chat`,
+      text: `There ${fresh === 1 ? "is 1 new message" : `are ${fresh} new messages`} in your group chat:\n${groupLink(m.groupId)}/chat\n\nTo stop these emails, switch off chat emails on your account page:\n${base()}/account${SIGN_OFF}`,
+    });
+    if (sent) counts.chat++;
+  }
+  return counts;
+}

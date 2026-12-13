@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireViewer } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { setChatEmailsAction } from "./email-actions";
 import { isOdaygaSomewhere, myGroups } from "@/lib/groups";
 import { ROLE_LABEL, isStaff } from "@/lib/roles";
 
@@ -8,7 +10,11 @@ export const metadata: Metadata = { title: "Your account" };
 
 export default async function AccountPage() {
   const viewer = await requireViewer();
-  const [groups, runsGroup] = await Promise.all([myGroups(viewer), isOdaygaSomewhere(viewer.id)]);
+  const [groups, runsGroup, prefs] = await Promise.all([
+    myGroups(viewer),
+    isOdaygaSomewhere(viewer.id),
+    db.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { chatEmails: true } }),
+  ]);
   return (
     <div className="grid gap-6">
       <h1 className="text-4xl leading-tight font-bold">Hello, {viewer.name}</h1>
@@ -58,6 +64,21 @@ export default async function AccountPage() {
             Open a group as odayga
           </ButtonLink>
         )}
+      </section>
+
+      <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <h2 className="text-2xl font-bold">Emails</h2>
+        <p className="text-mute">
+          We always email you about sign-in, payments and your proofs. Emails never include your group&apos;s money or messages, only a
+          link to see them here.
+        </p>
+        <form action={setChatEmailsAction} className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="on" value={prefs.chatEmails ? "0" : "1"} />
+          <p className="font-semibold">Daily email when there are new chat messages: {prefs.chatEmails ? "on" : "off"}</p>
+          <button type="submit" className="min-h-11 rounded-lg border border-mute/50 px-3 py-2 font-semibold">
+            {prefs.chatEmails ? "Switch off" : "Switch on"}
+          </button>
+        </form>
       </section>
 
       {isStaff(viewer.role) && viewer.twoFactorEnabled && (

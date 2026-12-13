@@ -214,6 +214,16 @@ export async function handleStripeEvent(event: Stripe.Event) {
     case "customer.subscription.deleted":
       await applySubscription(event.data.object as unknown as SubscriptionLike);
       break;
+    case "invoice.payment_failed": {
+      const invoice = event.data.object as unknown as { parent?: { subscription_details?: { subscription?: string } } };
+      const id = invoice.parent?.subscription_details?.subscription;
+      const membership = id ? await db.membership.findUnique({ where: { subscriptionId: id }, select: { id: true } }) : null;
+      if (membership) {
+        const { noticePaymentFailed } = await import("@/lib/notices");
+        await noticePaymentFailed(membership.id);
+      }
+      break;
+    }
     case "invoice.paid": {
       const invoice = event.data.object as unknown as { parent?: { subscription_details?: { subscription?: string } } };
       const id = invoice.parent?.subscription_details?.subscription;

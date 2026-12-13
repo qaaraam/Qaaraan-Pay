@@ -64,6 +64,21 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - **No editing.** The sender can delete their own message; the odayga can remove any. The place stays with "Deleted by the sender" or "Removed by the odayga", and the text itself is wiped. Deletions are in the access log; ordinary messages are not.
 - **Staff screens** now show each account's payment status (odayga £10 paid or not; how many groups a member is in and paying in; whether they have a Stripe customer) from `src/lib/staff-billing.ts`, which reads only billing columns, never group names, members, money, proof or chat. A test checks that.
 
+## Phase 6, step 1: emails (built 13 Dec 2026)
+- `src/lib/email.ts` sends through Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set. Without them: files in `.dev-mail/` on this computer; live in test mode, skipped.
+- `src/lib/notices.ts`: proof waiting (to the odayga), proof accepted or not (to the member), payment failed (Stripe `invoice.payment_failed`), and the daily run: free time ends in 3 days, payment due, paused, new chat messages.
+- Daily run: `/api/cron/daily`, called by Vercel at 09:00 UTC (`vercel.json`). Needs `CRON_SECRET` in Vercel; without it the address refuses everyone.
+- `email_sent` table: each reminder goes once per person, kind and key. A failed send frees the record so the next run tries again.
+- Account page: switch for the daily chat email.
+- Tests: `tests/notices.test.ts` (Resend stood in by a fake; checks that no group data is in any email).
+
+## Logic Claude decided for emails (change any of these)
+- Emails never carry group data: no group name, amounts, reasons, names or message text. Only "something happened" and a link. Reason: emails sit unencrypted in inboxes.
+- Sign-in emails (confirm, reset) stop the action if they fail. Notices never stop the action.
+- Chat email: at most one a day per group, only when there are unread messages from others. On by default; the person can switch it off. Paused members get none.
+- Payment reminders only when payments are on, and never to the odayga.
+- The "free time ends" reminder is skipped if the member already set up the £1 a month.
+
 ## Logic Claude decided in phase 5 (change any of these)
 - Chat is plain text only: no photos or files, so proof stays in the proof flow.
 - Not built: push notifications or emails for new messages (they need the email service or the phone app).
@@ -156,6 +171,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Phase 6 step 1, emails: Resend sending, proof and payment notices, daily reminders and chat summary, chat email switch. 85 tests pass. Live needs RESEND_API_KEY, EMAIL_FROM and CRON_SECRET in Vercel.
 - 13 Dec 2026: Wrote the phase 6 launch plan with live prices (`PHASE-6-LAUNCH.md`, phone page https://claude.ai/artifact/EkXGUh4xbkzrTkMyjfJyae). Waiting for Dahir's decisions.
 - 13 Dec 2026: Built phase 5: group chat (encrypted, delete own, odayga removes, unread count) and payment status on staff screens. 78 tests pass.
 - 13 Dec 2026: Built phase 4: Stripe £10 and £1 a month, free month, 7 days grace, pause, Stripe customer page, webhook. Off until Stripe keys are added. 70 tests pass.

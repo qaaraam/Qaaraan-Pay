@@ -34,9 +34,11 @@ model User {
   platformRole     PlatformRole @default(USER)
   /// When set, the person cannot sign in and their sessions are removed.
   lockedAt         DateTime?
-  /// The Stripe customer that pays this person\'s fees. Card details stay with Stripe.
+  /// The Stripe customer that pays this person's fees. Card details stay with Stripe.
   stripeCustomerId String?      @unique
   lockedReason     String?
+  /// Daily email when there are new chat messages. The person can switch it off.
+  chatEmails       Boolean      @default(true)
 
   sessions   Session[]
   accounts   Account[]
@@ -197,7 +199,7 @@ model Membership {
   endedAt            DateTime?
   /// Why the odayga removed them, encrypted.
   removedReasonEnc   String?
-  /// The member\'s £1 a month. Status as Stripe reports it; paidUntil is the end of the paid (or free trial) period.
+  /// The member's £1 a month. Status as Stripe reports it; paidUntil is the end of the paid (or free trial) period.
   subscriptionId     String?          @unique
   subscriptionStatus String?
   paidUntil          DateTime?
@@ -354,4 +356,17 @@ model Message {
   @@index([groupId, createdAt])
   @@index([membershipId, createdAt])
   @@map("message")
+}
+
+/// Which reminder emails were sent, so nobody gets the same one twice.
+/// `key` says which one, for example the due date. No group data is stored here.
+model EmailSent {
+  id     String   @id @default(uuid())
+  userId String
+  kind   String
+  key    String
+  sentAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
+  @@map("email_sent")
 }

@@ -5,6 +5,7 @@ import { balancesOf, readBankCsv } from "@/lib/bank-csv";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { GroupError, loadGroup, type LoadedGroup } from "@/lib/groups";
+import { noticeProofDecided, noticeProofSent } from "@/lib/notices";
 
 /**
  * Money records: proof of payment, bank statements, the statement everyone sees, and corrections.
@@ -105,6 +106,7 @@ export async function submitProof(
     select: { id: true },
   });
   await audit({ action: "proof.submitted", actorId: viewer.id, targetType: "group", targetId: groupId });
+  await noticeProofSent(groupId);
   return proof.id;
 }
 
@@ -160,6 +162,7 @@ export async function decideProof(viewer: Viewer, groupId: string, proofId: stri
       data: { status: "REJECTED", decidedAt: new Date(), decidedById: viewer.id, rejectReasonEnc: c.enc("reject-reason", text.slice(0, 300)) },
     });
     await audit({ action: "proof.rejected", actorId: viewer.id, targetType: "group", targetId: groupId });
+    await noticeProofDecided(groupId, proof.membershipId, false);
     return;
   }
 
@@ -192,6 +195,7 @@ export async function decideProof(viewer: Viewer, groupId: string, proofId: stri
     }
   });
   await audit({ action: "proof.accepted", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { matchedBankLine: !!bankLine } });
+  await noticeProofDecided(groupId, proof.membershipId, true);
 }
 
 async function findUnclaimedBankLine(loaded: LoadedGroup, amount: number, on: Date, payer: string) {

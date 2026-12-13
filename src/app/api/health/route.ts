@@ -38,6 +38,8 @@ export async function GET(request: Request) {
       database,
       tables,
       emailServiceSet: !!process.env.RESEND_API_KEY,
+      emailFromSet: !!process.env.EMAIL_FROM,
+      dailyJobSecretSet: !!process.env.CRON_SECRET,
       emailOffTestMode: process.env.QP_SKIP_EMAIL_VERIFICATION === "1",
     },
     { headers: { "Cache-Control": "no-store" } },
