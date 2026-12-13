@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Group savings demo</title>
+<meta name="claude:search" content="A clickable demo of a group savings app. People register with an invite, then see one shared statement of money in and out, the balance and the goal. A treasurer view uploads a bank statement, matches payments to members and checks the balance. Deep green and white, phone-friendly, with made-up people and payments. Also: shared ledger, savings club, community fund tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a17);--ink:light-dark(#0c211d,#eef6f2);--mute:light-dark(#4d625d,#a6bbb4);--line:light-dark(#d6dfdc,#28403a);--soft:light-dark(#eff5f2,#132722);--deep:#00463c;--lime:#e6f5c8;--in:light-dark(#00664f,#9fe0bd);--out:light-dark(#b3301a,#ff9c88);--warn:light-dark(#ffe3dd,#4d1d14);--btn:light-dark(#00463c,#e6f5c8);--btnink:light-dark(#fff,#00382f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,6vw,46px)}h2{font-size:24px}h3{font-size:18px}p{margin:0}
+.w{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-weight:600}
+button.main{background:var(--btn);color:var(--btnink);border-color:transparent}
+button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+input:not([type=checkbox]),select{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);font-size:16px}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:#00664f}
+label{display:block;font-weight:600}label input,label select{margin-top:5px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+.stack{display:grid;gap:16px}.mute{color:var(--mute)}small{font-size:14px}
+.demo{background:var(--lime);color:#0c211d;font-size:14px}.demo .w{padding-block:8px}
+.demo button{font-size:14px;padding:6px 12px;border-color:#00463c55}.demo button[aria-pressed=true]{background:#00463c;color:#fff}
+.hero{background:var(--deep);color:#fff;padding-block:clamp(24px,4vw,44px)}
+.hero .mute{color:#c5ddd5}
+.hero .w{display:grid;gap:24px}
+.big{font-size:clamp(58px,13vw,104px);font-weight:700;letter-spacing:-.03em}
+.bar{height:18px;background:#ffffff2b;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--lime);transition:width .4s}
+.pay{background:var(--lime);color:#0c211d;border-radius:12px;padding:18px}
+.pay b{font:700 34px/1.1 "Inter Tight",Inter,sans-serif;display:block}.pay button{border-color:#00463c77}
+.note{padding:12px 14px;border-radius:8px;background:var(--soft)}.bad{background:var(--warn)}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+nav .w{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;border-radius:0;padding:14px 12px;flex:none;border-bottom:3px solid transparent;background:none!important;color:var(--mute)!important}
+nav button[aria-current=page]{color:var(--ink)!important;border-color:#ff6f59}
+main{padding-block:24px 56px}
+.list{list-style:none;margin:0;padding:0}
+.list>li{border-bottom:1px solid var(--line)}
+.entry{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;width:100%;text-align:start;border:0;border-radius:0;padding:13px 4px;font-weight:400;align-items:center}
+.entry:hover{background:var(--soft)}.entry b{display:block}.entry .amt{text-align:end;font-variant-numeric:tabular-nums}
+.in{color:var(--in)}.out{color:var(--out)}
+.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}.two>div{background:var(--soft);border-radius:10px;padding:14px}.two b{display:block;font:700 28px/1.2 "Inter Tight",Inter,sans-serif}
+.mem{padding:14px 4px;display:grid;gap:6px}.mem .b{height:8px;background:var(--soft);border-radius:4px}.mem .b i{display:block;height:100%;background:var(--in);border-radius:4px}
+.rev{padding:14px 0;display:grid;gap:8px}
+dialog{border:0;border-radius:14px;padding:22px;width:min(480px,calc(100vw - 24px));background:var(--bg);color:var(--ink);max-height:88vh;overflow:auto}dialog::backdrop{background:#001d18b3}
+dialog img{max-width:100%;border-radius:8px}
+.spend{display:grid;gap:4px}.spend details{border-bottom:1px solid var(--line)}
+.spend summary{list-style:none;cursor:pointer;padding:14px 4px;display:grid;gap:8px}.spend summary::-webkit-details-marker{display:none}
+.spend summary b{font-size:18px}.spend .b{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.spend .b i{display:block;height:100%;background:var(--out);border-radius:6px}
+.spend details[open] summary small::before{content:"Hide "}.spend details:not([open]) summary small::before{content:"Show "}
+.spend .entry{padding-block:10px}.spend li:last-child{border:0}
+#toast{position:fixed;inset:auto 16px 18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#0c211d;color:#fff;padding:12px 18px;border-radius:8px;z-index:9;border:1px solid #fff4}
+#join .card{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px}
+@media(min-width:760px){.hero .w{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="demo"><div class="w row sp"><span><b>Demo.</b> Made-up people and payments. Nothing is saved or sent.</span>
+<span class="row" role="group" aria-label="Try the app as"><button id="asNew">New person</button><button id="asMember">Member</button><button id="asTreas">Treasurer</button></span></div></div>
+
+<section id="join" class="hero"><div class="w"><div class="stack"><p class="mute">Musa invited you to join</p><h1>Community Hall Roof Fund</h1><p>We are saving £2,000 to repair the hall roof. Everyone in the group sees every payment in and every payment out.</p><div class="bar"><i id="jbar"></i></div><p id="jsum"></p></div>
+<form id="reg" class="card stack"><h2>Register</h2>
+<label>Your name<input id="rname" required maxlength="40" autocomplete="off"></label>
+<label>Phone or email<input id="rcontact" required maxlength="80" autocomplete="off" placeholder="Anything works in this demo"></label>
+<label class="row" style="flex-wrap:nowrap;font-weight:400;align-items:flex-start"><input id="ragree" type="checkbox" required style="margin:0"><span>I agree that everyone in this group can see my name and how much I pay in.</span></label>
+<button class="main">Join the group</button></form></div></section>
+
+<div id="app" hidden>
+<header class="hero"><div class="w"><div class="stack"><div><h3>Community Hall Roof Fund</h3><p class="mute" id="who"></p></div><div><p>In the account now</p><div class="big" id="bal"></div></div><div class="bar"><i id="bar"></i></div><p id="goal"></p><p class="mute"><small id="upd"></small></p></div>
+<div class="pay stack" id="pay"></div></div></header>
+<nav><div class="w" id="tabs"></div></nav>
+<main class="w stack" id="main"></main></div>
+<dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status" hidden></div>
+
+<script>{
+const $=i=>document.getElementById(i),GOAL=200000;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const gbp=p=>(p<0?'−':'')+'£'+(Math.abs(p)/100).toLocaleString('en-GB',{minimumFractionDigits:p%100?2:0,maximumFractionDigits:2});
+const day=(d,y)=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...(y&&{year:'numeric'})});
+const members=[['AM01','Amina Yusuf'],['DN02','Daniel Reed'],['HD03','Hodan Ali'],['MS04','Musa Osman'],['GR05','Grace Bell']].map(([code,name])=>({code,name}));
+let n=0;
+const E=(date,desc,amt,code,note,receipt)=>({id:++n,date,desc,amt,code,note,receipt,log:[]});
+let entries=[
+E('2026-11-02','A YUSUF AM01',5000,'AM01'),E('2026-11-03','D REED DN02',4000,'DN02'),E('2026-11-05','H ALI HD03',5000,'HD03'),E('2026-11-09','M OSMAN MS04',10000,'MS04'),
+E('2026-11-16','ROOF CHECK LTD',-4500,'','Roof survey','sample'),E('2026-11-20','G BELL GR05',6000,'GR05'),E('2026-12-01','A YUSUF AM01',5000,'AM01'),E('2026-12-02','H ALI HD03',5000,'HD03'),
+E('2026-12-03','CITY ROOFING LTD',-12000,'','Builder deposit','sample'),E('2026-12-07','D REED DN02',4000,'DN02'),E('2026-12-09','M OSMAN MS04',10000,'MS04')];
+let role='new',me=null,tab='st',filter='all',q='',lang='en',answer='',updated='2026-12-09',bank=37500,review=null,upErr='';
+const total=()=>entries.reduce((a,e)=>a+e.amt,0);
+const nameOf=c=>members.find(m=>m.code===c)?.name;
+const title=e=>e.amt>0?(nameOf(e.code)||'Not matched yet'):(e.note||e.desc);
+const paid=c=>entries.filter(e=>e.code===c&&e.amt>0).reduce((a,e)=>a+e.amt,0);
+const CATS=[
+['Salaries and teaching',/salary|wage|payroll|teach/i],['Building and repairs',/roof|builder|building|repair|plumb|electrician/i],['Bank and payment fees',/total charges|bank charge|\bfee\b|gocardless|stripe|sumup/i],
+['Charity and donations',/orphan|donation|charity|relief|zakat/i],['Volunteers and transport',/volunt|volent|transport|travel|taxi|\btfl\b|fuel/i],['Office, phones and software',/tablet|antivirus|norton|text market|newspaper|software|stationery|printing|laptop/i],
+['Water, phone and other bills',/water|\bee\b|daisy|vodafone|\bo2\b|\bbt\b|energy|\bgas\b|electric|broadband|council|insurance|\brent\b/i],['Suppliers and invoices',/\binv[-\s]?\d|invoice|trading/i],['Other',/./]];
+const catOf=e=>e.cat||CATS.find(c=>c[1].test((e.note||'')+' '+e.desc+' .'))[0];
+const tidy=s=>s.replace(/[A-Z]{4,}/g,w=>w[0]+w.slice(1).toLowerCase());
+const spending=()=>{const o=entries.filter(e=>e.amt<0),sum=-o.reduce((a,e)=>a+e.amt,0),g={};o.forEach(e=>(g[catOf(e)]??=[]).push(e));
+ const r=Object.entries(g).map(([k,l])=>({k,l:l.sort((a,b)=>a.amt-b.amt),t:-l.reduce((a,e)=>a+e.amt,0)})).sort((a,b)=>b.t-a.t);
+ if(!sum)return'<p class="note">No money has gone out yet.</p>';
+ return`<section class="spend" aria-label="Spending"><div><p class="mute">Total spent</p><b class="big" style="font-size:44px">${gbp(sum)}</b></div>${r.map(c=>`<details><summary><span class="row sp"><b>${c.k}</b><b>${gbp(c.t)}</b></span><span class="b"><i style="width:${c.t/r[0].t*100}%"></i></span><small class="mute">${c.l.length} ${c.l.length===1?'payment':'payments'}, ${c.t/sum<.01?'under 1':Math.round(c.t/sum*100)}% of spending</small></summary><ul class="list">${c.l.map(e=>`<li><button class="entry" data-e="${e.id}"><span class="mute">${day(e.date)}</span><span>${esc(tidy(title(e)))}</span><span class="amt">${gbp(-e.amt)}</span></button></li>`).join('')}</ul></details>`).join('')}<small class="mute">Groups are chosen from words on the statement. The treasurer can tap a payment to change its group.</small></section>`};
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)};
+const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied: '+t)}catch{toast('Copy this: '+t)}};
+
+const SAMPLE=b=>`Date,Description,Money in,Money out,Balance
+09/12/2026,M OSMAN MS04,100.00,,375.00
+10/12/2026,G BELL GR05,60.00,,435.00
+11/12/2026,A YUSUF TRANSFER,50.00,,485.00
+11/12/2026,CITY ROOFING LTD,,90.00,${b}`;
+
+function parse(text){
+ const rows=[];let r=[],c='',quoted=false;text=text.replace(/^﻿/,'');
+ for(let i=0;i<text.length;i++){const h=text[i];
+  if(quoted){if(h==='"'){if(text[i+1]==='"'){c+=h;i++}else quoted=false}else c+=h}
+  else if(h==='"')quoted=true;else if(h===','){r.push(c);c=''}
+  else if(h==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(h!=='\r')c+=h}
+ r.push(c);rows.push(r);
+ const clean=rows.filter(x=>x.some(y=>y.trim()));
+ const hi=clean.findIndex(x=>x.some(y=>/date/i.test(y))&&x.length>2);
+ if(hi<0)throw Error('I could not find a "Date" column. Please use the CSV file from your bank.');
+ const H=clean[hi].map(x=>x.trim().toLowerCase()),col=re=>H.findIndex(x=>re.test(x));
+ const d=col(/date/),t=col(/desc|detail|reference|narrative|memo|name|counter/),a=col(/^(amount|value)/),i=col(/money in|paid in|credit|^in$/),o=col(/money out|paid out|debit|^out$/),b=col(/balance/);
+ if(t<0||(a<0&&(i<0||o<0)))throw Error('I need a description column, plus either "Amount" or "Money in" and "Money out".');
+ const num=s=>{s=(s||'').replace(/[£,\s+]/g,'');if(!s)return 0;const v=Math.round(Number(s)*100);if(!Number.isFinite(v))throw Error('I could not read the amount "'+s+'".');return v};
+ const out=clean.slice(hi+1).map((x,k)=>{const s=(x[d]||'').trim();let m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/),z;
+  if(m)z=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');else if(/^\d{4}-\d\d-\d\d/.test(s))z=s.slice(0,10);
+  const real=z&&new Date(z+'T12:00Z');if(!real||isNaN(real)||real.toISOString().slice(0,10)!==z)throw Error('I could not read the date on line '+(k+1)+': "'+s+'".');
+  return{date:z,desc:(x[t]||'').trim(),amt:a>=0?num(x[a]):Math.abs(num(x[i]))-Math.abs(num(x[o])),bal:b>=0&&(x[b]||'').trim()?num(x[b]):null}}).filter(x=>x.amt);
+ if(!out.length)throw Error('There are no payments in this file.');
+ if(out[0].date>out.at(-1).date)out.reverse();
+ return out}
+
+function load(text){upErr='';review=null;try{
+ const rows=parse(text),seen={},key=x=>x.date+'|'+x.desc+'|'+x.amt;
+ entries.forEach(e=>seen[key(e)]=(seen[key(e)]||0)+1);
+ const fresh=rows.filter(x=>{if(seen[key(x)]>0){seen[key(x)]--;return false}return true}).map(x=>{
+  const up=x.desc.toUpperCase(),hit=members.find(m=>up.includes(m.code));
+  const guess=!hit&&x.amt>0&&members.find(m=>up.includes(m.name.split(' ').at(-1).toUpperCase()));
+  return{...x,code:x.amt>0?(hit||guess||{}).code||'':'',guess:!!guess,note:''}});
+ review={rows:fresh,skipped:rows.length-fresh.length,close:rows.at(-1).bal,last:rows.at(-1).date}}catch(e){upErr=e.message}draw()}
+
+function statement(){
+ let run=0;const all=[...entries].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(e=>({...e,run:run+=e.amt})).reverse();
+ const s=q.toLowerCase(),list=all.filter(e=>(filter==='all'||(filter==='in')===(e.amt>0))&&(title(e)+' '+e.desc).toLowerCase().includes(s));
+ return list.map(e=>`<li><button class="entry" data-e="${e.id}"><span class="mute">${day(e.date)}</span><span><b>${esc(title(e))}</b><small class="mute">${e.amt>0?(e.code?'Paid in, '+esc(e.code):'Paid in'):'Paid out'}${e.receipt?', receipt':''}${e.log.length?', corrected':''}</small></span><span class="amt"><b class="${e.amt>0?'in':'out'}">${e.amt>0?'+':''}${gbp(e.amt)}</b><small class="mute">${gbp(e.run)} left</small></span></button></li>`).join('')||'<li style="padding:20px 4px">No payments match. Clear the search or choose All.</li>'}
+
+function week(){const end=new Date(updated+'T12:00Z'),from=new Date(end-6*864e5).toISOString().slice(0,10);const w=entries.filter(e=>e.date>=from&&e.date<=updated);
+ return{from,list:w,i:w.filter(e=>e.amt>0).reduce((a,e)=>a+e.amt,0),o:-w.filter(e=>e.amt<0).reduce((a,e)=>a+e.amt,0)}}
+
+const views={
+st:()=>`<div class="row sp"><h2>Money in and out</h2><div class="row" role="group" aria-label="Show">${[['all','All'],['in','In'],['out','Out']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div></div><input id="q" type="search" placeholder="Search a name or payment" aria-label="Search payments" value="${esc(q)}"><ul class="list" id="list">${statement()}</ul>`,
+mem:()=>{const r=members.map(m=>({...m,p:paid(m.code)})).sort((a,b)=>b.p-a.p),mx=Math.max(1,...r.map(x=>x.p));
+ return`<h2>${members.length} members</h2><ul class="list">${r.map(m=>`<li class="mem"><div class="row sp"><span><b>${esc(m.name)}</b>${m.code===me?' (you)':''} <span class="mute">${esc(m.code)}</span></span><b>${gbp(m.p)}</b></div><div class="b"><i style="width:${m.p/mx*100}%"></i></div></li>`).join('')}</ul>${role==='treas'?'<button class="main" id="inv" style="justify-self:start">Copy invite link</button>':''}`},
+sum:()=>{const w=week(),outs=w.list.filter(e=>e.amt<0).map(e=>title(e)).join(', ');
+ const en=`${gbp(w.i)} came in and ${gbp(w.o)} went out${outs?' ('+outs+')':''}. There is ${gbp(total())} in the account. We need ${gbp(Math.max(0,GOAL-total()))} more to reach the goal.`;
+ const so=`Waxaa soo galay ${gbp(w.i)}, waxaana baxay ${gbp(w.o)}. Akoonka waxaa ku jira ${gbp(total())}. Waxaa hadafka ka dhiman ${gbp(Math.max(0,GOAL-total()))}.`;
+ return`<div class="row sp"><h2>${day(w.from)} to ${day(updated)}</h2><div class="row"><button data-l="en" aria-pressed="${lang==='en'}">English</button><button data-l="so" aria-pressed="${lang==='so'}">Somali</button></div></div><div class="two"><div>In<b class="in">${gbp(w.i)}</b></div><div>Out<b class="out">${gbp(w.o)}</b></div></div><p lang="${lang}" style="font-size:20px;max-width:60ch">${esc(lang==='en'?en:so)}</p>${lang==='so'?'<small class="mute">Draft Somali. A fluent speaker should check it.</small>':''}
+ <h3>Ask a question</h3><div class="row">${[me&&role!=='treas'&&['me','How much have I paid?'],['out','What did we spend money on?'],['goal','How far are we from the goal?']].filter(Boolean).map(([k,l])=>`<button data-q="${k}">${l}</button>`).join('')}</div>${answer==='out'?spending():answer?`<p class="note">${esc(answer)}</p>`:''}<small class="mute">This demo uses ready-made wording. In the real app AI would write the words, and the totals would still come from the statement.</small>`},
+up:()=>{let h=`<h2>Add the bank statement</h2><p>Download the CSV file from your bank, then choose it here. The file stays on this device in this demo.</p><label>Statement file<input id="file" type="file" accept=".csv,text/csv"></label><div class="row"><button id="s1" class="main">Use a sample statement</button><button id="s2">Use one that does not match</button></div>`;
+ if(upErr)h+=`<p class="note bad" role="alert">${esc(upErr)}</p>`;
+ if(review){const after=total()+review.rows.reduce((a,x)=>a+x.amt,0),diff=review.close===null?null:review.close-after;
+ h+=`<h3>${review.rows.length} new ${review.rows.length===1?'payment':'payments'} to check</h3>${review.skipped?`<p class="mute">${review.skipped} already in the app, so not added again.</p>`:''}<ul class="list">${review.rows.map((x,i)=>`<li class="rev"><div class="row sp"><span><b>${esc(x.desc)}</b> <span class="mute">${day(x.date)}</span></span><b class="${x.amt>0?'in':'out'}">${x.amt>0?'+':''}${gbp(x.amt)}</b></div>${x.amt>0?`<label>${x.guess?'No code found. Is this the right person?':'Who paid?'}<select id="r${i}" data-r="${i}"><option value="">Not matched yet</option>${members.map(m=>`<option value="${m.code}" ${m.code===x.code?'selected':''}>${esc(m.name)} (${m.code})</option>`).join('')}</select></label>`:`<label>What was it for?<input id="r${i}" data-r="${i}" maxlength="60" value="${esc(x.note)}" placeholder="For example: roof tiles"></label>`}</li>`).join('')}</ul>
+ <p class="note ${diff?'bad':''}">${diff===null?'This file has no balance, so it cannot be checked against the bank.':diff?`The bank says ${gbp(review.close)} but the payments add up to ${gbp(after)}. That is ${gbp(Math.abs(diff))} different. If you publish, everyone will see a warning.`:`The app and the bank both say ${gbp(after)}.`}</p><div class="row"><button class="main" id="pub">Show to everyone</button><button id="cancel">Cancel</button></div>`}
+ return h}};
+
+function draw(){
+ const isNew=role==='new';$('join').hidden=!isNew;$('app').hidden=isNew;
+ [['asNew','new'],['asMember','member'],['asTreas','treas']].forEach(([i,r])=>$(i).setAttribute('aria-pressed',role===r));
+ const t=total(),pc=Math.max(0,Math.min(100,t/GOAL*100))+'%';
+ $('jbar').style.width=$('bar').style.width=pc;$('jsum').textContent=gbp(t)+' of '+gbp(GOAL)+' saved by '+members.length+' members';
+ if(isNew)return;
+ $('who').textContent=(role==='treas'?'Musa Osman, treasurer':nameOf(me)+', member');
+ $('bal').textContent=gbp(t);$('goal').textContent=gbp(t)+' of '+gbp(GOAL)+' goal';
+ $('upd').textContent='Last updated: '+day(updated,1)+(bank===null?'. No bank balance to check against.':bank===t?'. Matches the bank statement.':'');
+ $('pay').innerHTML=(bank!==null&&bank!==t?`<p class="note" style="background:#ffd3ca;color:#4a1107" role="alert"><strong>Does not match the bank.</strong> The bank says ${gbp(bank)}, the app says ${gbp(t)}. The treasurer needs to explain this.</p>`:'')+(role==='treas'?`<div><p>Your job this week</p><h2>Add the latest statement</h2></div><button id="goUp" style="justify-self:start">Add statement</button>`:`<div><p>Your payment code</p><b>${esc(me)}</b></div><p>Pay into the group's bank account from your own bank app. Use this code as the reference, so everyone can see it was you.</p><button id="cc" style="justify-self:start">Copy code</button>`);
+ $('tabs').innerHTML=[['st','Statement'],['mem','Members'],['sum','Weekly summary'],role==='treas'&&['up','Add statement']].filter(Boolean).map(([k,l])=>`<button data-t="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('');
+ $('main').innerHTML=views[tab]()}
+
+function detail(id){const e=entries.find(x=>x.id===id);if(!e)return;
+ const rec=e.receipt==='sample'?`<div class="note"><b>Sample receipt</b><br>${esc(e.desc)}<br>${esc(e.note)}: ${gbp(-e.amt)}<br>${day(e.date,1)}</div>`:e.receipt?`<img alt="Receipt" src="${e.receipt}">`:e.amt<0?'<p class="mute">No receipt added yet.</p>':'';
+ $('dlg').innerHTML=`<div class="stack"><div class="row sp"><h2>${esc(title(e))}</h2><button id="x">Close</button></div><div class="big ${e.amt>0?'in':'out'}" style="font-size:48px">${e.amt>0?'+':''}${gbp(e.amt)}</div><p>${day(e.date,1)}<br><span class="mute">On the bank statement: ${esc(e.desc)}</span></p>${rec}
+ ${role==='treas'?`<form id="fix" class="stack">${e.amt>0?`<label>Who paid?<select id="fv"><option value="">Not matched yet</option>${members.map(m=>`<option value="${m.code}" ${m.code===e.code?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`:`<label>What was it for?<input id="fv" maxlength="60" value="${esc(e.note||'')}"></label><label>Group<select id="fc">${CATS.map(c=>`<option ${c[0]===catOf(e)?'selected':''}>${c[0]}</option>`).join('')}</select></label><label>Receipt photo<input id="fr" type="file" accept="image/png,image/jpeg,image/webp"></label>`}<button class="main">Save correction</button><small class="mute">The date and amount come from the bank and cannot be changed. Everyone can see corrections.</small></form>`:''}
+ <div><h3>History</h3>${e.log.length?e.log.map(l=>`<p><small>${esc(l)}</small></p>`).join(''):'<p class="mute"><small>No corrections.</small></p>'}</div></div>`;
+ $('x').onclick=()=>$('dlg').close();
+ if($('fix'))$('fix').onsubmit=async ev=>{ev.preventDefault();const v=$('fv').value.trim(),k=e.amt>0?'code':'note',old=e[k]||'',c0=catOf(e),c1=$('fc')?.value||c0,f=$('fr')?.files[0],when=new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const say=s=>k==='code'?(nameOf(s)||'Not matched'):(s||'blank');
+  if(f){if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast('Please choose a photo: JPG, PNG or WebP.');return}
+   const url=await new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}).catch(()=>null);if(!url){toast('That photo could not be read.');return}
+   e.log.push(`${when}: Musa ${e.receipt?'replaced':'added'} the receipt`);e.receipt=url}
+  if(v!==old){e.log.push(`${when}: Musa changed "${say(old)}" to "${say(v)}"`);e[k]=v}
+  if(k==='note'&&c1!==c0){e.log.push(`${when}: Musa moved this from "${c0}" to "${c1}"`);e.cat=c1}
+  if(!f&&v===old&&c1===c0){toast('Nothing changed.');return}
+  draw();detail(id);toast('Saved. Everyone can see the correction.')};
+ if(!$('dlg').open)$('dlg').showModal()}
+
+const as=r=>{role=r;q='';filter='all';answer='';review=null;upErr='';tab='st';if(r==='member'&&!me)me='AM01';draw();scrollTo(0,0)};
+$('asNew').onclick=()=>as('new');$('asMember').onclick=()=>as('member');$('asTreas').onclick=()=>as('treas');
+$('reg').onsubmit=e=>{e.preventDefault();const name=$('rname').value.trim().replace(/\s+/g,' ');if(!name){toast('Please type your name.');return}
+ const letters=(name.normalize('NFD').replace(/[^a-z]/gi,'')+'XX').slice(0,2).toUpperCase();me=letters+String(members.length+1).padStart(2,'0');members.push({code:me,name});e.target.reset();as('member');toast('Welcome, '+name+'. Your code is '+me+'.')};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.e)detail(+d.e);else if(d.t){tab=d.t;answer='';draw()}else if(d.f){filter=d.f;draw()}else if(d.l){lang=d.l;draw()}
+ else if(d.q){const t=total();answer=d.q==='me'?`You have paid in ${gbp(paid(me))}.`:d.q==='out'?'out':t>=GOAL?'We have reached the goal.':`We have ${gbp(t)}, so we need ${gbp(GOAL-t)} more.`;draw()}
+ else if(b.id==='cc')copy(me);else if(b.id==='inv')copy('https://example.com/join/hall-roof');else if(b.id==='goUp'){tab='up';draw();$('main').scrollIntoView()}
+ else if(b.id==='s1')load(SAMPLE('395.00'));else if(b.id==='s2')load(SAMPLE('375.00'));else if(b.id==='cancel'){review=null;draw()}
+ else if(b.id==='pub'){review.rows.forEach(x=>entries.push(E(x.date,x.desc,x.amt,x.code,x.note)));if(review.last>=updated){updated=review.last;bank=review.close}
+  const c=review.rows.length;review=null;tab='st';draw();scrollTo(0,0);toast(c+' new payments are now visible to everyone.')}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){q=t.value;$('list').innerHTML=statement()}else if(t.dataset.r!==undefined&&review)review.rows[+t.dataset.r][t.tagName==='SELECT'?'code':'note']=t.value});
+document.addEventListener('change',async e=>{if(e.target.id==='file'&&e.target.files[0])load(await e.target.files[0].text())});
+draw();
+}</script></body></html>

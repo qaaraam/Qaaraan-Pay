@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Group savings app: research</title>
+<style>@page{size:210mm 1180mm;margin:0}body{font-family:Inter,Arial,sans-serif;color:#14213D;max-width:760px;margin:32px auto;padding:0 24px;line-height:1.55;font-size:15px}
+h1{font-family:Montserrat,Arial;font-size:28px;margin:0 0 4px}h2{font-family:Montserrat,Arial;font-size:19px;margin:28px 0 8px;color:#1A66AD}
+.sub{color:#5b6676;margin:0 0 20px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d7dde6;padding:7px 9px;text-align:left;vertical-align:top}th{background:#EEF6FE}
+.box{background:#F0FBF4;border:1px solid #25D366;border-radius:8px;padding:12px 14px;margin:16px 0}.tag{color:#7a869a;font-size:12px}a{color:#1A66AD}</style></head><body>
+<h1>Group savings app: can it read the bank?</h1>
+<p class="sub">Research, 10 Dec 2026. Idea: a group saves money for one agreed purpose and every member sees every payment in and out, like a shared statement. Status: <b>parked idea, test only</b>.</p>
+<div class="box"><b>Answer:</b> yes, in the US and the UK. The app can be <b>read-only</b>: it sees the balance and every transaction, it can never move money. The account holder links the account once, on the bank's own login screen.</div>
+<h2>How it would work</h2><ol>
+<li>The account holder links the group's account once through a bank-connection service.</li>
+<li>The app reads the balance and every payment in and out.</li>
+<li>Every member logs in and sees the same statement: date, amount, in or out, a note.</li>
+<li>AI labels each entry and sends a weekly summary: money in, money out, what is left for the goal.</li></ol>
+<h2>US banks</h2><table><tr><th>Service</th><th>Price (check before paying)</th><th>Tag</th></tr>
+<tr><td>Plaid</td><td>No public price list; estimates about $0.10 to $0.60 per call. Free trial for new teams (US/Canada)</td><td class="tag">seen (secondary sources)</td></tr>
+<tr><td>Teller</td><td>Public prices: transactions about $0.30 per connected account per month; first 100 connections free</td><td class="tag">seen (blog)</td></tr>
+<tr><td>MX</td><td>Price only after a sales demo</td><td class="tag">seen</td></tr></table>
+<p>US rules on bank data access (CFPB Section 1033) are being rewritten in 2026, so prices may change. <span class="tag">seen</span></p>
+<h2>UK banks</h2>
+<p>The UK has Open Banking: the big banks (Barclays, HSBC, Lloyds, NatWest, Santander, Monzo, Starling) must give read-only access when the customer agrees. Access must be renewed every 90 days (one click by the account holder). <span class="tag">inferred (UK rule, check current)</span></p>
+<table><tr><th>Service</th><th>Price</th><th>Tag</th></tr>
+<tr><td>GoCardless Bank Account Data (was Nordigen)</td><td>Used to be free for small users; one 2026 source says the free tier was removed</td><td class="tag">unknown, sources conflict</td></tr>
+<tr><td>TrueLayer</td><td>Pricing now through sales</td><td class="tag">unconfirmed</td></tr>
+<tr><td>Yapily</td><td>Pay as you go for small teams</td><td class="tag">seen (tracker)</td></tr>
+<tr><td>Plaid UK</td><td>Free test tier: 200 live calls per product, then custom</td><td class="tag">seen</td></tr></table>
+<h2>Free ways to start</h2><ul>
+<li><b>Statement upload:</b> the group downloads the bank's monthly CSV statement and uploads it; AI turns it into the shared page. No bank connection, no fees.</li>
+<li><b>The bank's own app:</b> Monzo and Starling have joint accounts and pots where every member sees payments. Braid (US) is a group wallet. Check these before building.</li></ul>
+<h2>MCP / AI</h2><p>No ready-made MCP bank connector was found for these services <span class="tag">unknown</span>. The app would call the bank-data API; Claude reads the app's data afterwards.</p>
+<h2>Risks</h2><ul><li>Financial data: security and privacy rules apply.</li><li>Reading the bank too often makes costs grow fast. Read once a day.</li><li>Outside the current focus (weekly video, $12 sale): a test unless a group will pay.</li></ul>
+<h2>Next time we try</h2><ol><li>Find one group that wants it and ask which bank they use.</li><li>Build the free statement-upload version.</li><li>Only if they use it: pay for a bank connection (cost gate first, live prices).</li></ol>
+<h2>Sources</h2><ul style="font-size:13px">
+<li><a href="https://techcrunch.com/2022/04/13/braid-group-wallet-to-share-money-with-friends">Braid group wallet (TechCrunch)</a></li>
+<li><a href="https://plaid.com/docs/account/billing/">Plaid billing docs</a> · <a href="https://plaid.com/en-gb/pricing/">Plaid UK pricing</a></li>
+<li><a href="https://www.activepieces.com/blog/plaid-pricing-2026-cost-per-connection-and-request">Plaid pricing 2026 (Activepieces)</a></li>
+<li><a href="https://startupik.com/bank-data-api-cost-startup-2026/">Bank data API cost 2026</a></li>
+<li><a href="https://willisallstead.substack.com/p/why-theres-no-cheaper-alternative">No cheaper alternative to Plaid</a></li>
+<li><a href="https://openbankingtracker.com/answers/cheapest-open-banking-api-uk">Cheapest open banking API UK</a></li>
+<li><a href="https://dev.to/johnfrandsen/the-cheapest-open-banking-apis-for-small-businesses-and-indie-builders-in-2026-5cab">Cheapest open banking APIs 2026 (dev.to)</a></li>
+<li><a href="https://stripe.com/resources/more/open-banking-apis-in-the-uk">Stripe: open banking APIs in the UK</a></li></ul>
+</body></html>
