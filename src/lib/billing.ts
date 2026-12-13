@@ -179,15 +179,21 @@ export async function applyCheckoutSession(session: CheckoutLike, getSubscriptio
   if (meta.kind === "member" && session.mode === "subscription" && session.subscription) {
     const id = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
     const sub = getSubscription ? await getSubscription(id) : ((await stripe().subscriptions.retrieve(id)) as unknown as SubscriptionLike);
-    await applySubscription(sub);
+    // "paid" means the first £1 was taken; a checkout that only starts a free trial is "no_payment_required".
+    await applySubscription(sub, { paid: session.payment_status === "paid" });
   }
 }
 
-/** Keeps a member's paid-until date in step with Stripe. */
-export async function applySubscription(sub: SubscriptionLike) {
+/**
+ * Keeps a member's subscription status in step with Stripe.
+ * `paidUntil` moves forward ONLY when money was really taken (`paid`): a paid invoice, or a Checkout
+ * that Stripe marks as paid. A trial, a renewal that has not been paid yet, or a failed charge never
+ * moves it, because Stripe moves its billing period forward before the card is charged.
+ */
+export async function applySubscription(sub: SubscriptionLike, opts: { paid?: boolean } = {}) {
   const membershipId = sub.metadata?.membershipId;
   if (!membershipId) return;
-  const periodEnd = Math.max(...sub.items.data.map((i) => i.current_period_end), sub.trial_end ?? 0);
+  const periodEnd = opts.paid ? Math.max(0, ...sub.items.data.map((i) => i.current_period_end)) : 0;
   const ended = sub.status === "canceled" || sub.status === "incomplete_expired" || sub.status === "unpaid";
   const membership = await db.membership.findUnique({ where: { id: membershipId } });
   if (!membership) return;
@@ -195,7 +201,11 @@ export async function applySubscription(sub: SubscriptionLike) {
   if (membership.subscriptionId && membership.subscriptionId !== sub.id && ended) return;
   await db.membership.update({
     where: { id: membershipId },
-    data: { subscriptionId: sub.id, subscriptionStatus: sub.status, paidUntil: periodEnd ? new Date(periodEnd * 1000) : membership.paidUntil },
+    data: {
+      subscriptionId: sub.id,
+      subscriptionStatus: sub.status,
+      paidUntil: periodEnd && (!membership.paidUntil || periodEnd * 1000 > membership.paidUntil.getTime()) ? new Date(periodEnd * 1000) : membership.paidUntil,
+    },
   });
   await audit({ action: "billing.member_status", actorId: null, targetType: "group", targetId: membership.groupId, detail: { status: sub.status } });
 }
@@ -204,6 +214,16 @@ export async function applySubscription(sub: SubscriptionLike) {
 export async function handleStripeEvent(event: Stripe.Event) {
   const fresh = await db.stripeEvent.createMany({ data: [{ id: event.id, type: event.type }], skipDuplicates: true });
   if (!fresh.count) return;
+  try {
+    await applyEvent(event);
+  } catch (error) {
+    // Forget the event so Stripe's retry is handled, not skipped.
+    await db.stripeEvent.deleteMany({ where: { id: event.id } });
+    throw error;
+  }
+}
+
+async function applyEvent(event: Stripe.Event) {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
@@ -225,9 +245,10 @@ export async function handleStripeEvent(event: Stripe.Event) {
       break;
     }
     case "invoice.paid": {
-      const invoice = event.data.object as unknown as { parent?: { subscription_details?: { subscription?: string } } };
+      const invoice = event.data.object as unknown as { amount_paid?: number; parent?: { subscription_details?: { subscription?: string } } };
       const id = invoice.parent?.subscription_details?.subscription;
-      if (id) await applySubscription((await stripe().subscriptions.retrieve(id)) as unknown as SubscriptionLike);
+      // A £0 invoice (the start of a free trial) is not a payment.
+      if (id) await applySubscription((await stripe().subscriptions.retrieve(id)) as unknown as SubscriptionLike, { paid: (invoice.amount_paid ?? 0) > 0 });
       break;
     }
   }

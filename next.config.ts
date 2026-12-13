@@ -3,7 +3,27 @@ import type { NextConfig } from "next";
 // Every page is rendered fresh for each request, so who may see what is checked every time.
 // Cache Components stay off on purpose: this is a private money app, not a public site.
 
+// Content Security Policy: scripts, styles, images and connections only from this site.
+// Next.js puts small inline scripts in each page, so 'unsafe-inline' stays for scripts for now
+// (a nonce-based policy would make every page slower to build). Development also needs 'unsafe-eval'.
+// Forms may only go to this site and to Stripe's own pages (Chrome checks redirects after a form too).
+const dev = process.env.NODE_ENV !== "production";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  `connect-src 'self'${dev ? " ws: wss:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  ...(dev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

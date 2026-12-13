@@ -129,10 +129,31 @@ describe("the £1 a month", () => {
 
   it("lets them back in once Stripe says they paid", async () => {
     billingOn();
-    await applySubscription(sub("active", 30));
+    await applySubscription(sub("active", 30), { paid: true });
     const loaded = await loadGroup(amina, groupId);
     expect(loaded?.me.access).toMatchObject({ state: "paid" });
     expect(await pausedIn(amina, groupId)).toBeNull();
+  });
+
+  it("never counts a free trial, an unpaid renewal or a failed charge as paid", async () => {
+    billingOn();
+    const lastPaid = new Date(Date.now() - 2 * day);
+    await db.membership.update({ where: { id: membershipId }, data: { paidUntil: lastPaid } });
+    // Stripe moves the period on a month before charging; the charge then fails.
+    for (const status of ["trialing", "active", "past_due", "canceled"]) {
+      await applySubscription(sub(status, 30));
+      const m = await db.membership.findUniqueOrThrow({ where: { id: membershipId } });
+      expect(m.paidUntil?.getTime()).toBe(lastPaid.getTime());
+    }
+    expect((await loadGroup(amina, groupId))?.me.access ?? { state: "paused" }).not.toMatchObject({ state: "paid" });
+  });
+
+  it("lets Stripe retry a message that failed half-way", async () => {
+    billingOn();
+    const event = { id: `evt_fail_${run}`, type: "invoice.paid", data: { object: { amount_paid: 100, parent: { subscription_details: { subscription: "sub_x" } } } } } as unknown as Stripe.Event;
+    // The fake key cannot reach Stripe, so handling fails; the event must not be marked as done.
+    await expect(handleStripeEvent(event)).rejects.toThrow();
+    expect(await db.stripeEvent.findUnique({ where: { id: event.id } })).toBeNull();
   });
 
   it("handles each Stripe message once", async () => {
@@ -140,7 +161,7 @@ describe("the £1 a month", () => {
     const event = { id: `evt_${run}`, type: "customer.subscription.updated", data: { object: sub("canceled", -10) } } as unknown as Stripe.Event;
     await handleStripeEvent(event);
     expect((await db.membership.findUniqueOrThrow({ where: { id: membershipId } })).subscriptionStatus).toBe("canceled");
-    await applySubscription(sub("active", 30));
+    await applySubscription(sub("active", 30), { paid: true });
     await handleStripeEvent(event);
     expect((await db.membership.findUniqueOrThrow({ where: { id: membershipId } })).subscriptionStatus).toBe("active");
   });

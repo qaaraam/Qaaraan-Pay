@@ -185,6 +185,9 @@ export async function createGroup(viewer: Viewer, input: { name: string; purpose
 async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  // Two-step login is required to run a group, checked fresh each time (not from the session).
+  const user = await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } });
+  if (!user?.twoFactorEnabled) throw new GroupError("Switch on two-step login under Security to manage your group.");
   return loaded;
 }
 
@@ -305,7 +308,7 @@ export async function removeMember(viewer: Viewer, groupId: string, membershipId
     where: { id: membershipId },
     data: { status: "REMOVED", endedAt: new Date(), removedReasonEnc: cipher.enc("removed-reason", text) },
   });
-  await audit({ action: "group.member_removed", actorId: viewer.id, targetType: "user", targetId: target.userId, detail: { groupId } });
+  await audit({ action: "group.member_removed", actorId: viewer.id, targetType: "group", targetId: groupId });
 }
 
 export async function handOver(viewer: Viewer, groupId: string, membershipId: string) {
@@ -322,5 +325,5 @@ export async function handOver(viewer: Viewer, groupId: string, membershipId: st
     db.membership.update({ where: { id: mine.membershipId }, data: { role: "MEMBER" } }),
     db.membership.update({ where: { id: target.membershipId }, data: { role: "ODAYGA" } }),
   ]);
-  await audit({ action: "group.handed_over", actorId: viewer.id, targetType: "user", targetId: target.userId, detail: { groupId } });
+  await audit({ action: "group.handed_over", actorId: viewer.id, targetType: "group", targetId: groupId });
 }

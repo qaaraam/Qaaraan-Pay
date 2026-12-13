@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
+import { db } from "@/lib/db";
+import { Alert } from "@/components/ui";
 import { activeInvite, formatPounds, loadGroup, pausedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
@@ -40,6 +42,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const invite = isOdayga ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
   const unread = await unreadCount(loaded);
+  const twoStepOn = isOdayga
+    ? !!(await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } }))?.twoFactorEnabled
+    : true;
 
   return (
     <div className="grid gap-8">
@@ -62,6 +67,15 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           </div>
         </dl>
       </section>
+
+      {!twoStepOn && (
+        <Alert>
+          Two-step login is off, so you cannot manage the group until you switch it back on.{" "}
+          <Link href="/account/security" className="font-semibold underline">
+            Open Security
+          </Link>
+        </Alert>
+      )}
 
       {isOdayga && loaded.feeDue ? (
         <FeeSection groupId={group.id} paid={paid} />

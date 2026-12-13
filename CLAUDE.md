@@ -171,6 +171,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 13 Dec 2026: Phase 6 step 2, security check (`SECURITY-CHECK-2026-12-13.md`): paid-until only from money really taken, staff log no longer names removed members, odayga needs two-step login on every action, Stripe retries handled, Content Security Policy added. 89 tests pass.
 - 13 Dec 2026: Phase 6 step 1, emails: Resend sending, proof and payment notices, daily reminders and chat summary, chat email switch. 85 tests pass. Live needs RESEND_API_KEY, EMAIL_FROM and CRON_SECRET in Vercel.
 - 13 Dec 2026: Wrote the phase 6 launch plan with live prices (`PHASE-6-LAUNCH.md`, phone page https://claude.ai/artifact/EkXGUh4xbkzrTkMyjfJyae). Waiting for Dahir's decisions.
 - 13 Dec 2026: Built phase 5: group chat (encrypted, delete own, odayga removes, unread count) and payment status on staff screens. 78 tests pass.
