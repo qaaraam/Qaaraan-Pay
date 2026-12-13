@@ -23,6 +23,11 @@ export async function GET(request: Request) {
   return Response.json(
     {
       groupMasterKeySet: masterKeyIsSet(),
+      groupMasterKey: !process.env.QP_MASTER_KEY
+        ? "missing"
+        : masterKeyIsSet()
+          ? "ok"
+          : `wrong length: ${Buffer.from(process.env.QP_MASTER_KEY.trim(), "base64").length} bytes, needs 32`,
       secretKeySet: (process.env.BETTER_AUTH_SECRET ?? "").length >= 32,
       authUrlSet: !!authUrl,
       authUrlMatchesThisSite: !!authUrl && new URL(request.url).origin === safeOrigin(authUrl),
