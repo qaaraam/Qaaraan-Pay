@@ -16,7 +16,7 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 
 3. `npx prisma migrate dev`: creates or updates the tables.
 4. Dev server: the `qaaraan-pay` entry in `MIDNIMO-AI-OS/.claude/launch.json`, on **port 3400** (3000 is n8n). It must run with `NODE_OPTIONS=--use-system-ca`, or the leaked-password check fails and sign-up says "Failed to check password".
 5. Emails are not sent yet. In development each one is saved in `.dev-mail/` (confirm-email and reset links).
-6. First super admin: create an account in the app, confirm the email, then `npm run make-super-admin -- you@example.com`. Then switch on two-step login.
+6. First super admin: create an account in the app, confirm the email, then `npm run make-super-admin -- you@example.com`. Then switch on two-step login. While test mode is on, the email needs no confirming. For the live site, set `DATABASE_URL` (from Vercel) and `QP_SKIP_EMAIL_VERIFICATION=1` in the terminal first; they win over `.env`.
 7. Checks: `npm test` (16 tests, uses the separate `qaaraan_pay_test` database), `npm run lint`, `npm run typecheck`, `npx next build`.
 
 Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs `DATABASE_URL` (from Prisma Postgres), `BETTER_AUTH_SECRET` (a new random key, never the local one) and `BETTER_AUTH_URL` (the site address). Real emails need an email service first (Resend planned). **Test mode:** `QP_SKIP_EMAIL_VERIFICATION=1` in Vercel lets people sign up without confirming their email and shows an orange "Test version" banner. Dahir chose this on 13 Dec for testing with friends. **Remove it before real users join**, after Resend is set up. `/api/health` shows yes/no for each setting, never values.
@@ -204,6 +204,7 @@ None yet.
 - 13 Dec 2026: Wrote `PLAN.md` from Dahir's answers: £10 once for the odayga, first month free, £1 a month per member, one group per odayga, privacy Level 1, group chat, reject needs a reason, web first and apps later.
 - 12 Dec 2026: Moved from `Documents/xildhiban/group-savings-demo` into Midnimo OS.
 - 13 Dec 2026: Moved into its own repository, Qaaraan-Pay (`Documents/Qaaraan-Pay`).
+- 14 Dec 2026: the super admin command accepts unconfirmed accounts while test mode is on (live emails are off).
 - 13 Dec 2026: Somali approved by Dahir and switched on live (English | Soomaali buttons in the footer).
 - 13 Dec 2026: Phase 6 step 5, Somali language switch on every member screen; Somali drafted (373 lines) and hidden live until Dahir approves. 99 tests pass.
 - 13 Dec 2026: Phase 6 step 4, privacy policy and terms pages, sign-up agreement box (enforced on the server), footer links. 95 tests pass. Business details still to be added.
