@@ -97,7 +97,7 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
       )}
 
       {isOdayga && (
-        <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <section id="statement" className="grid gap-3 rounded-2xl border border-line p-6 scroll-mt-20">
           <h2 className="text-2xl font-bold">{t("money.addStatement")}</h2>
           <StatementUpload groupId={group.id} />
         </section>

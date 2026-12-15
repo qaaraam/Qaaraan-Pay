@@ -12,8 +12,12 @@ export const so: Dict = {
   "nav.security": "Ammaanka",
   "nav.staff": "Shaqaalaha",
   "nav.signOut": "Ka bax",
+  "nav.home": "Bogga hore",
+  "nav.about": "Ku saabsan",
+  "nav.myAccount": "Akoonkayga",
   "footer.privacy": "Asturnaanta",
   "footer.terms": "Shuruudaha",
+  "footer.about": "Ku saabsan",
   "footer.language": "Luqadda",
   "banner.testMode": "Nooc tijaabo ah: emailada waa la damiyay. Isticmaal xog tijaabo ah oo keliya.",
   "legal.englishOnly": "Boggan hadda wuxuu ku qoran yahay Ingiriisi oo keliya.",
@@ -47,6 +51,34 @@ export const so: Dict = {
   "home.honestText": "Lacag bixinta waxaa lagu daraa caddayn iyo kashfiga bangiga. Isbeddel kasta waa la muujiyaa.",
   "home.safeTitle": "Gelitaan ammaan ah",
   "home.safeText": "Furayaal sir ah oo adag, iyo xaqiijinta laba tallaabo oo koodh taleefankaaga laga helo.",
+  "home.howTitle": "Sida ay u shaqeyso",
+  "home.step1Title": "1. Samee ama ku biir koox",
+  "home.step1Text": "Hal qof ayaa kooxda furaya isagoo ah odayga. Qof kasta oo kale wuxuu ku biiraa xiriir casuumaad ah.",
+  "home.step2Title": "2. Ku bixi akoonka bangiga ee kooxdaada",
+  "home.step2Text": "Qaaraan Pay weligeed ma hayso mana dhaqaajiso lacagtaada. Waxaad ka bixisaa app-ka bangigaaga, sidii hore.",
+  "home.step3Title": "3. Fiiri isla kashfiga",
+  "home.step3Text": "Lacag kasta oo soo gashay ama baxday, haraaga socda iyo horumarka hadafka, dhammaantood oo loo muujiyo kooxda sidoo kale.",
+  "home.ctaTitle": "Ma diyaar u tahay inaad wada kaydsato?",
+  "home.ctaText": "Waxay qaadataa dhowr daqiiqo in aad koox furato, ama aad ku biirto adoo isticmaalaya xiriir casuumaad ah.",
+  "home.learnMore": "Wax badan ka ogow Qaaraan Pay",
+
+  // About
+  "about.title": "Ku saabsan Qaaraan Pay",
+  "about.lead":
+    "Qaaraan Pay waxay kooxda ka caawisaa inay si wada jir ah u kaydsadaan hal hadaf oo la isku raacay, iyagoo haysta hal kashfi daacad ah oo xubin kasta arki karto.",
+  "about.whyTitle": "Sababta aan u dhisnay",
+  "about.whyText":
+    "Kaydinta kooxeed waxay inta badan ku tiirsan tahay kalsooni oo keliya: hal qof ayaa lacagta ururiya, qof kastana wuxuu rajeynayaa in tirooyinku sax yihiin. Qaaraan Pay waxay xubin kasta siisaa isla aragtida isla kashfiga, si aan qofna loo baahnayn inuu ereyga qofka kale oo keliya aamino.",
+  "about.howTitle": "Sida ay u shaqeyso",
+  "about.howText":
+    "Lacagtu weligeed kama gudbin Qaaraan Pay. Waxay ku sii jirtaa akoonka bangiga ee kooxda. Xubnuhu waxay soo dirsadaan caddayn lacag bixineed, odaygana wuxuu soo geliyaa kashfiga bangiga; labadaasna si toos ah ayaa loo isku dayaa oo loo muujiyaa kooxda oo dhan.",
+  "about.privacyTitle": "Qarsoodi ahaan loo dhisay",
+  "about.privacyText":
+    "Diiwaanka koox kasta waxaa ku xidhan furaha sirta ah ee gaarka u ah. Xubnaha firfircoon ee kooxda oo keliya ayaa furi kara kashfigeeda. Shaqaalaha Qaaraan Pay waxay arki karaan akoonnada iyo xaaladda lacag bixinta, laakiin weligood ma arki karaan magacyada kooxda, xubnaha, lacagta ama wada hadalka.",
+  "about.whoTitle": "Yaa loogu talagalay",
+  "about.whoText":
+    "Koox kasta oo u kaydsanaysa hadaf wadaag ah: wax ka qayb qaadashada qoyska, mashruuc bulsheed, safar, munaasabad, ama koox kaydin oo wareeg ah.",
+  "about.cta": "Ma diyaar u tahay inaad tijaabiso?",
 
   // Sign in
   "signIn.newHere": "Ma cusub tahay?",
@@ -217,6 +249,16 @@ export const so: Dict = {
   "group.joined": "{role} · ku biiray {date}",
   "group.detailsTitle": "Faahfaahinta kooxda",
   "group.leaveTitle": "Ka bax kooxda",
+  "group.jumpTo": "U gudub",
+  "group.jumpInvite": "Casuumaad",
+  "group.jumpStatement": "Kashfiga bangiga",
+  "group.jumpMembers": "Xubnaha",
+  "group.jumpDetails": "Faahfaahinta kooxda",
+
+  // 404
+  "notFound.title": "Bogga lama helin",
+  "notFound.text": "Bogga aad raadinayso ma jiro, ama kuma lihid fasax aad ku furato.",
+  "notFound.home": "Aad bogga hore",
 
   // Group forms
   "gf.name": "Magaca kooxda",

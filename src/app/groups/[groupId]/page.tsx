@@ -71,6 +71,26 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </dl>
       </section>
 
+      {isOdayga && (
+        <nav aria-label={t("group.jumpTo")} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold text-mute">{t("group.jumpTo")}:</span>
+          {!loaded.feeDue && (
+            <a href="#invite" className="rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-soft">
+              {t("group.jumpInvite")}
+            </a>
+          )}
+          <a href="#statement" className="rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-soft">
+            {t("group.jumpStatement")}
+          </a>
+          <a href="#members" className="rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-soft">
+            {t("group.jumpMembers")}
+          </a>
+          <a href="#details" className="rounded-full border border-line px-3 py-1.5 font-semibold hover:bg-soft">
+            {t("group.jumpDetails")}
+          </a>
+        </nav>
+      )}
+
       {!twoStepOn && (
         <Alert>
           {t("group.twoStepOff")}{" "}
@@ -99,7 +119,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       <MoneySection viewer={viewer} loaded={loaded} />
 
       {isOdayga && !loaded.feeDue && (
-        <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <section id="invite" className="grid gap-3 rounded-2xl border border-line p-6 scroll-mt-20">
           <h2 className="text-2xl font-bold">{t("group.inviteTitle")}</h2>
           <p className="text-mute">{t("group.inviteText")}</p>
           <InviteBox
@@ -111,7 +131,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </section>
       )}
 
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section id="members" className="grid gap-3 rounded-2xl border border-line p-6 scroll-mt-20">
         <h2 className="text-2xl font-bold">{t("group.membersTitle", { n: members.length })}</h2>
         <ul className="grid gap-3">
           {members.map((m) => (
@@ -130,7 +150,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       </section>
 
       {isOdayga ? (
-        <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <section id="details" className="grid gap-3 rounded-2xl border border-line p-6 scroll-mt-20">
           <h2 className="text-2xl font-bold">{t("group.detailsTitle")}</h2>
           <GroupDetailsForm
             groupId={group.id}

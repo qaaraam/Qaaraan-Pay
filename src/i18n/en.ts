@@ -8,8 +8,12 @@ export const en = {
   "nav.security": "Security",
   "nav.staff": "Staff",
   "nav.signOut": "Sign out",
+  "nav.home": "Home",
+  "nav.about": "About",
+  "nav.myAccount": "My account",
   "footer.privacy": "Privacy",
   "footer.terms": "Terms",
+  "footer.about": "About",
   "footer.language": "Language",
   "banner.testMode": "Test version: emails are switched off. Use test data only.",
   "legal.englishOnly": "This page is in English only for now.",
@@ -43,6 +47,33 @@ export const en = {
   "home.honestText": "Payments are added from proof and bank statements. Every change is shown.",
   "home.safeTitle": "Safe sign-in",
   "home.safeText": "Strong passwords and two-step login with a code from your phone.",
+  "home.howTitle": "How it works",
+  "home.step1Title": "1. Open or join a group",
+  "home.step1Text": "One person opens the group as the odayga. Everyone else joins with an invite link.",
+  "home.step2Title": "2. Pay into your group's own account",
+  "home.step2Text": "Qaaraan Pay never holds or moves your money. You pay from your own bank app, as you always have.",
+  "home.step3Title": "3. See the same statement",
+  "home.step3Text": "Every payment in and out, the running balance and progress to the goal, shown the same way to the whole group.",
+  "home.ctaTitle": "Ready to save together?",
+  "home.ctaText": "It takes a few minutes to open a group, or to join one with an invite link.",
+  "home.learnMore": "Learn more about Qaaraan Pay",
+
+  // About
+  "about.title": "About Qaaraan Pay",
+  "about.lead": "Qaaraan Pay helps a group save money together for one agreed purpose, with one honest statement that every member can see.",
+  "about.whyTitle": "Why we built it",
+  "about.whyText":
+    "Group savings often run on trust alone: one person collects the money and everyone else hopes the numbers add up. Qaaraan Pay gives every member the same view of the same statement, so nobody has to just take someone's word for it.",
+  "about.howTitle": "How it works",
+  "about.howText":
+    "The money never passes through Qaaraan Pay. It stays in your group's own bank account. Members send proof of payment, and the odayga uploads the bank statement; the two are matched automatically and shown to the whole group.",
+  "about.privacyTitle": "Private by design",
+  "about.privacyText":
+    "Each group's records are locked with their own encryption key. Only active members of a group can open its statement. Qaaraan Pay staff can see accounts and payment status, but never group names, members, money or chat.",
+  "about.whoTitle": "Who it is for",
+  "about.whoText":
+    "Any group saving for a shared goal: family contributions, a community project, a trip, an event, or a rotating savings group.",
+  "about.cta": "Ready to try it?",
 
   // Sign in
   "signIn.newHere": "New here?",
@@ -212,6 +243,16 @@ export const en = {
   "group.joined": "{role} · joined {date}",
   "group.detailsTitle": "Group details",
   "group.leaveTitle": "Leave the group",
+  "group.jumpTo": "Jump to",
+  "group.jumpInvite": "Invite",
+  "group.jumpStatement": "Bank statement",
+  "group.jumpMembers": "Members",
+  "group.jumpDetails": "Group details",
+
+  // 404
+  "notFound.title": "Page not found",
+  "notFound.text": "The page you are looking for does not exist, or you do not have access to it.",
+  "notFound.home": "Go to the home page",
 
   // Group forms
   "gf.name": "Group name",

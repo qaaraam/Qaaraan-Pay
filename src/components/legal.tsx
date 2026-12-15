@@ -37,6 +37,9 @@ export async function SiteFooter() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
           <span>Qaaraan Pay</span>
+          <Link href="/about" className="underline">
+            {t("footer.about")}
+          </Link>
           <Link href="/privacy" className="underline">
             {t("footer.privacy")}
           </Link>
