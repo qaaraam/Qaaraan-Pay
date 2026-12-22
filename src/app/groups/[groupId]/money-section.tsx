@@ -31,25 +31,27 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
   return (
     <>
       {view === "statement" && (
-        <section className="grid gap-3 rounded-3xl bg-deep bg-[radial-gradient(circle_at_100%_0%,var(--color-brand),transparent_60%)] p-4 text-white">
-          <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-xs text-white/75">{t("money.title")}</h2>
-              <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(money.balance)}</p>
-            </div>
-            <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-2 text-right text-sm">
-              <dt className="text-white/75">{t("money.in")}</dt>
-              <dd className="font-bold">{formatPounds(money.totalIn)}</dd>
-              <dt className="text-white/75">{t("money.out")}</dt>
-              <dd className="font-bold">{formatPounds(money.totalOut)}</dd>
-            </dl>
+        <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
+          <div className="text-center">
+            <h2 className="text-xs text-mute">{t("money.title")}</h2>
+            <p className="text-3xl leading-tight font-extrabold tracking-tight break-words text-deep">{signed(money.balance)}</p>
           </div>
+          <dl className="grid grid-cols-2 divide-x divide-line rounded-2xl bg-soft py-2 text-center">
+            <div>
+              <dt className="text-xs text-mute">{t("money.in")}</dt>
+              <dd className="font-bold text-good">{formatPounds(money.totalIn)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-mute">{t("money.out")}</dt>
+              <dd className="font-bold text-bad">{formatPounds(money.totalOut)}</dd>
+            </div>
+          </dl>
           {pct !== null && (
             <div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
-                <div className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
+                <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-1 text-xs text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
+              <p className="mt-1 text-center text-xs text-mute">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
             </div>
           )}
           {money.bank?.differs ? (
@@ -61,26 +63,27 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
               </p>
             </div>
           ) : (
-            <p className="text-xs text-white/75">
-              {!money.bank
-                ? t(money.outNotOnStatement ? "money.noBankOut" : "money.noBank")
-                : money.bank.balance === null
+            // Nothing to say until a bank statement has been added.
+            money.bank && (
+              <p className="text-center text-xs text-mute">
+                {money.bank.balance === null
                   ? t("money.noBalanceCol", { when: when(money.bank.uploadedAt) })
                   : t("money.matches", { amount: signed(money.bank.balance), date: day(money.bank.upTo!) })}
-              {money.bank && money.notOnStatement !== 0 && ` ${t("money.notOnStatement", { amount: signed(money.notOnStatement) })}`}
-              {money.bank && money.outNotOnStatement !== 0 && ` ${t("money.outNotOnStatement", { amount: formatPounds(money.outNotOnStatement) })}`}
-            </p>
+                {money.notOnStatement !== 0 && ` ${t("money.notOnStatement", { amount: signed(money.notOnStatement) })}`}
+                {money.outNotOnStatement !== 0 && ` ${t("money.outNotOnStatement", { amount: formatPounds(money.outNotOnStatement) })}`}
+              </p>
+            )
           )}
         </section>
       )}
 
       {view === "statement" && isOdayga && (
         <div className="grid grid-cols-2 gap-3">
-          <Link href={`/groups/${group.id}?view=out`} className="flex min-h-12 items-center justify-center rounded-full bg-brand px-3 text-center text-sm font-bold text-white">
-            {t("money.recordOut")}
+          <Link href={`/groups/${group.id}?view=add`} className="flex min-h-12 items-center justify-center rounded-full bg-brand px-3 text-center text-sm font-bold text-white">
+            {t("money.add")}
           </Link>
-          <Link href={`/groups/${group.id}?view=upload`} className="flex min-h-12 items-center justify-center rounded-full border border-line px-3 text-center text-sm font-bold text-deep">
-            {t("money.addStatement")}
+          <Link href={`/groups/${group.id}?view=out`} className="flex min-h-12 items-center justify-center rounded-full border border-line bg-white px-3 text-center text-sm font-bold text-deep">
+            {t("money.recordOut")}
           </Link>
         </div>
       )}
