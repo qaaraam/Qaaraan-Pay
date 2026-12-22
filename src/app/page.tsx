@@ -80,6 +80,9 @@ export default async function Home() {
 
             {/* An example of a group's screen, with made-up figures. */}
             <div className="lp-card">
+              <p className="lp-chip" aria-hidden>
+                <i>✓</i> Hodan +£20.00
+              </p>
               <div className="lp-card-head">
                 <div>
                   <Eyebrow>{t("land.example")}</Eyebrow>
@@ -137,6 +140,20 @@ export default async function Home() {
                   </span>
                   <h3>{t(title)}</h3>
                   <p>{t(text)}</p>
+                  {icon === "balance" && (
+                    <div className="lp-mini" aria-hidden>
+                      {[40, 55, 48, 70, 64, 85, 100].map((h) => (
+                        <i key={h} style={{ height: `${h}%` }} />
+                      ))}
+                    </div>
+                  )}
+                  {icon === "paid" && (
+                    <div className="lp-faces" aria-hidden>
+                      {["A", "Y", "H", "M", "S"].map((initial) => (
+                        <i key={initial}>{initial}</i>
+                      ))}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

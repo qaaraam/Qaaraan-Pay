@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Dahir: keep the Baasey quality but look different from the Quran academy, and fit laptop screens. Now one typeface (DM Sans), inset rounded hero with coin rings, pill menu, mixed feature cards, separate figure tiles, boxed steps. Colours unchanged. Test laptop sizes (1280×600, 1366×650, 1536×730) as well as phones.
 - 22 Dec 2026: Dahir asked for the layout of Baasey.com with the same blue colours: contact bar, two-line logo, underlined menu, hero with an example group card, figures strip, icon cards, footer columns, side panel on sign-in screens; fonts now Plus Jakarta Sans with Fraunces headings. The drawn hero picture (`hero-art.tsx`) is gone. New `land.*` and `foot.*` lines are English in `so.ts` until the Somali is approved. Nothing in the Baasey repo was changed.
 - 22 Dec 2026: Dahir chose the blue design from his `qaaraan-pay-design.html` over black and gold: navy, royal-blue buttons, pale blue, amber; DM Sans; smaller type scale. Same hands logo, recoloured.
 - 22 Dec 2026: Logo is now two hands holding money. Dahir's contact details are in `legal.ts` (address, 07751 558462, support@ and info@qaaraan-pay.com) and the footer. **The domain qaaraan-pay.com is not bought yet, so those emails do not work**; ICO number still empty.

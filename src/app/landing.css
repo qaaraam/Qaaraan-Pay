@@ -170,3 +170,77 @@
   .lp-links { display: flex; margin-right: 0.75rem; }
   .lp-menu { display: none; }
 }
+
+/* ---- Qaaraan Pay's own look: one bold typeface, an inset rounded hero, coin rings and mixed card shapes. ---- */
+.lp h1, .lp h2 { font-weight: 800; letter-spacing: -0.03em; }
+.lp-brand b { font-weight: 800; letter-spacing: -0.02em; }
+.lp-balance, .lp-count, .lp-stats dt, .lp-price strong, .lp-steps li > span { font-weight: 800; letter-spacing: -0.03em; }
+
+/* Menu: a soft pill behind the current page instead of a line under it. */
+.lp-links { align-self: center; gap: 0.25rem; }
+.lp-links a { min-height: 2.25rem; padding: 0 0.8rem; border-radius: 99px; }
+.lp-links a::after { content: none; }
+.lp-links a:hover, .lp-links a[aria-current] { background: #eef3fc; }
+
+/* Labels: a small pill, no diamond. */
+.lp-eyebrow { display: inline-flex; padding: 0.25rem 0.85rem; border-radius: 99px; background: #cfe0ff; color: #0b1f4d; letter-spacing: 0.08em; }
+.lp-eyebrow::before { content: none; }
+.lp-page-hero .lp-eyebrow { color: #0b1f4d; }
+.lp-faq-grid > div:first-child .lp-eyebrow { justify-self: start; }
+
+/* Hero and closing panels float inside the page, with rings like the edge of a coin. */
+.lp-hero, .lp-page-hero, .lp-final { position: relative; isolation: isolate; overflow: hidden; margin: 0.5rem 0.5rem 0; border-radius: 1.75rem; background-image: radial-gradient(circle at 100% 0, #1d4ed8 0, transparent 60%), radial-gradient(circle at 0 100%, #1b3570 0, transparent 55%); background-size: auto; }
+.lp-hero::after, .lp-page-hero::after, .lp-final::after { content: ""; position: absolute; z-index: -1; top: -14rem; right: -10rem; width: 34rem; height: 34rem; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 2.4rem, #cfe0ff1f 2.4rem calc(2.4rem + 1px)); }
+.lp-final { margin-bottom: 0.5rem; }
+
+/* The example card: blue head, white body, and a payment note sitting on its edge. */
+.lp-card { position: relative; }
+.lp-card-head { margin: -1.5rem -1.5rem 1.25rem; padding: 1.25rem 1.5rem; border-radius: 1.5rem 1.5rem 0 0; background: #eef3fc; }
+.lp-count { border-radius: 99px; background: #1d4ed8; }
+.lp-bar-track span { background: #f59e0b; }
+.lp-chip { position: absolute; bottom: -1.6rem; left: -0.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem 0.5rem 0.5rem; border-radius: 99px; background: #0b1f4d; color: #fff; font-size: 0.8125rem; font-weight: 700; box-shadow: 0 16px 30px -12px #000a; }
+.lp-chip i { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 99px; background: #f59e0b; color: #0b1f4d; font-style: normal; }
+
+/* Figures: four separate tiles. */
+.lp-stats dl { gap: 0.6rem; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.lp-stats dl > div { border: 1px solid #dde4f0; border-top: 4px solid #1d4ed8; border-radius: 1.1rem; box-shadow: 0 18px 30px -22px #0b1f4d80; }
+
+/* Features: mixed sizes and colours. */
+.lp-features li { display: flex; flex-direction: column; align-items: flex-start; }
+.lp-features li > span { border-radius: 99px; background: #eef3fc; color: #1d4ed8; }
+.lp-features li:first-child { border-color: #0b1f4d; background: #0b1f4d; }
+.lp-features li:first-child h3 { color: #fff; }
+.lp-features li:first-child p { color: #ffffffcc; }
+.lp-features li:first-child > span { background: #ffffff1a; color: #cfe0ff; }
+.lp-features li:last-child { border-color: #cfe0ff; background: #cfe0ff; }
+.lp-features li:last-child > span { background: #fff; }
+.lp-features li:last-child p { color: #1b3570; }
+.lp-mini { display: flex; align-items: flex-end; gap: 0.4rem; width: 100%; height: 4rem; margin-top: auto; padding-top: 1rem; box-sizing: content-box; }
+.lp-mini i { flex: 1; border-radius: 0.3rem 0.3rem 0 0; background: #1d4ed8; }
+.lp-mini i:last-child { background: #f59e0b; }
+.lp-faces { display: flex; margin-top: auto; padding: 1.25rem 0 0 0.5rem; }
+.lp-faces i { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-left: -0.5rem; border: 2px solid #cfe0ff; border-radius: 99px; background: #0b1f4d; color: #fff; font-style: normal; font-weight: 700; }
+
+/* Who it is for: left-marked rows rather than plain boxes. */
+.lp-for li { border: 0; border-left: 4px solid #f59e0b; border-radius: 0.4rem 1rem 1rem 0.4rem; text-align: left; }
+
+/* Steps: each in its own card with the number in the corner. */
+.lp-steps { gap: 1rem; }
+.lp-steps li { padding: 1.5rem; border: 1px solid #dde4f0; border-radius: 1.5rem; background: #fff; text-align: left; }
+.lp-steps li > span { margin: 0 0 1.25rem; border-radius: 1rem; background: #1d4ed8; color: #fff; }
+.lp-steps p { margin-inline: 0; }
+
+/* Safety: outlined panels on the dark band. */
+.lp-dark { margin: 0 0.5rem; border-radius: 1.75rem; }
+.lp-safety { gap: 1rem; }
+.lp-safety li { padding: 1.25rem; border: 1px solid #ffffff26; border-radius: 1.25rem; background: #ffffff0d; }
+
+@media (min-width: 40rem) {
+  .lp-hero, .lp-page-hero, .lp-final { margin-inline: 1rem; }
+  .lp-dark { margin-inline: 1rem; }
+}
+@media (min-width: 64rem) {
+  .lp-card-head { margin: -1.25rem -1.25rem 0.75rem; padding: 0.8rem 1.25rem; border-radius: 1.25rem 1.25rem 0 0; }
+  .lp-features { grid-template-columns: repeat(4, 1fr); }
+  .lp-features li:first-child, .lp-features li:last-child { grid-column: span 2; }
+}

@@ -35,7 +35,7 @@
   --color-bad-soft: #ffe9e4;
   --color-good: #00664f;
   --font-sans: var(--font-app), system-ui, sans-serif;
-  --font-display: var(--font-heading), Georgia, serif;
+  --font-display: var(--font-app), system-ui, sans-serif;
 }
 
 body {
