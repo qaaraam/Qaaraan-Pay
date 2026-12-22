@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={t.lang} className={`${appFont.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-base">
         <LangProvider lang={t.lang} dict={dictFor(t.lang)} somali={somaliOn()}>
-          {emailOff && <p className="bg-coral px-4 py-2 text-center font-semibold text-ink">{t("banner.testMode")}</p>}
+          {emailOff && <p className="bg-coral px-4 py-1 text-center text-xs font-semibold text-ink sm:text-sm">{t("banner.testMode")}</p>}
           {children}
           <PublicOnly>
             <SiteFooter />

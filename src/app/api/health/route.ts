@@ -10,8 +10,13 @@ export async function GET(request: Request) {
   const authUrl = process.env.BETTER_AUTH_URL ?? "";
   let database = "ok";
   let tables = "ok";
+  let databaseMs: number | null = null;
   try {
     await db.$queryRaw`SELECT 1`;
+    // Timed on a second query, after the connection is already open.
+    const started = performance.now();
+    await db.$queryRaw`SELECT 1`;
+    databaseMs = Math.round(performance.now() - started);
     try {
       await db.user.count();
     } catch (error) {
@@ -37,6 +42,8 @@ export async function GET(request: Request) {
       databaseUrlKind: dbUrl.split("://")[0] || "none",
       otherDatabaseSettings: ["POSTGRES_URL", "PRISMA_DATABASE_URL", "DATABASE_URL_UNPOOLED"].filter((k) => !!process.env[k]),
       database,
+      databaseMs,
+      serverRegion: process.env.VERCEL_REGION ?? "local",
       tables,
       emailServiceSet: !!process.env.RESEND_API_KEY,
       emailFromSet: !!process.env.EMAIL_FROM,

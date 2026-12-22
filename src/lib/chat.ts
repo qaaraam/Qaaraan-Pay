@@ -46,8 +46,10 @@ export async function deleteMessage(viewer: Viewer, groupId: string, messageId: 
 
 /** The latest messages, oldest first. */
 export async function readChat(loaded: LoadedGroup) {
-  const rows = await db.message.findMany({ where: { groupId: loaded.group.id }, orderBy: { createdAt: "desc" }, take: SHOW });
-  const all = await db.membership.findMany({ where: { groupId: loaded.group.id } });
+  const [rows, all] = await Promise.all([
+    db.message.findMany({ where: { groupId: loaded.group.id }, orderBy: { createdAt: "desc" }, take: SHOW }),
+    db.membership.findMany({ where: { groupId: loaded.group.id } }),
+  ]);
   const names = new Map(all.map((m) => [m.id, loaded.cipher.dec("display-name", m.displayNameEnc)]));
   const photoByUser = new Map((await db.user.findMany({ where: { id: { in: all.map((m) => m.userId) } }, select: { id: true, image: true } })).map((p) => [p.id, p.image]));
   const imageOf = new Map(all.map((m) => [m.id, photoByUser.get(m.userId) ?? null]));

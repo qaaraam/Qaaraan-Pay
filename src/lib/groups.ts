@@ -99,10 +99,13 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
   if (access.state === "paused") return null;
 
   const { cipher, details } = openGroup(me.group);
-  const rows = await db.membership.findMany({
-    where: { groupId, status: "ACTIVE" },
-    orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
-  });
+  const [rows] = await Promise.all([
+    db.membership.findMany({
+      where: { groupId, status: "ACTIVE" },
+      orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
+    }),
+    logViewAtMostEvery(viewer.id, groupId),
+  ]);
   const photos = await db.user.findMany({ where: { id: { in: rows.map((m) => m.userId) } }, select: { id: true, image: true } });
   const photoOf = new Map(photos.map((p) => [p.id, p.image]));
   const members = rows.map((m) => ({
@@ -114,7 +117,6 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     image: photoOf.get(m.userId) ?? null,
   }));
 
-  await logViewAtMostEvery(viewer.id, groupId);
   return { group: details, cipher, me: { membershipId: me.id, role: me.role, access }, members, feeDue: feeDue(me.group) };
 }
 export type LoadedGroup = NonNullable<Awaited<ReturnType<typeof loadGroup>>>;

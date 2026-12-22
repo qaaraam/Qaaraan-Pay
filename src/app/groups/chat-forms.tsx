@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Alert, Button } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import type { FormState } from "./actions";
 import { deleteMessageAction, postMessageAction } from "./chat-actions";
@@ -32,7 +32,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
     if (state?.ok) window.scrollTo({ top: document.body.scrollHeight });
   }, [state]);
   return (
-    <form ref={form} action={action} className="sticky bottom-16 grid gap-2 border-t border-line bg-white py-3 lg:bottom-0">
+    <form ref={form} action={action} className="sticky bottom-16 grid gap-2 border-t border-line bg-white py-2 lg:bottom-0">
       <input type="hidden" name="groupId" value={groupId} />
       <label className="sr-only" htmlFor="chat-text">
         {t("chat.label")}
@@ -41,7 +41,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
         <textarea
           id="chat-text"
           name="text"
-          rows={2}
+          rows={1}
           maxLength={max}
           required
           value={text}
@@ -52,12 +52,19 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
               form.current?.requestSubmit();
             }
           }}
-          className="block min-h-12 w-full rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-3 text-base"
+          className="block min-h-11 w-full resize-none rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-2.5 text-base leading-snug [field-sizing:content] max-h-32"
           placeholder={t("chat.placeholder")}
         />
-        <Button type="submit" disabled={pending || !text.trim()} className="min-h-12 shrink-0 rounded-full px-5 font-semibold">
-          {pending ? "…" : t("chat.send")}
-        </Button>
+        <button
+          type="submit"
+          disabled={pending || !text.trim()}
+          aria-label={t("chat.send")}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white disabled:opacity-40"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-current">
+            <path d="M3 20l18-8L3 4v6l11 2-11 2z" />
+          </svg>
+        </button>
       </div>
       {state && !state.ok && <Alert>{state.message}</Alert>}
     </form>
@@ -76,7 +83,7 @@ export function DeleteMessage({ groupId, messageId, mine }: { groupId: string; m
     >
       <input type="hidden" name="groupId" value={groupId} />
       <input type="hidden" name="messageId" value={messageId} />
-      <button type="submit" disabled={pending} className="min-h-11 px-2 text-sm text-mute underline">
+      <button type="submit" disabled={pending} className="min-h-8 px-1 text-[0.6875rem] text-mute underline">
         {mine ? t("chat.delete") : t("chat.remove")}
       </button>
       {state && !state.ok && <span className="text-sm text-bad">{state.message}</span>}

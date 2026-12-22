@@ -26,45 +26,55 @@ export default async function ChatPage({ params }: PageProps<"/groups/[groupId]/
   const deleted = (text: string) => (text === "Deleted by the sender" ? t("chat.deletedSender") : t("chat.removedOdayga"));
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <div>
-        <Link href={`/groups/${groupId}`} className="inline-flex min-h-11 items-center font-semibold text-deep underline">
-          ← {loaded.group.name}
+    <div className="mx-auto -mt-4 -mb-6 flex min-h-[calc(100dvh-11rem)] w-full max-w-3xl flex-col lg:mb-0 lg:min-h-[calc(100dvh-7rem)]">
+      <div className="flex items-center gap-2 border-b border-line pb-2">
+        <Link href={`/groups/${groupId}`} aria-label={loaded.group.name} className="grid size-10 shrink-0 place-items-center rounded-full text-xl font-bold text-deep hover:bg-soft">
+          ←
         </Link>
-        <h1 className="text-3xl font-bold">{t("group.chat")}</h1>
-        <p className="text-mute">{t("chat.text")}</p>
+        <Avatar name={loaded.group.name} size={36} />
+        <div className="min-w-0 leading-tight">
+          <h1 className="truncate font-bold text-deep">{loaded.group.name}</h1>
+          <p className="text-xs text-mute">
+            {t("group.chat")} · {t("group.membersTitle", { n: loaded.members.length })}
+          </p>
+        </div>
       </div>
       <ChatRefresher />
-      {messages.length === 0 ? (
-        <p className="rounded-xl bg-soft p-4 text-mute">{t("chat.empty")}</p>
-      ) : (
-        <ol className="grid gap-3">
-          {messages.map((m) => (
-            <li key={m.id} className={`flex max-w-[85%] items-end gap-2 ${m.mine ? "flex-row-reverse justify-self-end" : "justify-self-start"}`}>
-              {!m.mine && <Avatar name={who(m.who)} image={m.image} size={28} />}
-              <div className={`grid gap-1 rounded-2xl p-3 ${m.mine ? "bg-deep text-white" : "bg-soft"}`}>
-                <p className={`text-sm font-semibold ${m.mine ? "text-lime" : "text-deep"}`}>
-                  {m.mine ? t("chat.you") : who(m.who)}
-                  {m.fromOdayga && ` · ${t("chat.odayga")}`}
-                </p>
-                {m.text === null ? (
-                  <p className="italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
-                ) : (
-                  <p className="text-base break-words whitespace-pre-wrap">{m.text}</p>
-                )}
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`text-xs ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>
-                  {m.text !== null && (m.mine || isOdayga) && (
-                    <span className={m.mine ? "[&_button]:text-white/80" : ""}>
-                      <DeleteMessage groupId={groupId} messageId={m.id} mine={m.mine} />
-                    </span>
+      <div className="flex flex-1 flex-col justify-end gap-2 py-3">
+        <p className="mx-auto max-w-xs rounded-xl bg-soft px-3 py-1.5 text-center text-xs text-mute">{t("chat.text")}</p>
+        {messages.length === 0 ? (
+          <p className="py-4 text-center text-sm text-mute">{t("chat.empty")}</p>
+        ) : (
+          <ol className="grid gap-1.5">
+            {messages.map((m) => (
+              <li key={m.id} className={`flex max-w-[82%] items-end gap-1.5 ${m.mine ? "justify-self-end" : "justify-self-start"}`}>
+                {!m.mine && <Avatar name={who(m.who)} image={m.image} size={28} />}
+                <div className={`min-w-0 rounded-2xl px-3 py-1.5 ${m.mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-soft"}`}>
+                  {!m.mine && (
+                    <p className="text-xs font-bold text-brand">
+                      {who(m.who)}
+                      {m.fromOdayga && ` · ${t("chat.odayga")}`}
+                    </p>
                   )}
+                  {m.text === null ? (
+                    <p className="text-sm italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
+                  ) : (
+                    <p className="text-[0.9375rem] leading-snug break-words whitespace-pre-wrap">{m.text}</p>
+                  )}
+                  <div className="flex items-center justify-end gap-2">
+                    <span className={`text-[0.6875rem] ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>
+                    {m.text !== null && (m.mine || isOdayga) && (
+                      <span className={m.mine ? "[&_button]:text-white/80" : ""}>
+                        <DeleteMessage groupId={groupId} messageId={m.id} mine={m.mine} />
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
       <ChatBox groupId={groupId} max={MAX_MESSAGE} />
     </div>
   );
