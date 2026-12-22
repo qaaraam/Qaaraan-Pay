@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Dahir reported pages failing on and off with a server error. Cause not confirmed (no log access). Hardened `src/lib/db.ts`: pooled Prisma Postgres host, small pool, short idle timeout. Added `app/error.tsx` with a retry button and the error code.
 - 22 Dec 2026: Statement page: clean white summary card (no "no bank statement" line); buttons are Add money and Record money out.
 - 22 Dec 2026: Dahir: Home has one "Add money" button for the odayga (`?view=add`) with two choices: one payment, or a whole month from the bank's CSV. "Add a bank statement" is no longer its own Home button.
 - 22 Dec 2026: Fix: the odayga's pay-in button was hidden on phones. Home now shows "Add money" for the odayga.
