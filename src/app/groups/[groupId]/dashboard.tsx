@@ -39,7 +39,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
   // On phones only the pages that are not on the bottom bar get a button here.
   const actions = [
-    { href: `${base}?view=pay`, icon: "+", label: t("money.iPaid"), inBar: !isOdayga },
+    { href: `${base}?view=pay`, icon: "+", label: isOdayga ? t("money.add") : t("money.iPaid"), inBar: !isOdayga },
     ...(isOdayga
       ? [
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
@@ -110,7 +110,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
       <nav className={`grid grid-cols-2 gap-2 ${isOdayga ? "" : "max-lg:hidden"}`}>
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className={`${"inBar" in a ? "hidden lg:flex" : "flex"} min-h-12 items-center gap-2 rounded-2xl border p-2 text-sm font-bold shadow-sm transition-shadow hover:shadow-lg ${"alert" in a && a.alert ? "border-bad bg-bad-soft text-bad" : "border-line bg-white text-deep"}`}>
+          <Link key={a.href} href={a.href} className={`${"inBar" in a && a.inBar ? "hidden lg:flex" : "flex"} min-h-12 items-center gap-2 rounded-2xl border p-2 text-sm font-bold shadow-sm transition-shadow hover:shadow-lg ${"alert" in a && a.alert ? "border-bad bg-bad-soft text-bad" : "border-line bg-white text-deep"}`}>
             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-deep text-base text-lime">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>

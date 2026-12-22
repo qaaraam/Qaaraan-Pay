@@ -12,6 +12,7 @@ export const en = {
   "dash.paid": "Paid",
   "dash.notYet": "Not yet",
   "dash.latest": "Latest",
+  "money.add": "Add money",
   "dash.chart": "Money each month",
   "dash.chartEmpty": "No money yet. The chart appears here when money is recorded.",
   "dash.balanceTrend": "Balance",
