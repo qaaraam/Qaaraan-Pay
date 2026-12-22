@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { hasUnsent, ownsSwipe, swipeStep, type Point } from "@/components/swipe";
 import { LangSwitch } from "@/components/lang-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/ui";
@@ -28,6 +29,8 @@ export function Shell({
   const path = usePathname();
   const view = useSearchParams().get("view");
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const touch = useRef<Point | null>(null);
   const groupId = /^\/groups\/([0-9a-f-]{36})/.exec(path)?.[1];
   const current = groups.find((g) => g.id === groupId) ?? (groups.length === 1 ? groups[0] : undefined);
   const here = current ? `/groups/${current.id}` : "";
@@ -88,6 +91,26 @@ export function Shell({
     { href: "/account", label: t("nav.account"), on: path.startsWith("/account"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
   ];
 
+  // Swiping moves along the tab bar, in the same order, on phones only (where the bar shows).
+  const onTouchStart = (e: TouchEvent<HTMLElement>) => {
+    const p = e.touches[0];
+    touch.current =
+      e.touches.length === 1 && p && !ownsSwipe(e.target as Element, e.currentTarget)
+        ? { x: p.clientX, y: p.clientY, at: e.timeStamp }
+        : null;
+  };
+  const onTouchEnd = (e: TouchEvent<HTMLElement>) => {
+    const start = touch.current;
+    const p = e.changedTouches[0];
+    touch.current = null;
+    if (!start || !p || window.innerWidth >= 1024 || path.startsWith("/account/")) return;
+    const step = swipeStep(start, { x: p.clientX, y: p.clientY, at: e.timeStamp }, window.innerWidth);
+    const from = tabs.findIndex((tab) => tab.on);
+    const next = tabs[from + step];
+    if (!step || from < 0 || !next || hasUnsent(e.currentTarget)) return;
+    router.push(next.href);
+  };
+
   return (
     <div data-app className="flex flex-1 flex-col lg:flex-row">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-deep px-3 py-1.5 text-white lg:hidden [&_form_button]:min-h-9">
@@ -146,7 +169,12 @@ export function Shell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:py-8">{children}</main>
+        <main
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={() => (touch.current = null)}
+          className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:py-8"
+        >{children}</main>
       </div>
 
       <nav aria-label={t("nav.menu")} className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-white shadow-[0_-8px_20px_-16px_rgba(11,31,77,0.5)] lg:hidden">
