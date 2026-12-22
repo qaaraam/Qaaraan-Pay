@@ -49,13 +49,14 @@ export function Shell({
     };
   }, [open]);
 
-  const item = (href: string, label: string, on: boolean) => (
+  // `inBar`: already on the phone's bottom bar, so the menu shows it only on computers (which have no bar).
+  const item = (href: string, label: string, on: boolean, inBar = false) => (
     <Link
       key={href}
       href={href}
       onClick={() => setOpen(false)}
       aria-current={on ? "page" : undefined}
-      className={`flex min-h-12 items-center rounded-xl px-3 text-lg break-words ${on ? "bg-lime font-bold text-ink" : "text-white hover:bg-white/10"}`}
+      className={`${inBar ? "hidden lg:flex" : "flex"} min-h-12 items-center rounded-xl px-3 text-lg break-words ${on ? "bg-lime font-bold text-ink" : "text-white hover:bg-white/10"}`}
     >
       {label}
     </Link>
@@ -64,11 +65,11 @@ export function Shell({
 
   const groupLinks = current
     ? [
-        item(here, t("nav.home"), at(null)),
-        item(`${here}?view=statement`, t("money.statement"), at("statement")),
-        item(`${here}?view=pay`, t("money.iPaid"), at("pay")),
+        item(here, t("nav.home"), at(null), true),
+        item(`${here}?view=statement`, t("money.statement"), at("statement"), true),
+        item(`${here}?view=pay`, t("money.iPaid"), at("pay"), true),
         item(`${here}?view=members`, t("group.members"), at("members")),
-        item(`${here}/chat`, t("group.chat"), path === `${here}/chat`),
+        item(`${here}/chat`, t("group.chat"), path === `${here}/chat`, true),
         ...(current.odayga
           ? [
               item(`${here}?view=proofs`, t("money.proofsTitle", { n: current.proofs }), at("proofs")),
@@ -173,7 +174,7 @@ export function Shell({
         <nav className="mt-auto grid gap-1 border-t border-white/20 pt-3">
           {groups.length > 1 && groups.map((g) => item(`/groups/${g.id}`, g.name, false))}
           {item("/", t("nav.website"), false)}
-          {item("/account", t("nav.account"), path === "/account")}
+          {item("/account", t("nav.account"), path === "/account", true)}
           {item("/account/security", t("nav.security"), path === "/account/security")}
           {staff && item("/staff", t("nav.staff"), path.startsWith("/staff"))}
           <SignOutButton className="flex min-h-12 items-center rounded-xl px-3 text-lg text-white hover:bg-white/10" />
