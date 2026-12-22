@@ -159,3 +159,29 @@ export async function unreadCount(loaded: LoadedGroup) {
   const { group, from } = await unreadByChat(loaded);
   return [...from.values()].reduce((a, b) => a + b, group);
 }
+
+/** The newest message of the group chat and of each of my private chats, for the chat list. */
+export async function lastByChat(loaded: LoadedGroup) {
+  const me = loaded.me.membershipId;
+  const groupId = loaded.group.id;
+  const [group, direct] = await Promise.all([
+    db.message.findFirst({ where: { groupId, toMembershipId: null }, orderBy: { createdAt: "desc" } }),
+    // Only private messages I sent or was sent. Nobody else's are ever read here.
+    db.message.findMany({
+      where: { groupId, OR: [{ membershipId: me, toMembershipId: { not: null } }, { toMembershipId: me }] },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+    }),
+  ]);
+  const short = (m: { createdAt: Date; deletedAt: Date | null; bodyEnc: string; membershipId: string }) => ({
+    at: m.createdAt,
+    mine: m.membershipId === me,
+    text: m.deletedAt ? null : loaded.cipher.dec("message", m.bodyEnc),
+  });
+  const people = new Map<string, ReturnType<typeof short>>();
+  for (const m of direct) {
+    const other = m.membershipId === me ? m.toMembershipId! : m.membershipId;
+    if (!people.has(other)) people.set(other, short(m));
+  }
+  return { group: group ? short(group) : null, people };
+}

@@ -493,6 +493,10 @@ export const en = {
 
   // Chat
   "chat.text": "Everyone in the group can read this. An edited message is marked as edited.",
+  "chat.people": "People in this group: {n}",
+  "chat.toGroup": "Write to the whole group",
+  "chat.tapToWrite": "Tap to write privately",
+  "chat.back": "All chats",
   "chat.sendTo": "Send to",
   "chat.nobody": "Nobody else has joined yet. Invite someone to message them privately.",
   "chat.options": "Message options",

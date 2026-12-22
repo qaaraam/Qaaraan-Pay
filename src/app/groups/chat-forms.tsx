@@ -8,16 +8,16 @@ import type { FormState } from "./actions";
 import { deleteMessageAction, editMessageAction, postMessageAction } from "./chat-actions";
 
 /** Checks for new messages when the page opens and then every 10 seconds while it is visible. */
-export function ChatRefresher() {
+export function ChatRefresher({ toEnd = true }: { toEnd?: boolean }) {
   const router = useRouter();
   useEffect(() => {
     router.refresh();
     const tick = setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
     }, 10_000);
-    window.scrollTo({ top: document.body.scrollHeight });
+    if (toEnd) window.scrollTo({ top: document.body.scrollHeight });
     return () => clearInterval(tick);
-  }, [router]);
+  }, [router, toEnd]);
   return null;
 }
 
