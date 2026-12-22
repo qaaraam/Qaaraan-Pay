@@ -359,6 +359,9 @@ model Message {
   bodyEnc      String
   deletedAt    DateTime?
   deletedById  String?
+  editedAt     DateTime?
+  /// The message this one answers, always from the same conversation.
+  replyToId    String?
 
   @@index([groupId, createdAt])
   @@index([membershipId, createdAt])

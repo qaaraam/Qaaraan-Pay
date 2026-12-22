@@ -1,5 +1,6 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
+import { Sheet } from "@/components/sheet";
 import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
@@ -142,20 +143,30 @@ export function MoneyOutForm({ groupId }: { groupId: string }) {
 export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId: string }) {
   const t = useT();
   const [state, action, pending] = useActionState(cancelMoneyOutAction, null);
+  const [asking, setAsking] = useState(false);
+  const confirmCancel = () => {
+    const data = new FormData();
+    data.set("groupId", groupId);
+    data.set("entryId", entryId);
+    startTransition(() => action(data));
+  };
   return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        if (!confirm(t("mo.confirm"))) e.preventDefault();
-      }}
-    >
-      <input type="hidden" name="groupId" value={groupId} />
-      <input type="hidden" name="entryId" value={entryId} />
-      <button type="submit" disabled={pending} className="min-h-11 font-semibold text-bad underline">
+    <div>
+      <button type="button" onClick={() => setAsking(true)} className="min-h-11 font-semibold text-bad underline">
         {t("mo.cancel")}
       </button>
-      <Message state={state} />
-    </form>
+      {asking && (
+        <Sheet title={t("mo.confirm")} onClose={() => setAsking(false)}>
+          <Message state={state} />
+          <button type="button" disabled={pending} onClick={confirmCancel} className="min-h-12 rounded-2xl bg-bad px-4 font-bold text-white">
+            {pending ? t("common.saving") : t("mo.cancel")}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className="min-h-12 rounded-2xl border border-line px-4 font-bold text-deep">
+            {t("common.cancel")}
+          </button>
+        </Sheet>
+      )}
+    </div>
   );
 }
 

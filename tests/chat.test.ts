@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
-import { PER_MINUTE, deleteMessage, markRead, postMessage, readChat, unreadCount } from "@/lib/chat";
+import { PER_MINUTE, deleteMessage, editMessage, markRead, postMessage, readChat, unreadCount } from "@/lib/chat";
 import { createGroup, createInvite, joinGroup, loadGroup } from "@/lib/groups";
 import { billingStatus } from "@/lib/staff-billing";
 
@@ -122,5 +122,28 @@ describe("private messages", () => {
     const a = await load(amina);
     await expect(postMessage(amina, groupId, "Hi", a.me.membershipId)).rejects.toThrow("Choose someone");
     await expect(postMessage(amina, groupId, "Hi", "00000000-0000-0000-0000-000000000000")).rejects.toThrow("Choose someone");
+  });
+});
+
+describe("editing and replying", () => {
+  it("lets only the sender edit, for 15 minutes, and marks it", async () => {
+    await db.message.deleteMany({ where: { groupId } });
+    await postMessage(amina, groupId, "Helo");
+    const id = (await db.message.findFirstOrThrow({ where: { groupId } })).id;
+    await expect(editMessage(odayga, groupId, id, "Changed")).rejects.toThrow("not found");
+    await editMessage(amina, groupId, id, "Hello");
+    expect((await readChat(await load(amina)))[0]).toMatchObject({ text: "Hello", edited: true, canEdit: true });
+    await db.message.update({ where: { id }, data: { createdAt: new Date(Date.now() - 16 * 60_000) } });
+    await expect(editMessage(amina, groupId, id, "Late")).rejects.toThrow("15 minutes");
+  });
+
+  it("never quotes a private message into the group", async () => {
+    await db.message.deleteMany({ where: { groupId } });
+    const to = (await load(musa)).me.membershipId;
+    await postMessage(amina, groupId, "Secret", to);
+    const id = (await db.message.findFirstOrThrow({ where: { groupId } })).id;
+    await expect(postMessage(amina, groupId, "Look", null, id)).rejects.toThrow("not found");
+    await postMessage(amina, groupId, "Yes", to, id);
+    expect((await readChat(await load(musa), (await load(amina)).me.membershipId)).at(-1)?.reply?.text).toBe("Secret");
   });
 });

@@ -9,33 +9,55 @@ import { loadGroup, type LoadedGroup } from "@/lib/groups";
  * The group chat, and private messages between two members. Only active members (not paused) can
  * read or write. A private message is shown only to its sender and the member it was sent to, not
  * to the odayga or anyone else. Every query here must say which of the two it wants (toMembershipId).
- * Text is encrypted with the group key. Messages cannot be edited: the sender can delete their own, and the odayga
- * can remove any, and the place stays with a note so nothing disappears silently.
+ * Text is encrypted with the group key. The sender can edit their own for 15 minutes (marked as edited) and delete
+ * it at any time; the odayga can remove any group message, and the place stays with a note so nothing disappears silently.
  */
 
 export const MAX_MESSAGE = 1000;
 export const PER_MINUTE = 20;
+export const EDIT_MINUTES = 15;
 const SHOW = 150;
 
-/** `to` is a member's id for a private message, or null for the whole group. */
-export async function postMessage(viewer: Viewer, groupId: string, text: string, to: string | null = null) {
-  const loaded = await loadGroup(viewer, groupId);
-  if (!loaded) throw new GroupError("You are not in this group.");
-  const body = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!body) throw new GroupError("Write a message first.");
+/** Which messages belong to one conversation: the group's, or those between me and one member. */
+function conversation(me: string, withId: string | null) {
+  return withId === null
+    ? { toMembershipId: null }
+    : { OR: [{ membershipId: me, toMembershipId: withId }, { membershipId: withId, toMembershipId: me }] };
+}
+
+function tidy(text: string) {
+  const body = tidy(text);
   if (to !== null && !canMessage(loaded, to)) throw new GroupError("Choose someone who is in the group now.");
   if (body.length > MAX_MESSAGE) throw new GroupError(`A message can be at most ${MAX_MESSAGE} characters.`);
   const recent = await db.message.count({
     where: { membershipId: loaded.me.membershipId, createdAt: { gte: new Date(Date.now() - 60_000) } },
   });
   if (recent >= PER_MINUTE) throw new GroupError("You are sending messages too fast. Wait a minute.");
-  await db.message.create({ data: { groupId, membershipId: loaded.me.membershipId, toMembershipId: to, bodyEnc: loaded.cipher.enc("message", body) } });
+  // A reply may only quote the same conversation, so a private message can never be quoted to others.
+  if (replyTo !== null) {
+    const quoted = await db.message.findFirst({ where: { id: replyTo, groupId, deletedAt: null, ...conversation(loaded.me.membershipId, to) } });
+    if (!quoted) throw new GroupError("That message was not found.");
+  }
+  await db.message.create({ data: { groupId, membershipId: loaded.me.membershipId, replyToId: replyTo, toMembershipId: to, bodyEnc: loaded.cipher.enc("message", body) } });
   await markRead(loaded, to);
 }
 
 /** Another person who is in the group now. */
 export function canMessage(loaded: LoadedGroup, membershipId: string) {
   return membershipId !== loaded.me.membershipId && loaded.members.some((m) => m.membershipId === membershipId);
+}
+
+export async function editMessage(viewer: Viewer, groupId: string, messageId: string, text: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded) throw new GroupError("You are not in this group.");
+  // Only my own: nobody edits another person's words, the odayga included.
+  const message = await db.message.findFirst({ where: { id: messageId, groupId, membershipId: loaded.me.membershipId, deletedAt: null } });
+  if (!message) throw new GroupError("That message was not found.");
+  if (message.toMembershipId && !canMessage(loaded, message.toMembershipId)) throw new GroupError("Choose someone who is in the group now.");
+  if (Date.now() - message.createdAt.getTime() > EDIT_MINUTES * 60_000) throw new GroupError("A message can only be edited for 15 minutes.");
+  const body = tidy(text);
+  if (body === loaded.cipher.dec("message", message.bodyEnc)) return;
+  await db.message.update({ where: { id: messageId }, data: { bodyEnc: loaded.cipher.enc("message", body), editedAt: new Date() } });
 }
 
 export async function deleteMessage(viewer: Viewer, groupId: string, messageId: string) {
@@ -58,10 +80,7 @@ export async function deleteMessage(viewer: Viewer, groupId: string, messageId: 
 /** The latest messages, oldest first: the group's, or those between me and one member. */
 export async function readChat(loaded: LoadedGroup, withId: string | null = null) {
   const me = loaded.me.membershipId;
-  const which =
-    withId === null
-      ? { toMembershipId: null }
-      : { OR: [{ membershipId: me, toMembershipId: withId }, { membershipId: withId, toMembershipId: me }] };
+  const which = conversation(me, withId);
   const [rows, all] = await Promise.all([
     db.message.findMany({ where: { groupId: loaded.group.id, ...which }, orderBy: { createdAt: "desc" }, take: SHOW }),
     db.membership.findMany({ where: { groupId: loaded.group.id } }),
@@ -70,6 +89,14 @@ export async function readChat(loaded: LoadedGroup, withId: string | null = null
   const photoByUser = new Map((await db.user.findMany({ where: { id: { in: all.map((m) => m.userId) } }, select: { id: true, image: true } })).map((p) => [p.id, p.image]));
   const imageOf = new Map(all.map((m) => [m.id, photoByUser.get(m.userId) ?? null]));
   const odayga = loaded.members.find((m) => m.role === "ODAYGA")?.membershipId;
+  const quotedIds = rows.flatMap((m) => (m.replyToId ? [m.replyToId] : []));
+  const quoted = new Map(
+    (quotedIds.length ? await db.message.findMany({ where: { id: { in: quotedIds }, groupId: loaded.group.id, ...which } }) : []).map((q) => [
+      q.id,
+      { who: names.get(q.membershipId) ?? "Former member", text: q.deletedAt ? null : loaded.cipher.dec("message", q.bodyEnc) },
+    ]),
+  );
+  const editableSince = Date.now() - EDIT_MINUTES * 60_000;
   return rows.reverse().map((m) => ({
     id: m.id,
     at: m.createdAt,
@@ -78,6 +105,9 @@ export async function readChat(loaded: LoadedGroup, withId: string | null = null
     mine: m.membershipId === loaded.me.membershipId,
     fromOdayga: m.membershipId === odayga,
     text: m.deletedAt ? null : loaded.cipher.dec("message", m.bodyEnc),
+    reply: (m.replyToId && !m.deletedAt && quoted.get(m.replyToId)) || null,
+    edited: !!m.editedAt && !m.deletedAt,
+    canEdit: m.membershipId === me && !m.deletedAt && m.createdAt.getTime() > editableSince,
     deleted: m.deletedAt ? (m.deletedById === m.membershipId ? "Deleted by the sender" : "Removed by the odayga") : null,
   }));
 }

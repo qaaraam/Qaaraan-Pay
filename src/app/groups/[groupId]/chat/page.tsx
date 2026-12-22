@@ -7,7 +7,7 @@ import { loadGroup } from "@/lib/groups";
 import { formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { Avatar } from "@/components/ui";
-import { ChatBox, ChatRefresher, DeleteMessage } from "../../chat-forms";
+import { ChatBox, ChatProvider, ChatRefresher, MessageMenu } from "../../chat-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("group.chat") };
@@ -46,8 +46,9 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/gro
           </p>
         </div>
       </div>
-      {others.length > 0 && (
-        <nav aria-label={t("chat.choose")} className="flex gap-2 overflow-x-auto border-b border-line py-2">
+      <div className="border-b border-line py-2">
+        <p className="pb-1 text-xs font-bold text-mute">{t("chat.sendTo")}</p>
+        <nav aria-label={t("chat.choose")} className="flex gap-2 overflow-x-auto">
           {[null, ...others].map((m) => {
             const id = m?.membershipId ?? null;
             const on = id === to;
@@ -66,8 +67,14 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/gro
             );
           })}
         </nav>
-      )}
+        {others.length === 0 && (
+          <Link href={`/groups/${groupId}?view=members`} className="mt-2 block rounded-xl bg-soft px-3 py-2 text-sm font-semibold text-deep underline">
+            {t("chat.nobody")}
+          </Link>
+        )}
+      </div>
       <ChatRefresher />
+      <ChatProvider key={to ?? "group"}>
       <div className="flex flex-1 flex-col justify-end gap-2 py-3">
         <p className="mx-auto max-w-xs rounded-xl bg-soft px-3 py-1.5 text-center text-xs text-mute">{person ? t("chat.privateText", { name: who(person.name) }) : t("chat.text")}</p>
         {messages.length === 0 ? (
@@ -84,17 +91,33 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/gro
                       {m.fromOdayga && ` · ${t("chat.odayga")}`}
                     </p>
                   )}
+                  {m.reply && (
+                    <div className={`mb-1 rounded-lg border-l-4 px-2 py-1 text-xs ${m.mine ? "border-white/70 bg-white/15" : "border-brand bg-white"}`}>
+                      <p className="font-bold">{who(m.reply.who)}</p>
+                      <p className="line-clamp-2 break-words">{m.reply.text ?? t("chat.deletedShort")}</p>
+                    </div>
+                  )}
                   {m.text === null ? (
                     <p className="text-sm italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
                   ) : (
                     <p className="text-[0.9375rem] leading-snug break-words whitespace-pre-wrap">{m.text}</p>
                   )}
                   <div className="flex items-center justify-end gap-2">
-                    <span className={`text-[0.6875rem] ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>
-                    {m.text !== null && (m.mine || (isOdayga && !person)) && (
-                      <span className={m.mine ? "[&_button]:text-white/80" : ""}>
-                        <DeleteMessage groupId={groupId} messageId={m.id} mine={m.mine} isPrivate={!!person} />
-                      </span>
+                    <span className={`text-[0.6875rem] ${m.mine ? "text-white/80" : "text-mute"}`}>
+                      {m.edited && `${t("chat.edited")} · `}
+                      {formatWhen(m.at, t.lang)}
+                    </span>
+                    {m.text !== null && (
+                      <MessageMenu
+                        groupId={groupId}
+                        messageId={m.id}
+                        who={who(m.who)}
+                        text={m.text}
+                        mine={m.mine}
+                        canEdit={m.canEdit}
+                        canDelete={m.mine || (isOdayga && !person)}
+                        isPrivate={!!person}
+                      />
                     )}
                   </div>
                 </div>
@@ -103,7 +126,8 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/gro
           </ol>
         )}
       </div>
-      <ChatBox key={to ?? "group"} groupId={groupId} max={MAX_MESSAGE} to={to} toName={person ? who(person.name) : ""} />
+      <ChatBox groupId={groupId} max={MAX_MESSAGE} to={to} toName={person ? who(person.name) : ""} />
+      </ChatProvider>
     </div>
   );
 }

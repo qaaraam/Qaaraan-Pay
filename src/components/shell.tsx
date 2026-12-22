@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type TouchEvent } from "react";
 import { hasUnsent, ownsSwipe, swipeStep, type Point } from "@/components/swipe";
 import { LangSwitch } from "@/components/lang-switch";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -31,6 +31,8 @@ export function Shell({
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const touch = useRef<Point | null>(null);
+  const [moving, startMove] = useTransition();
+  const [going, setGoing] = useState("");
   const groupId = /^\/groups\/([0-9a-f-]{36})/.exec(path)?.[1];
   const current = groups.find((g) => g.id === groupId) ?? (groups.length === 1 ? groups[0] : undefined);
   const here = current ? `/groups/${current.id}` : "";
@@ -91,6 +93,15 @@ export function Shell({
     { href: "/account", label: t("nav.account"), on: path.startsWith("/account"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
   ];
 
+  const tabAt = tabs.findIndex((tab) => tab.on);
+  const before = tabs[tabAt - 1]?.href;
+  const after = tabs[tabAt + 1]?.href;
+  useEffect(() => {
+    if (tabAt < 0 || window.innerWidth >= 1024) return;
+    if (before) router.prefetch(before);
+    if (after) router.prefetch(after);
+  }, [router, tabAt, before, after]);
+
   // Swiping moves along the tab bar, in the same order, on phones only (where the bar shows).
   const onTouchStart = (e: TouchEvent<HTMLElement>) => {
     const p = e.touches[0];
@@ -108,7 +119,8 @@ export function Shell({
     const from = tabs.findIndex((tab) => tab.on);
     const next = tabs[from + step];
     if (!step || from < 0 || !next || hasUnsent(e.currentTarget)) return;
-    router.push(next.href);
+    setGoing(next.href);
+    startMove(() => router.push(next.href));
   };
 
   return (
@@ -173,12 +185,16 @@ export function Shell({
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => (touch.current = null)}
-          className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:py-8"
+          aria-busy={moving}
+          className={`mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 transition-opacity lg:px-8 lg:py-8 ${moving ? "opacity-40" : ""}`}
         >{children}</main>
       </div>
 
       <nav aria-label={t("nav.menu")} className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-white shadow-[0_-8px_20px_-16px_rgba(11,31,77,0.5)] lg:hidden">
-        {tabs.map((tab) => (
+        {tabs.map((raw) => {
+          // The bar moves to the new page as soon as the finger does, before the page has arrived.
+          const tab = moving ? { ...raw, on: raw.href === going } : raw;
+          return (
           <Link
             key={tab.label}
             href={tab.href}
@@ -192,7 +208,8 @@ export function Shell({
             </span>
             <span className="max-w-full truncate">{tab.label}</span>
           </Link>
-        ))}
+          );
+        })}
       </nav>
     </div>
   );

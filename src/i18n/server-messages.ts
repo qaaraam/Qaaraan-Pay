@@ -24,6 +24,7 @@ export const SO_MESSAGES: Record<string, string> = {
   "That line was not found.": "Safkaas lama helin.",
   "That member already runs another group.": "Xubintaas horay ayay koox kale u maamushaa.",
   "That member must switch on two-step login first.": "Xubintaas marka hore waa inay daarto xaqiijinta laba tallaabo.",
+  "A message can only be edited for 15 minutes.": "Fariinta waxaa la beddeli karaa 15 daqiiqo gudahood oo keliya.",
   "That message was not found.": "Fariintaas lama helin.",
   "That password is not right.": "Furaha sirta ahi sax ma aha.",
   "That photo is too big. Choose a smaller one.": "Sawirkaasi aad buu u weyn yahay. Dooro mid ka yar.",

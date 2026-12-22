@@ -9,13 +9,13 @@ export function swipeStep(start: Point, end: Point, screenWidth: number): -1 | 0
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   if (start.x < 24 || start.x > screenWidth - 24) return 0; // the phone's back gesture
-  if (end.at - start.at > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return 0;
+  if (end.at - start.at > 700 || Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 2) return 0;
   return dx < 0 ? 1 : -1;
 }
 
 /** Whether a swipe that began here belongs to something else: a box, or a row that scrolls sideways. */
 export function ownsSwipe(target: Element, stopAt: Element) {
-  if (target.closest("input, textarea, select")) return true;
+  if (target.closest("input, textarea, select, dialog")) return true;
   for (let el: Element | null = target; el && el !== stopAt; el = el.parentElement) {
     if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
   }
