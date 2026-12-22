@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: "Group details" moved out of the side menu to the Account page, under the group, for the odayga only.
 - 22 Dec 2026: On phones the side menu no longer repeats the bottom bar pages (Home, Statement, I paid in, Group chat, Account). Computers still list them in the sidebar, as they have no bottom bar.
 - 22 Dec 2026: Group chat opens a chat list like WhatsApp (Everyone, then each person, with the count of people, last message and unread). The typing box shows only after tapping one (`?to=everyone` or `?to=<member>`). This replaces the "Send to" row.
 - 22 Dec 2026: Dahir asked for a fuller chat (this replaces "messages cannot be edited"). "⋯" on each message: Reply (same conversation only), Copy, Edit (own, 15 minutes, marked "edited"), Delete. In-app panel (`components/sheet.tsx`) instead of browser pop-ups, also for cancelling money out. "Send to" row always shows. Swipe: shorter, instant feedback, neighbours prefetched, `staleTimes.dynamic` 30s. Migration `20261222135500_chat_reply_edit`. New Somali server line for the 15-minute message, and new lines English in `so.ts`, all need Dahir's approval.

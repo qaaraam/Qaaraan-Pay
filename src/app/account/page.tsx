@@ -82,6 +82,13 @@ export default async function AccountPage() {
                   <span className="text-lg font-semibold break-words">{g.name}</span>
                   <span className="shrink-0 text-sm text-mute">{g.role === "ODAYGA" ? t("role.odayga") : t("role.member")} →</span>
                 </a>
+                {/* Only the person who runs the group has its details to change. */}
+                {g.role === "ODAYGA" && (
+                  <a href={`/groups/${g.id}?view=details`} className="mt-2 flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line px-4 font-semibold text-deep hover:bg-soft">
+                    <span>{t("group.detailsTitle")}</span>
+                    <span aria-hidden>→</span>
+                  </a>
+                )}
               </li>
             ))}
           </ul>

@@ -75,7 +75,6 @@ export function Shell({
               item(`${here}?view=proofs`, t("money.proofsTitle", { n: current.proofs }), at("proofs")),
               item(`${here}?view=out`, t("money.recordOut"), at("out")),
               item(`${here}?view=upload`, t("money.addStatement"), at("upload")),
-              item(`${here}?view=details`, t("group.detailsTitle"), at("details")),
             ]
           : []),
       ]
