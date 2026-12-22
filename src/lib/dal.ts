@@ -17,6 +17,9 @@ export type Viewer = {
   name: string;
   role: PlatformRole;
   twoFactorEnabled: boolean;
+  /// A small photo as a data: URL, or null. Set from /account. Optional so existing
+  /// test fixtures that build a Viewer by hand don't need updating for this field.
+  image?: string | null;
 };
 
 export const getViewer = cache(async (): Promise<Viewer | null> => {
@@ -24,7 +27,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!session) return null;
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, name: true, platformRole: true, twoFactorEnabled: true, lockedAt: true, emailVerified: true },
+    select: { id: true, email: true, name: true, platformRole: true, twoFactorEnabled: true, lockedAt: true, emailVerified: true, image: true },
   });
   if (!user || user.lockedAt || (!user.emailVerified && !emailOff)) return null;
   return {
@@ -33,6 +36,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     name: user.name,
     role: user.platformRole,
     twoFactorEnabled: !!user.twoFactorEnabled,
+    image: user.image,
   };
 });
 

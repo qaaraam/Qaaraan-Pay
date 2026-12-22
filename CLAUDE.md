@@ -198,6 +198,8 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Profile photo: anyone can set a small photo on `/account` (cropped to a square in the browser, stored as a data: URL in the user's own `image` column, no new table). Shown next to the person's name in the header, the group's member list, and group chat. Not shown to staff, who deliberately see minimal identifying information. The bank statement upload box now also states which columns it reads, so it is clearer before someone tries.
+- 15 Dec 2026: Added a public header (Home/About/Sign in/Create account), an About page, a branded 404 page, and a "Jump to" quick-nav on the odayga's group page (Invite, Bank statement, Members, Group details).
 - 12 Dec 2026: Built and published the demo.
 - 12 Dec 2026: Replaced the spending paragraph with groups, totals and bars.
 - 12 Dec 2026: Created this file.

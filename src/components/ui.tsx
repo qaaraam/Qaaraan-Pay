@@ -35,6 +35,39 @@ export function Field({ label, hint, ...props }: ComponentProps<"input"> & { lab
   );
 }
 
+/** A small round photo, or the person's initials when they have none. Works in server or client components. */
+export function Avatar({ name, image, size = 40 }: { name: string; image?: string | null; size?: number }) {
+  if (image) {
+    // eslint-disable-next-line @next/next/no-img-element -- a data: URL, not a remote image Next can optimise
+    return (
+      <img
+        src={image}
+        alt=""
+        width={size}
+        height={size}
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || "?";
+  return (
+    <span
+      aria-hidden
+      className="grid shrink-0 place-items-center rounded-full bg-deep font-bold text-white"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
+    >
+      {initials}
+    </span>
+  );
+}
+
 export function Alert({ tone = "bad", children }: { tone?: "bad" | "good" | "info"; children: ReactNode }) {
   const look = { bad: "bg-bad-soft text-bad", good: "bg-lime text-ink", info: "bg-soft text-ink" }[tone];
   return (

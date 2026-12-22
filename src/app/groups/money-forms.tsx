@@ -142,6 +142,7 @@ export function StatementUpload({ groupId }: { groupId: string }) {
         <input name="file" type="file" accept=".csv,text/csv" required className={input} />
         <span className="mt-1 block text-sm font-normal text-mute">{t("st.hint")}</span>
       </label>
+      <p className="rounded-lg bg-soft p-3 text-sm text-mute">{t("st.columns")}</p>
       <Message state={state} />
       <Button type="submit" disabled={pending}>
         {pending ? t("st.reading") : t("st.button")}

@@ -170,6 +170,15 @@ export const so: Dict = {
   "account.close": "Xir akoonkayga",
   "account.staff": "Fur shaashadaha shaqaalaha",
 
+  // Profile photo
+  "profile.title": "Sawirka profile-kaaga",
+  "profile.hint": "Sawir yar oo ay arki karaan xubnaha kooxdaada, oo ku dhegan magacaaga. Ikhtiyaari.",
+  "profile.change": "Beddel sawirka",
+  "profile.remove": "Ka saar sawirka",
+  "profile.saved": "Sawirka waa la kaydiyay.",
+  "profile.removed": "Sawirka waa la saaray.",
+  "profile.errFile": "Dooro sawir (JPG ama PNG).",
+
   // Security
   "security.title": "Ammaanka",
   "security.staffNeed": "Shaashadaha shaqaaluhu waxay u baahan yihiin xaqiijinta laba tallaabo. Hoos ka daar, kadibna mar kale fur.",
@@ -386,6 +395,8 @@ export const so: Dict = {
   "st.file": "Kashfiga bangiga (fayl CSV ah)",
   "st.hint":
     "Bogga ama app-ka bangigaaga, ka soo deji dhaqdhaqaaqa akoonka kooxda adigoo CSV ah. Haddii aad isla safafka laba jeer geliso dhib ma leh: hal mar oo keliya ayaa la tiriyaa.",
+  "st.columns":
+    "Waxay la shaqaysaa haddii ay jiraan tiir Taariikh ah, tiir Sharraxaad ah, tiir Lacag ah ama tiirar kala go'an oo ah La Bixiyay/Lagu Bixiyay, iyo tiir Haraag ah haddii bangigaagu bixiyo mid.",
   "st.reading": "Kashfiga waa la akhrinayaa…",
   "st.button": "Ku dar kashfiga",
   "ce.who": "Qofka bixiyay",

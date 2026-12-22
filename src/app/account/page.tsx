@@ -3,6 +3,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { requireViewer } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { setChatEmailsAction } from "./email-actions";
+import { AvatarUpload } from "./profile-forms";
 import { isOdaygaSomewhere, myGroups } from "@/lib/groups";
 import { isStaff } from "@/lib/roles";
 import { getT } from "@/i18n/server";
@@ -31,6 +32,12 @@ export default async function AccountPage() {
           </a>
         </Alert>
       )}
+
+      <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <h2 className="text-2xl font-bold">{t("profile.title")}</h2>
+        <p className="text-mute">{t("profile.hint")}</p>
+        <AvatarUpload name={viewer.name} image={viewer.image ?? null} />
+      </section>
 
       <dl className="grid gap-4 rounded-2xl bg-soft p-6 sm:grid-cols-3">
         {[

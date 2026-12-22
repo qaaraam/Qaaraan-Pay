@@ -49,11 +49,14 @@ export async function readChat(loaded: LoadedGroup) {
   const rows = await db.message.findMany({ where: { groupId: loaded.group.id }, orderBy: { createdAt: "desc" }, take: SHOW });
   const all = await db.membership.findMany({ where: { groupId: loaded.group.id } });
   const names = new Map(all.map((m) => [m.id, loaded.cipher.dec("display-name", m.displayNameEnc)]));
+  const photoByUser = new Map((await db.user.findMany({ where: { id: { in: all.map((m) => m.userId) } }, select: { id: true, image: true } })).map((p) => [p.id, p.image]));
+  const imageOf = new Map(all.map((m) => [m.id, photoByUser.get(m.userId) ?? null]));
   const odayga = loaded.members.find((m) => m.role === "ODAYGA")?.membershipId;
   return rows.reverse().map((m) => ({
     id: m.id,
     at: m.createdAt,
     who: names.get(m.membershipId) ?? "Former member",
+    image: imageOf.get(m.membershipId) ?? null,
     mine: m.membershipId === loaded.me.membershipId,
     fromOdayga: m.membershipId === odayga,
     text: m.deletedAt ? null : loaded.cipher.dec("message", m.bodyEnc),

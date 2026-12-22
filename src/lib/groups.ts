@@ -103,12 +103,15 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     where: { groupId, status: "ACTIVE" },
     orderBy: [{ role: "asc" }, { joinedAt: "asc" }],
   });
+  const photos = await db.user.findMany({ where: { id: { in: rows.map((m) => m.userId) } }, select: { id: true, image: true } });
+  const photoOf = new Map(photos.map((p) => [p.id, p.image]));
   const members = rows.map((m) => ({
     membershipId: m.id,
     userId: m.userId,
     role: m.role,
     joinedAt: m.joinedAt,
     name: cipher.dec("display-name", m.displayNameEnc),
+    image: photoOf.get(m.userId) ?? null,
   }));
 
   await logViewAtMostEvery(viewer.id, groupId);

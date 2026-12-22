@@ -165,6 +165,15 @@ export const en = {
   "account.close": "Close my account",
   "account.staff": "Open staff screens",
 
+  // Profile photo
+  "profile.title": "Profile photo",
+  "profile.hint": "A small photo the members of your group may see next to your name. Optional.",
+  "profile.change": "Change photo",
+  "profile.remove": "Remove photo",
+  "profile.saved": "Photo saved.",
+  "profile.removed": "Photo removed.",
+  "profile.errFile": "Choose a photo (JPG or PNG).",
+
   // Security
   "security.title": "Security",
   "security.staffNeed": "Staff screens need two-step login. Switch it on below, then open them again.",
@@ -377,6 +386,8 @@ export const en = {
   "st.file": "Bank statement (CSV file)",
   "st.hint":
     "In your bank's website or app, download the group account's transactions as CSV. Uploading the same lines twice is safe: they are only counted once.",
+  "st.columns":
+    "Works with a Date column, a Description column, either an Amount column or separate Paid in / Paid out columns, and a Balance column if your bank includes one.",
   "st.reading": "Reading the statement…",
   "st.button": "Add the statement",
   "ce.who": "Who paid",

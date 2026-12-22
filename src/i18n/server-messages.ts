@@ -8,6 +8,7 @@ import type { Lang } from "./format";
 export const SO_MESSAGES: Record<string, string> = {
   "Add a photo or PDF of the payment.": "Ku dar sawir ama PDF ah lacag bixinta.",
   "Choose a member of this group.": "Dooro xubin kooxdan ka mid ah.",
+  "Choose a photo (JPG or PNG).": "Dooro sawir (JPG ama PNG).",
   "Choose someone who is in the group now.": "Dooro qof hadda kooxda ku jira.",
   "Choose the date you paid.": "Dooro taariikhda aad bixisay.",
   "Hand the group over to another member before you leave.": "Ka hor intaadan bixin, kooxda u wareeji xubin kale.",
@@ -25,6 +26,7 @@ export const SO_MESSAGES: Record<string, string> = {
   "That member must switch on two-step login first.": "Xubintaas marka hore waa inay daarto xaqiijinta laba tallaabo.",
   "That message was not found.": "Fariintaas lama helin.",
   "That password is not right.": "Furaha sirta ahi sax ma aha.",
+  "That photo is too big. Choose a smaller one.": "Sawirkaasi aad buu u weyn yahay. Dooro mid ka yar.",
   "That person is not in the group.": "Qofkaas kooxda kuma jiro.",
   "That proof was not found.": "Caddayntaas lama helin.",
   "The amount must be between 1p and £1,000,000.": "Lacagtu waa inay u dhexeysaa 1p iyo £1,000,000.",

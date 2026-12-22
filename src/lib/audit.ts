@@ -46,7 +46,9 @@ export type AuditAction =
   | "chat.deleted_own"
   | "chat.removed_by_odayga"
   | "account.data_downloaded"
-  | "account.closed";
+  | "account.closed"
+  | "profile.photo_changed"
+  | "profile.photo_removed";
 
 export async function audit(entry: {
   action: AuditAction;

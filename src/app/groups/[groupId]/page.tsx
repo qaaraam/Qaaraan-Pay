@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { Alert } from "@/components/ui";
+import { Alert, Avatar } from "@/components/ui";
 import { activeInvite, formatPounds, loadGroup, pausedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
@@ -135,7 +135,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         <h2 className="text-2xl font-bold">{t("group.membersTitle", { n: members.length })}</h2>
         <ul className="grid gap-3">
           {members.map((m) => (
-            <li key={m.membershipId} className="grid gap-3 rounded-xl bg-soft p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <li key={m.membershipId} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-soft p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+              <Avatar name={memberName(m.name)} image={m.image} size={40} />
               <div>
                 <p className="text-lg font-semibold break-words">
                   {memberName(m.name)}
@@ -143,7 +144,11 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                 </p>
                 <p className="text-sm text-mute">{t("group.joined", { role: roleName(m.role), date: day(m.joinedAt) })}</p>
               </div>
-              {isOdayga && m.role === "MEMBER" && <MemberActions groupId={group.id} membershipId={m.membershipId} name={m.name} />}
+              {isOdayga && m.role === "MEMBER" && (
+                <div className="col-span-2 sm:col-span-1">
+                  <MemberActions groupId={group.id} membershipId={m.membershipId} name={m.name} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

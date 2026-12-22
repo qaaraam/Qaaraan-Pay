@@ -6,6 +6,7 @@ import { requireViewer } from "@/lib/dal";
 import { loadGroup } from "@/lib/groups";
 import { formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
+import { Avatar } from "@/components/ui";
 import { ChatBox, ChatRefresher, DeleteMessage } from "../../chat-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,23 +40,26 @@ export default async function ChatPage({ params }: PageProps<"/groups/[groupId]/
       ) : (
         <ol className="grid gap-3">
           {messages.map((m) => (
-            <li key={m.id} className={`grid max-w-[85%] gap-1 rounded-2xl p-3 ${m.mine ? "justify-self-end bg-deep text-white" : "justify-self-start bg-soft"}`}>
-              <p className={`text-sm font-semibold ${m.mine ? "text-lime" : "text-deep"}`}>
-                {m.mine ? t("chat.you") : who(m.who)}
-                {m.fromOdayga && ` · ${t("chat.odayga")}`}
-              </p>
-              {m.text === null ? (
-                <p className="italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
-              ) : (
-                <p className="text-[17px] break-words whitespace-pre-wrap">{m.text}</p>
-              )}
-              <div className="flex items-center justify-between gap-3">
-                <span className={`text-xs ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>
-                {m.text !== null && (m.mine || isOdayga) && (
-                  <span className={m.mine ? "[&_button]:text-white/80" : ""}>
-                    <DeleteMessage groupId={groupId} messageId={m.id} mine={m.mine} />
-                  </span>
+            <li key={m.id} className={`flex max-w-[85%] items-end gap-2 ${m.mine ? "flex-row-reverse justify-self-end" : "justify-self-start"}`}>
+              {!m.mine && <Avatar name={who(m.who)} image={m.image} size={28} />}
+              <div className={`grid gap-1 rounded-2xl p-3 ${m.mine ? "bg-deep text-white" : "bg-soft"}`}>
+                <p className={`text-sm font-semibold ${m.mine ? "text-lime" : "text-deep"}`}>
+                  {m.mine ? t("chat.you") : who(m.who)}
+                  {m.fromOdayga && ` · ${t("chat.odayga")}`}
+                </p>
+                {m.text === null ? (
+                  <p className="italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
+                ) : (
+                  <p className="text-[17px] break-words whitespace-pre-wrap">{m.text}</p>
                 )}
+                <div className="flex items-center justify-between gap-3">
+                  <span className={`text-xs ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>
+                  {m.text !== null && (m.mine || isOdayga) && (
+                    <span className={m.mine ? "[&_button]:text-white/80" : ""}>
+                      <DeleteMessage groupId={groupId} messageId={m.id} mine={m.mine} />
+                    </span>
+                  )}
+                </div>
               </div>
             </li>
           ))}
