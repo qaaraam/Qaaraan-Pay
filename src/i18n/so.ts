@@ -318,6 +318,7 @@ export const so: Dict = {
   "group.membersTitle": "Xubnaha ({n})",
   "group.you": "(adiga)",
   "group.joined": "{role} · ku biiray {date}",
+  "nav.proofs": "Proofs",
   "group.detailsTitle": "Faahfaahinta kooxda",
   "group.leaveTitle": "Ka bax kooxda",
   "group.jumpTo": "U gudub",

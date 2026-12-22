@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Bottom bar for the odayga is Home, Statement, Group chat, Members, Proofs (with a count); "I paid in" is a button on Home. Members keep "I paid in" in the fifth place, as they cannot check proofs.
 - 22 Dec 2026: Dahir: no side menu on phones. Bottom bar is Home, Statement, I paid in, Group chat, Members (Account is the photo in the header). Home has buttons only for pages not on the bar (Record money out, Add a bank statement, Proofs to check). Sign out is on the Account page. Computers keep the sidebar.
 - 22 Dec 2026: "Group details" moved out of the side menu to the Account page, under the group, for the odayga only.
 - 22 Dec 2026: On phones the side menu no longer repeats the bottom bar pages (Home, Statement, I paid in, Group chat, Account). Computers still list them in the sidebar, as they have no bottom bar.

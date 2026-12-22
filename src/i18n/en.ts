@@ -310,6 +310,7 @@ export const en = {
   "group.membersTitle": "Members ({n})",
   "group.you": "(you)",
   "group.joined": "{role} · joined {date}",
+  "nav.proofs": "Proofs",
   "group.detailsTitle": "Group details",
   "group.leaveTitle": "Leave the group",
   "group.jumpTo": "Jump to",
