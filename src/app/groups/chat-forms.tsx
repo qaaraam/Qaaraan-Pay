@@ -32,7 +32,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
     if (state?.ok) window.scrollTo({ top: document.body.scrollHeight });
   }, [state]);
   return (
-    <form ref={form} action={action} className="sticky bottom-0 grid gap-2 border-t border-line bg-white py-3">
+    <form ref={form} action={action} className="sticky bottom-16 grid gap-2 border-t border-line bg-white py-3 lg:bottom-0">
       <input type="hidden" name="groupId" value={groupId} />
       <label className="sr-only" htmlFor="chat-text">
         {t("chat.label")}

@@ -57,7 +57,7 @@ export function AvatarUpload({ name, image }: { name: string; image: string | nu
     <div className="flex flex-wrap items-center gap-4">
       <Avatar name={name} image={preview} size={72} />
       <div className="grid gap-2">
-        <label className="inline-block w-fit cursor-pointer rounded-lg border border-line bg-white px-3 py-2 text-center font-semibold hover:bg-soft">
+        <label className="inline-flex min-h-11 w-fit cursor-pointer items-center justify-center rounded-full bg-brand px-5 py-2 font-bold text-white hover:bg-brand-2">
           {setPending ? t("common.saving") : t("profile.change")}
           <input
             ref={inputRef}
@@ -72,7 +72,7 @@ export function AvatarUpload({ name, image }: { name: string; image: string | nu
           <Button
             type="button"
             variant="plain"
-            className="min-h-11 w-fit rounded-lg px-3 py-2 font-semibold"
+            className="min-h-11 w-fit"
             disabled={removePending}
             onClick={() => {
               setPreview(null);

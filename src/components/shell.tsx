@@ -74,9 +74,22 @@ export function Shell({
       ]
     : [];
 
+  // Phone tab bar: the places people go most, always one tap away.
+  const tabs = [
+    { href: here || "/account", label: t("nav.home"), on: current ? at(null) : false, icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
+    ...(current
+      ? [
+          { href: `${here}?view=statement`, label: t("money.statement"), on: at("statement"), icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" },
+          { href: `${here}?view=pay`, label: t("money.iPaid"), on: at("pay"), icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8" },
+          { href: `${here}/chat`, label: t("group.chat"), on: path === `${here}/chat`, icon: "M4 5h16v11H9l-5 4z" },
+        ]
+      : []),
+    { href: "/account", label: t("nav.account"), on: path.startsWith("/account"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
+  ];
+
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
-      <header className="flex items-center justify-between gap-3 bg-deep px-4 py-3 text-white lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-deep px-4 py-2 text-white lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("nav.menu")} className="grid size-11 place-items-center rounded-lg text-3xl">
           ☰
         </button>
@@ -132,8 +145,26 @@ export function Shell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:py-8">{children}</main>
       </div>
+
+      <nav aria-label={t("nav.menu")} className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-white shadow-[0_-8px_20px_-16px_rgba(11,31,77,0.5)] lg:hidden">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.label}
+            href={tab.href}
+            aria-current={tab.on ? "page" : undefined}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold max-[359px]:text-[0.625rem] ${tab.on ? "text-brand" : "text-mute"}`}
+          >
+            <span className={`grid h-7 w-12 place-items-center rounded-full ${tab.on ? "bg-lime" : ""}`}>
+              <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-none stroke-current stroke-[1.8]" strokeLinecap="round" strokeLinejoin="round">
+                <path d={tab.icon} />
+              </svg>
+            </span>
+            <span className="max-w-full truncate">{tab.label}</span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

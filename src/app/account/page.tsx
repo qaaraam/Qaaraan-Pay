@@ -22,28 +22,46 @@ export default async function AccountPage() {
   ]);
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6">
-      <section className="grid gap-4 rounded-3xl bg-deep p-6 text-white">
+      <section className="grid gap-4 rounded-3xl bg-deep bg-[radial-gradient(circle_at_100%_0%,var(--color-brand),transparent_60%)] p-6 text-white shadow-xl">
         <div className="flex items-center gap-4">
           <span className="rounded-full ring-2 ring-lime">
             <Avatar name={viewer.name} image={viewer.image} size={64} />
           </span>
           <div className="min-w-0">
-            <h1 className="text-3xl leading-tight font-bold break-words">{t("account.hello", { name: viewer.name })}</h1>
+            <h1 className="text-2xl leading-tight font-extrabold tracking-tight break-words sm:text-3xl">{t("account.hello", { name: viewer.name })}</h1>
             <p className="break-all text-white/75">{viewer.email}</p>
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-3 border-t border-white/20 pt-4">
+        <dl className="grid grid-cols-2 gap-3">
           {[
             [t("account.twoStep"), viewer.twoFactorEnabled ? t("account.on") : t("account.off")],
             [t("account.type"), t(`role.${viewer.role}`)],
           ].map(([label, value]) => (
-            <div key={label}>
+            <div key={label} className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
               <dt className="text-sm text-white/75">{label}</dt>
               <dd className="text-lg font-bold">{value}</dd>
             </div>
           ))}
         </dl>
       </section>
+
+      {/* Shortcuts to the other places, so nobody has to hunt for them. */}
+      <nav className="grid grid-cols-3 gap-3">
+        {[
+          ["/account/security", t("nav.security"), "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"],
+          ["/", t("nav.website"), "M4 11l8-7 8 7v9h-5v-6H9v6H4z"],
+          ["/about", t("nav.about"), "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7v.5"],
+        ].map(([href, label, icon]) => (
+          <a key={href} href={href} className="grid min-h-24 content-start justify-items-center gap-2 rounded-3xl border border-line bg-white p-3 text-center text-sm font-bold text-deep shadow-sm hover:shadow-lg">
+            <span className="grid size-11 place-items-center rounded-full bg-soft text-brand">
+              <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-none stroke-current stroke-[1.8]" strokeLinecap="round" strokeLinejoin="round">
+                <path d={icon} />
+              </svg>
+            </span>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {!viewer.twoFactorEnabled && (
         <Alert tone={isStaff(viewer.role) ? "bad" : "info"}>
@@ -54,13 +72,13 @@ export default async function AccountPage() {
         </Alert>
       )}
 
-      <section className="grid gap-4 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{groups.length === 1 ? t("account.yourGroup") : t("account.yourGroups")}</h2>
+      <section className="grid gap-4 rounded-3xl border border-line bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-extrabold tracking-tight text-deep">{groups.length === 1 ? t("account.yourGroup") : t("account.yourGroups")}</h2>
         {groups.length ? (
           <ul className="grid gap-3">
             {groups.map((g) => (
               <li key={g.id}>
-                <a href={`/groups/${g.id}`} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-4 hover:bg-lime">
+                <a href={`/groups/${g.id}`} className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border-l-4 border-coral bg-soft px-4 py-4 hover:bg-lime">
                   <span className="text-lg font-semibold break-words">{g.name}</span>
                   <span className="shrink-0 text-sm text-mute">{g.role === "ODAYGA" ? t("role.odayga") : t("role.member")} →</span>
                 </a>
@@ -77,14 +95,14 @@ export default async function AccountPage() {
         )}
       </section>
 
-      <section className="grid gap-3 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("profile.title")}</h2>
+      <section className="grid gap-3 rounded-3xl border border-line bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-extrabold tracking-tight text-deep">{t("profile.title")}</h2>
         <p className="text-mute">{t("profile.hint")}</p>
         <AvatarUpload name={viewer.name} image={viewer.image ?? null} />
       </section>
 
-      <section className="grid gap-3 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("account.emailsTitle")}</h2>
+      <section className="grid gap-3 rounded-3xl border border-line bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-extrabold tracking-tight text-deep">{t("account.emailsTitle")}</h2>
         <p className="text-mute">{t("account.emailsText")}</p>
         <form action={setChatEmailsAction} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="on" value={prefs.chatEmails ? "0" : "1"} />
@@ -95,8 +113,8 @@ export default async function AccountPage() {
         </form>
       </section>
 
-      <section className="grid gap-3 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("account.dataTitle")}</h2>
+      <section className="grid gap-3 rounded-3xl border border-line bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-extrabold tracking-tight text-deep">{t("account.dataTitle")}</h2>
         <p className="text-mute">{t("account.dataText")}</p>
         <div className="flex flex-wrap gap-3">
           <a href="/account/data" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 py-2 font-bold hover:bg-soft">

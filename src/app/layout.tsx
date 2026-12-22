@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 import { SiteFooter } from "@/components/legal";
+import { PublicOnly } from "@/components/public-only";
 import { emailOff } from "@/lib/config";
 import { LangProvider } from "@/i18n/client";
 import { somaliOn } from "@/i18n/config";
@@ -25,7 +26,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <LangProvider lang={t.lang} dict={dictFor(t.lang)} somali={somaliOn()}>
           {emailOff && <p className="bg-coral px-4 py-2 text-center font-semibold text-ink">{t("banner.testMode")}</p>}
           {children}
-          <SiteFooter />
+          <PublicOnly>
+            <SiteFooter />
+          </PublicOnly>
         </LangProvider>
       </body>
     </html>
