@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Dahir: Home has one "Add money" button for the odayga (`?view=add`) with two choices: one payment, or a whole month from the bank's CSV. "Add a bank statement" is no longer its own Home button.
 - 22 Dec 2026: Fix: the odayga's pay-in button was hidden on phones. Home now shows "Add money" for the odayga.
 - 22 Dec 2026: Dahir: removed the "Get your group started" card from Home (invite is on Members, the bank statement has its own button). The chart box always shows, with a "no money yet" line when empty.
 - 22 Dec 2026: Members page shows the members first; "Invite people" is a button at the top that opens a small panel.

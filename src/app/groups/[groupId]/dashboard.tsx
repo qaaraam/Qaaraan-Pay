@@ -39,11 +39,10 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
   // On phones only the pages that are not on the bottom bar get a button here.
   const actions = [
-    { href: `${base}?view=pay`, icon: "+", label: isOdayga ? t("money.add") : t("money.iPaid"), inBar: !isOdayga },
+    { href: `${base}?view=${isOdayga ? "add" : "pay"}`, icon: "+", label: isOdayga ? t("money.add") : t("money.iPaid"), inBar: !isOdayga },
     ...(isOdayga
       ? [
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
-          { href: `${base}?view=upload`, icon: "↑", label: t("money.addStatement") },
           { href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: money.pendingProofs > 0, inBar: true },
         ]
       : []),

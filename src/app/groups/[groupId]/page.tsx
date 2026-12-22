@@ -42,7 +42,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const { group, members, me, cipher } = loaded;
   const isOdayga = me.role === "ODAYGA";
   const asked = typeof query.view === "string" ? query.view : "home";
-  const open = ["statement", "members", "pay", ...(isOdayga ? ["upload", "out", "proofs", "details"] : [])];
+  const open = ["statement", "members", "pay", ...(isOdayga ? ["add", "upload", "out", "proofs", "details"] : [])];
   const view = open.includes(asked) ? asked : "home";
   const invite = isOdayga && view === "members" ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
@@ -84,6 +84,24 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
 
       {(view === "statement" || view === "pay" || view === "upload" || view === "out" || view === "proofs") && (
         <MoneySection viewer={viewer} loaded={loaded} view={view} />
+      )}
+
+      {view === "add" && (
+        <section className="grid gap-3">
+          <h2 className="text-xl font-bold">{t("money.add")}</h2>
+          {[
+            { to: "pay", icon: "+", title: t("money.addOne"), text: t("money.addOneText") },
+            { to: "upload", icon: "↑", title: t("money.addMany"), text: t("money.addManyText") },
+          ].map((o) => (
+            <Link key={o.to} href={`/groups/${group.id}?view=${o.to}`} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm hover:shadow-lg">
+              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-deep text-xl text-lime">{o.icon}</span>
+              <span className="min-w-0">
+                <span className="block font-bold text-deep">{o.title}</span>
+                <span className="block text-sm text-mute">{o.text}</span>
+              </span>
+            </Link>
+          ))}
+        </section>
       )}
 
       {view === "members" && (
