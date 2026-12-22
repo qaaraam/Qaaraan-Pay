@@ -17,7 +17,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
       foot={
         <>
           {t("signUp.have")}{" "}
-          <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="font-semibold text-white underline">
+          <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="font-semibold text-ink underline">
             {t("common.signIn")}
           </Link>
         </>
