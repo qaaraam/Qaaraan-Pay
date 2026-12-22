@@ -6,8 +6,10 @@ import { GroupError } from "@/lib/errors";
 import { loadGroup, type LoadedGroup } from "@/lib/groups";
 
 /**
- * The group chat. Only active members (not paused) can read or write. Text is encrypted with
- * the group key. Messages cannot be edited: the sender can delete their own, and the odayga
+ * The group chat, and private messages between two members. Only active members (not paused) can
+ * read or write. A private message is shown only to its sender and the member it was sent to, not
+ * to the odayga or anyone else. Every query here must say which of the two it wants (toMembershipId).
+ * Text is encrypted with the group key. Messages cannot be edited: the sender can delete their own, and the odayga
  * can remove any, and the place stays with a note so nothing disappears silently.
  */
 
@@ -15,18 +17,25 @@ export const MAX_MESSAGE = 1000;
 export const PER_MINUTE = 20;
 const SHOW = 150;
 
-export async function postMessage(viewer: Viewer, groupId: string, text: string) {
+/** `to` is a member's id for a private message, or null for the whole group. */
+export async function postMessage(viewer: Viewer, groupId: string, text: string, to: string | null = null) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded) throw new GroupError("You are not in this group.");
   const body = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (!body) throw new GroupError("Write a message first.");
+  if (to !== null && !canMessage(loaded, to)) throw new GroupError("Choose someone who is in the group now.");
   if (body.length > MAX_MESSAGE) throw new GroupError(`A message can be at most ${MAX_MESSAGE} characters.`);
   const recent = await db.message.count({
     where: { membershipId: loaded.me.membershipId, createdAt: { gte: new Date(Date.now() - 60_000) } },
   });
   if (recent >= PER_MINUTE) throw new GroupError("You are sending messages too fast. Wait a minute.");
-  await db.message.create({ data: { groupId, membershipId: loaded.me.membershipId, bodyEnc: loaded.cipher.enc("message", body) } });
-  await markRead(loaded);
+  await db.message.create({ data: { groupId, membershipId: loaded.me.membershipId, toMembershipId: to, bodyEnc: loaded.cipher.enc("message", body) } });
+  await markRead(loaded, to);
+}
+
+/** Another person who is in the group now. */
+export function canMessage(loaded: LoadedGroup, membershipId: string) {
+  return membershipId !== loaded.me.membershipId && loaded.members.some((m) => m.membershipId === membershipId);
 }
 
 export async function deleteMessage(viewer: Viewer, groupId: string, messageId: string) {
@@ -35,6 +44,8 @@ export async function deleteMessage(viewer: Viewer, groupId: string, messageId: 
   const message = await db.message.findFirst({ where: { id: messageId, groupId } });
   if (!message || message.deletedAt) throw new GroupError("That message was not found.");
   const own = message.membershipId === loaded.me.membershipId;
+  // A private message can only be deleted by its sender. To anyone else, odayga included, it does not exist.
+  if (message.toMembershipId && !own) throw new GroupError("That message was not found.");
   if (!own && loaded.me.role !== "ODAYGA") throw new GroupError("You can only delete your own messages.");
   await db.message.update({
     where: { id: messageId },
@@ -44,10 +55,15 @@ export async function deleteMessage(viewer: Viewer, groupId: string, messageId: 
   await audit({ action: own ? "chat.deleted_own" : "chat.removed_by_odayga", actorId: viewer.id, targetType: "group", targetId: groupId });
 }
 
-/** The latest messages, oldest first. */
-export async function readChat(loaded: LoadedGroup) {
+/** The latest messages, oldest first: the group's, or those between me and one member. */
+export async function readChat(loaded: LoadedGroup, withId: string | null = null) {
+  const me = loaded.me.membershipId;
+  const which =
+    withId === null
+      ? { toMembershipId: null }
+      : { OR: [{ membershipId: me, toMembershipId: withId }, { membershipId: withId, toMembershipId: me }] };
   const [rows, all] = await Promise.all([
-    db.message.findMany({ where: { groupId: loaded.group.id }, orderBy: { createdAt: "desc" }, take: SHOW }),
+    db.message.findMany({ where: { groupId: loaded.group.id, ...which }, orderBy: { createdAt: "desc" }, take: SHOW }),
     db.membership.findMany({ where: { groupId: loaded.group.id } }),
   ]);
   const names = new Map(all.map((m) => [m.id, loaded.cipher.dec("display-name", m.displayNameEnc)]));
@@ -66,19 +82,42 @@ export async function readChat(loaded: LoadedGroup) {
   }));
 }
 
-export async function markRead(loaded: LoadedGroup) {
-  await db.membership.update({ where: { id: loaded.me.membershipId }, data: { chatReadAt: new Date() } });
+/** Marks the group chat as read, or the private messages one member sent me. */
+export async function markRead(loaded: LoadedGroup, withId: string | null = null) {
+  if (withId === null) {
+    await db.membership.update({ where: { id: loaded.me.membershipId }, data: { chatReadAt: new Date() } });
+    return;
+  }
+  await db.message.updateMany({
+    where: { groupId: loaded.group.id, membershipId: withId, toMembershipId: loaded.me.membershipId, readAt: null },
+    data: { readAt: new Date() },
+  });
 }
 
-/** How many messages from others arrived since the member last opened the chat. */
-export async function unreadCount(loaded: LoadedGroup) {
+/** New messages from others since I last looked: in the group chat, and privately from each member. */
+export async function unreadByChat(loaded: LoadedGroup) {
   const me = await db.membership.findUniqueOrThrow({ where: { id: loaded.me.membershipId }, select: { chatReadAt: true, joinedAt: true } });
-  return db.message.count({
-    where: {
-      groupId: loaded.group.id,
-      deletedAt: null,
-      membershipId: { not: loaded.me.membershipId },
-      createdAt: { gt: me.chatReadAt ?? me.joinedAt },
-    },
-  });
+  const [group, direct] = await Promise.all([
+    db.message.count({
+      where: {
+        groupId: loaded.group.id,
+        toMembershipId: null,
+        deletedAt: null,
+        membershipId: { not: loaded.me.membershipId },
+        createdAt: { gt: me.chatReadAt ?? me.joinedAt },
+      },
+    }),
+    db.message.findMany({
+      where: { groupId: loaded.group.id, toMembershipId: loaded.me.membershipId, readAt: null, deletedAt: null },
+      select: { membershipId: true },
+    }),
+  ]);
+  const from = new Map<string, number>();
+  for (const m of direct) from.set(m.membershipId, (from.get(m.membershipId) ?? 0) + 1);
+  return { group, from };
+}
+
+export async function unreadCount(loaded: LoadedGroup) {
+  const { group, from } = await unreadByChat(loaded);
+  return [...from.values()].reduce((a, b) => a + b, group);
 }

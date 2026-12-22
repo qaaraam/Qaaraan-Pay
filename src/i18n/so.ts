@@ -504,6 +504,13 @@ export const so: Dict = {
 
   // Chat
   "chat.text": "Qof kasta oo kooxda ku jira wuu akhrin karaa. Fariimaha lama beddeli karo.",
+  "chat.everyone": "Everyone",
+  "chat.choose": "Choose who to message",
+  "chat.private": "Private message",
+  "chat.privateText": "Only you and {name} can see these messages in the app.",
+  "chat.privateEmpty": "No messages yet.",
+  "chat.writeTo": "Write to {name}",
+  "chat.confirmDeletePrivate": "Delete your message? The other person will see that it was deleted.",
   "chat.empty": "Weli fariimo ma jiraan. Kooxda salaan.",
   "chat.you": "Adiga",
   "chat.odayga": "odayga",

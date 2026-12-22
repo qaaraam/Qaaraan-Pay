@@ -19,7 +19,7 @@ export function ChatRefresher() {
   return null;
 }
 
-export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
+export function ChatBox({ groupId, max, to, toName }: { groupId: string; max: number; to: string | null; toName: string }) {
   const t = useT();
   const [text, setText] = useState("");
   const [state, action, pending] = useActionState(async (prev: FormState, data: FormData) => {
@@ -34,6 +34,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
   return (
     <form ref={form} action={action} className="sticky bottom-16 grid gap-2 border-t border-line bg-white py-2 lg:bottom-0">
       <input type="hidden" name="groupId" value={groupId} />
+      {to && <input type="hidden" name="to" value={to} />}
       <label className="sr-only" htmlFor="chat-text">
         {t("chat.label")}
       </label>
@@ -53,7 +54,7 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
             }
           }}
           className="block min-h-11 w-full resize-none rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-2.5 text-base leading-snug [field-sizing:content] max-h-32"
-          placeholder={t("chat.placeholder")}
+          placeholder={to ? t("chat.writeTo", { name: toName }) : t("chat.placeholder")}
         />
         <button
           type="submit"
@@ -71,14 +72,14 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
   );
 }
 
-export function DeleteMessage({ groupId, messageId, mine }: { groupId: string; messageId: string; mine: boolean }) {
+export function DeleteMessage({ groupId, messageId, mine, isPrivate }: { groupId: string; messageId: string; mine: boolean; isPrivate: boolean }) {
   const t = useT();
   const [state, action, pending] = useActionState(deleteMessageAction, null);
   return (
     <form
       action={action}
       onSubmit={(e) => {
-        if (!confirm(mine ? t("chat.confirmDelete") : t("chat.confirmRemove"))) e.preventDefault();
+        if (!confirm(isPrivate ? t("chat.confirmDeletePrivate") : mine ? t("chat.confirmDelete") : t("chat.confirmRemove"))) e.preventDefault();
       }}
     >
       <input type="hidden" name="groupId" value={groupId} />

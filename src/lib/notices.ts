@@ -119,7 +119,16 @@ export async function runDailyEmails(now = new Date()) {
     const access = memberAccess({ ...m, freeUntil: m.group.freeUntil, billing: billingOn(), now });
     if (access.state === "paused") continue;
     const fresh = await db.message.count({
-      where: { groupId: m.groupId, deletedAt: null, membershipId: { not: m.id }, createdAt: { gt: m.chatReadAt ?? m.joinedAt } },
+      where: {
+        groupId: m.groupId,
+        deletedAt: null,
+        membershipId: { not: m.id },
+        // Group messages since the chat was last opened, and private messages to this person not opened yet.
+        OR: [
+          { toMembershipId: null, createdAt: { gt: m.chatReadAt ?? m.joinedAt } },
+          { toMembershipId: m.id, readAt: null },
+        ],
+      },
     });
     if (!fresh) continue;
     const sent = await once(m.userId, "chat", `${m.groupId}:${today}`, {

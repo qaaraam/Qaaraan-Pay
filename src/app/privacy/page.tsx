@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <b>Your groups:</b> the group&apos;s name, purpose and goal; who is in it; the payments you make in and the proofs you send (amount,
-          date, note and the photo or PDF); bank statement lines the odayga uploads; and the group chat.
+          date, note and the photo or PDF); bank statement lines the odayga uploads; the group chat and private messages.
         </li>
         <li>
           <b>Payments for our fees:</b> whether you paid and until when. Your card details go straight to Stripe. We never see or keep them.
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
       <ul>
         <li>When you join a group, you agree that everyone in it can see your name and every payment you make into it.</li>
         <li>Only you and the odayga can open the photo or PDF of your proof, because it may show your bank details.</li>
-        <li>Everyone in the group can read the group chat.</li>
+        <li>Everyone in the group can read the group chat. A private message is shown only to the sender and the member it is sent to.</li>
       </ul>
 
       <h2>Why we use your data (the law calls this the &quot;lawful basis&quot;)</h2>

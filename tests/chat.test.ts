@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
-import { PER_MINUTE, deleteMessage, postMessage, readChat, unreadCount } from "@/lib/chat";
+import { PER_MINUTE, deleteMessage, markRead, postMessage, readChat, unreadCount } from "@/lib/chat";
 import { createGroup, createInvite, joinGroup, loadGroup } from "@/lib/groups";
 import { billingStatus } from "@/lib/staff-billing";
 
@@ -94,5 +94,33 @@ describe("staff payment status", () => {
 
   it("is not for ordinary users", async () => {
     expect((await billingStatus(amina, [odayga.id])).size).toBe(0);
+  });
+});
+
+describe("private messages", () => {
+  it("are seen only by the two people, not the odayga or the group", async () => {
+    const [a, m] = [await load(amina), await load(musa)];
+    const to = m.me.membershipId;
+    await db.message.deleteMany({ where: { groupId } });
+    await postMessage(amina, groupId, "Just for Musa", to);
+    expect(await readChat(a)).toEqual([]);
+    expect((await readChat(m, a.me.membershipId)).map((x) => x.text)).toEqual(["Just for Musa"]);
+    for (const v of [odayga]) {
+      const l = await load(v);
+      expect(await readChat(l, to)).toEqual([]);
+      expect(await readChat(l, a.me.membershipId)).toEqual([]);
+      expect(await unreadCount(l)).toBe(0);
+      const id = (await db.message.findFirstOrThrow({ where: { groupId } })).id;
+      await expect(deleteMessage(v, groupId, id)).rejects.toThrow("not found");
+    }
+    expect(await unreadCount(m)).toBe(1);
+    await markRead(m, a.me.membershipId);
+    expect(await unreadCount(m)).toBe(0);
+  });
+
+  it("cannot be sent to yourself or to someone outside the group", async () => {
+    const a = await load(amina);
+    await expect(postMessage(amina, groupId, "Hi", a.me.membershipId)).rejects.toThrow("Choose someone");
+    await expect(postMessage(amina, groupId, "Hi", "00000000-0000-0000-0000-000000000000")).rejects.toThrow("Choose someone");
   });
 });

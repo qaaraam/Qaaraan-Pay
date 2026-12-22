@@ -493,6 +493,13 @@ export const en = {
 
   // Chat
   "chat.text": "Everyone in the group can read this. Messages cannot be edited.",
+  "chat.everyone": "Everyone",
+  "chat.choose": "Choose who to message",
+  "chat.private": "Private message",
+  "chat.privateText": "Only you and {name} can see these messages in the app.",
+  "chat.privateEmpty": "No messages yet.",
+  "chat.writeTo": "Write to {name}",
+  "chat.confirmDeletePrivate": "Delete your message? The other person will see that it was deleted.",
   "chat.empty": "No messages yet. Say hello to the group.",
   "chat.you": "You",
   "chat.odayga": "odayga",

@@ -351,6 +351,10 @@ model Message {
   groupId      String
   group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   membershipId String
+  /// Empty for a message to the whole group. Set for a private message: only the sender and this member may see it.
+  toMembershipId String?
+  /// Private messages only: when the person it was sent to opened it.
+  readAt       DateTime?
   createdAt    DateTime  @default(now())
   bodyEnc      String
   deletedAt    DateTime?
@@ -358,6 +362,7 @@ model Message {
 
   @@index([groupId, createdAt])
   @@index([membershipId, createdAt])
+  @@index([toMembershipId, readAt])
   @@map("message")
 }
 

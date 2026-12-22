@@ -13,8 +13,10 @@ export async function postMessageAction(_prev: FormState, form: FormData): Promi
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
   const text = z.string().max(5000).parse(form.get("text") ?? "");
+  // Never guess: a bad id is refused, so a private message cannot fall through to the whole group.
+  const to = form.get("to") === null ? null : id.parse(form.get("to"));
   try {
-    await postMessage(viewer, groupId, text);
+    await postMessage(viewer, groupId, text, to);
   } catch (error) {
     if (error instanceof GroupError) return { ok: false, message: (await getT()).msg(error.message) };
     throw error;

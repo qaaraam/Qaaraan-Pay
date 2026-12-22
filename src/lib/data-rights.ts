@@ -59,7 +59,7 @@ export async function exportMyData(viewer: Viewer) {
         amountPounds: pounds(c.dec("amount", e.amountEnc)),
         description: c.dec("description", e.descriptionEnc),
       })),
-      yourChatMessages: messages.map((msg) => ({ sent: msg.createdAt.toISOString(), text: c.dec("message", msg.bodyEnc) })),
+      yourChatMessages: messages.map((msg) => ({ sent: msg.createdAt.toISOString(), private: msg.toMembershipId !== null, text: c.dec("message", msg.bodyEnc) })),
     });
   }
 
