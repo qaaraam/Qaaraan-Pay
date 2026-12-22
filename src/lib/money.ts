@@ -245,10 +245,16 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
     ),
   );
 
-  // Accepted proofs not yet confirmed by the bank, to match money-in lines against.
+  // Accepted proofs and recorded money out that the bank has not confirmed yet, to match lines against.
   const waiting = (
-    await db.entry.findMany({ where: { groupId, source: "PROOF", bankLineHash: null }, orderBy: { bookedOn: "asc" } })
-  ).map((e) => ({ id: e.id, on: e.bookedOn.getTime(), amount: Number(c.dec("amount", e.amountEnc)), used: false }));
+    await db.entry.findMany({ where: { groupId, source: { in: ["PROOF", "MANUAL"] }, bankLineHash: null }, orderBy: { bookedOn: "asc" } })
+  ).map((e) => ({
+    id: e.id,
+    on: e.bookedOn.getTime(),
+    // Money out counts as negative, the same as on the bank's line.
+    amount: (e.direction === "IN" ? 1 : -1) * Number(c.dec("amount", e.amountEnc)),
+    used: false,
+  }));
 
   const isFirstStatement = (await db.statement.count({ where: { groupId } })) === 0;
   let added = 0;
@@ -291,14 +297,12 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
         continue;
       }
       const on = new Date(`${line.date}T00:00:00Z`).getTime();
-      if (line.amount > 0) {
-        const proof = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
-        if (proof) {
-          proof.used = true;
-          await tx.entry.update({ where: { id: proof.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
-          matched++;
-          continue;
-        }
+      const known = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
+      if (known) {
+        known.used = true;
+        await tx.entry.update({ where: { id: known.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
+        matched++;
+        continue;
       }
       await tx.entry.create({
         data: {
@@ -323,6 +327,79 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
   return { statementId, lines: lines.length, added, matched, skipped, problems: csv.problems, hasBalance: closing !== null };
 }
 
+// ---------- money out, written down by the odayga ----------
+
+/** The same two-step login rule as for running the group, checked fresh each time. */
+async function requireOdaygaWithTwoStep(viewer: Viewer, groupId: string) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const user = await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } });
+  if (!user?.twoFactorEnabled) throw new GroupError("Switch on two-step login under Security to manage your group.");
+  return loaded;
+}
+
+/**
+ * Records money the odayga took out of the group account. The app moves no money. Everyone sees the line,
+ * marked as not on a bank statement until a statement shows it. Returns "on-bank" and saves nothing when a
+ * statement already shows the same amount going out, so it is not counted twice.
+ */
+export async function recordMoneyOut(viewer: Viewer, groupId: string, input: { amount: string; paidOn: string; what: string }) {
+  const loaded = await requireOdaygaWithTwoStep(viewer, groupId);
+  const c = loaded.cipher;
+  const amount = parseAmount(input.amount);
+  const on = parseDay(input.paidOn);
+  const what = input.what.trim().replace(/\s+/g, " ");
+  if (what.length < 2 || what.length > 140) throw new GroupError("The description must be 2 to 140 characters.");
+
+  const nearby = await db.entry.findMany({
+    where: {
+      groupId,
+      direction: "OUT",
+      source: "STATEMENT",
+      bookedOn: { gte: new Date(on.getTime() - MATCH_DAYS * dayMs), lte: new Date(on.getTime() + MATCH_DAYS * dayMs) },
+    },
+  });
+  if (nearby.some((e) => Number(c.dec("amount", e.amountEnc)) === amount)) return "on-bank" as const;
+
+  await db.entry.create({
+    data: {
+      groupId,
+      bookedOn: on,
+      direction: "OUT",
+      source: "MANUAL",
+      amountEnc: c.enc("amount", String(amount)),
+      descriptionEnc: c.enc("description", what),
+    },
+  });
+  await audit({ action: "entry.money_out", actorId: viewer.id, targetType: "group", targetId: groupId });
+  return "saved" as const;
+}
+
+/**
+ * For money out entered by mistake. The line stays, at £0.00 and marked cancelled, and the change is shown
+ * to everyone, so nothing disappears. A line the bank has confirmed cannot be cancelled.
+ */
+export async function cancelMoneyOut(viewer: Viewer, groupId: string, entryId: string) {
+  const loaded = await requireOdaygaWithTwoStep(viewer, groupId);
+  const c = loaded.cipher;
+  const entry = await db.entry.findFirst({ where: { id: entryId, groupId, source: "MANUAL", bankLineHash: null } });
+  const amount = entry ? Number(c.dec("amount", entry.amountEnc)) : 0;
+  if (!entry || amount === 0) throw new GroupError("That line was not found.");
+  const pounds = (amount / 100).toFixed(2);
+  const description = `Cancelled (was £${pounds}): ${c.dec("description", entry.descriptionEnc)}`;
+
+  await db.$transaction(async (tx) => {
+    const updated = await tx.entry.updateMany({
+      where: { id: entryId, bankLineHash: null },
+      data: { amountEnc: c.enc("amount", "0"), descriptionEnc: c.enc("description", description) },
+    });
+    if (updated.count !== 1) throw new GroupError("That line was not found.");
+    await tx.entryChange.create({
+      data: { entryId, changedById: viewer.id, field: "amount", oldEnc: c.enc("change-old", `£${pounds}`), newEnc: c.enc("change-new", "£0.00") },
+    });
+  });
+  await audit({ action: "entry.money_out_cancelled", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
 // ---------- what everyone sees ----------
 
 export async function groupMoney(loaded: LoadedGroup) {
@@ -343,11 +420,13 @@ export async function groupMoney(loaded: LoadedGroup) {
   let totalIn = 0;
   let totalOut = 0;
   let notOnStatement = 0;
+  let outNotOnStatement = 0;
   const rows = entries.map((e) => {
     const amount = Number(c.dec("amount", e.amountEnc));
     const signed = e.direction === "IN" ? amount : -amount;
     balance += signed;
     if (e.bankLineHash) confirmed += signed;
+    else if (e.source === "MANUAL") outNotOnStatement += amount;
     else notOnStatement += signed;
     if (e.direction === "IN") totalIn += amount;
     else totalOut += amount;
@@ -374,6 +453,7 @@ export async function groupMoney(loaded: LoadedGroup) {
     totalIn,
     totalOut,
     notOnStatement,
+    outNotOnStatement,
     pendingProofs,
     bank: latest
       ? {

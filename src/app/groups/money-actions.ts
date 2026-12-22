@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireViewer } from "@/lib/dal";
 import { GroupError } from "@/lib/groups";
-import { MAX_PROOF_BYTES, correctEntry, decideProof, submitProof, uploadStatement } from "@/lib/money";
+import { MAX_PROOF_BYTES, cancelMoneyOut, correctEntry, decideProof, recordMoneyOut, submitProof, uploadStatement } from "@/lib/money";
 import type { FormState } from "./actions";
 import { getT } from "@/i18n/server";
 
@@ -87,5 +87,33 @@ export async function correctEntryAction(_prev: FormState, form: FormData): Prom
   return run(groupId, async () => {
     await correctEntry(viewer, groupId, entryId, { membershipId, description });
     return t("msg.corrected");
+  });
+}
+
+export async function moneyOutAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const t = await getT();
+  let onBank = false;
+  const result = await run(groupId, async () => {
+    const outcome = await recordMoneyOut(viewer, groupId, {
+      amount: String(form.get("amount") ?? ""),
+      paidOn: String(form.get("paidOn") ?? ""),
+      what: String(form.get("what") ?? "").slice(0, 1000),
+    });
+    onBank = outcome === "on-bank";
+    return t("msg.outSaved");
+  });
+  return onBank ? { ok: false, message: t("msg.outOnBank") } : result;
+}
+
+export async function cancelMoneyOutAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const entryId = id.parse(form.get("entryId"));
+  const t = await getT();
+  return run(groupId, async () => {
+    await cancelMoneyOut(viewer, groupId, entryId);
+    return t("common.done");
   });
 }

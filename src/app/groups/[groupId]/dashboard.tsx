@@ -33,7 +33,12 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
   const actions = [
     { href: `${base}?view=pay`, icon: "+", label: t("money.iPaid") },
-    ...(isOdayga ? [{ href: `${base}?view=upload`, icon: "↑", label: t("money.addStatement") }] : []),
+    ...(isOdayga
+      ? [
+          { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
+          { href: `${base}?view=upload`, icon: "↑", label: t("money.addStatement") },
+        ]
+      : []),
     { href: `${base}?view=members`, icon: "◎", label: isOdayga ? t("group.jumpInvite") : t("group.members") },
     { href: `${base}/chat`, icon: "✉", label: unread ? `${t("group.chat")} (${t("group.newCount", { n: unread })})` : t("group.chat") },
   ];

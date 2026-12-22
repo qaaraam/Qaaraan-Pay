@@ -4,7 +4,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { FormState } from "./actions";
-import { correctEntryAction, decideProofAction, submitProofAction, uploadStatementAction } from "./money-actions";
+import { cancelMoneyOutAction, correctEntryAction, decideProofAction, moneyOutAction, submitProofAction, uploadStatementAction } from "./money-actions";
 
 function Message({ state }: { state: FormState }) {
   if (!state?.message) return null;
@@ -68,20 +68,93 @@ export function ProofForm({ groupId, reference }: { groupId: string; reference: 
       }}
     >
       <input type="hidden" name="groupId" value={groupId} />
-      <p className="rounded-2xl bg-soft p-3">{rich(t("pf.payInto"), { ref: <strong className="font-mono">{reference}</strong> })}</p>
-      <Field label={t("pf.amount")} name="amount" id="proof-amount" inputMode="decimal" required hint={t("pf.amountHint")} />
+      <Reference reference={reference} />
+      <label className="block font-semibold">
+        {t("pf.amount")}
+        <span className="mt-1.5 flex items-center gap-2 rounded-2xl border border-mute/40 bg-white px-4 focus-within:border-brand">
+          <span aria-hidden className="text-2xl font-bold text-mute">£</span>
+          <input name="amount" id="proof-amount" inputMode="decimal" required placeholder="0.00" className="min-h-14 w-full min-w-0 text-2xl font-bold outline-none" />
+        </span>
+        <span className="mt-1 block text-sm font-normal text-mute">{t("pf.amountHint")}</span>
+      </label>
       <Field label={t("pf.date")} name="paidOn" id="proof-date" type="date" required defaultValue={today()} max={today()} />
-      <Field label={t("pf.note")} name="note" id="proof-note" maxLength={200} hint={t("pf.noteHint")} />
       <label className="block font-semibold">
         {t("pf.file")}
-        <input name="file" type="file" accept="image/jpeg,image/png,image/heic,image/webp,application/pdf" required className={input} />
+        <input
+          name="file"
+          type="file"
+          accept="image/jpeg,image/png,image/heic,image/webp,application/pdf"
+          required
+          className="mt-1.5 block w-full min-w-0 rounded-2xl border-2 border-dashed border-mute/40 bg-soft p-3 text-sm font-normal file:mr-3 file:rounded-full file:border-0 file:bg-deep file:px-4 file:py-2 file:font-bold file:text-white"
+        />
         <span className="mt-1 block text-sm font-normal text-mute">{t("pf.fileHint")}</span>
       </label>
+      <Field label={t("pf.note")} name="note" id="proof-note" maxLength={200} hint={t("pf.noteHint")} />
       {fileError && <Alert>{fileError}</Alert>}
       <Message state={state} />
       <Button type="submit" disabled={pending || preparing}>
         {preparing ? t("pf.preparing") : pending ? t("pf.sending") : t("pf.send")}
       </Button>
+    </form>
+  );
+}
+
+/** The member's bank reference, large and easy to copy into their bank app. */
+function Reference({ reference }: { reference: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-2xl bg-soft p-4">
+      <p className="text-sm text-mute">{rich(t("pf.payInto"), { ref: <strong>{reference}</strong> })}</p>
+      <p className="mt-3 text-xs font-semibold text-mute">{t("pf.yourRef")}</p>
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono text-2xl font-bold tracking-wider text-deep">{reference}</span>
+        <button
+          type="button"
+          onClick={() => navigator.clipboard?.writeText(reference).then(() => setCopied(true), () => {})}
+          className="min-h-10 shrink-0 rounded-full bg-deep px-4 text-sm font-bold text-white"
+        >
+          {copied ? t("pf.copied") : t("pf.copy")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function MoneyOutForm({ groupId }: { groupId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(moneyOutAction, null);
+  return (
+    <form action={action} className="grid gap-4">
+      <input type="hidden" name="groupId" value={groupId} />
+      <p className="rounded-2xl bg-soft p-3 text-sm text-mute">{t("money.outHint")}</p>
+      <Field label={t("pf.amount")} name="amount" id="out-amount" inputMode="decimal" required placeholder="0.00" />
+      <Field label={t("mo.date")} name="paidOn" id="out-date" type="date" required defaultValue={today()} max={today()} />
+      <Field label={t("mo.what")} name="what" id="out-what" required minLength={2} maxLength={140} hint={t("mo.whatHint")} />
+      <Message state={state} />
+      <Button type="submit" disabled={pending}>
+        {pending ? t("common.saving") : t("mo.save")}
+      </Button>
+    </form>
+  );
+}
+
+export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(cancelMoneyOutAction, null);
+  return (
+    <form
+      action={action}
+      onSubmit={(e) => {
+        if (!confirm(t("mo.confirm"))) e.preventDefault();
+      }}
+    >
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="entryId" value={entryId} />
+      <button type="submit" disabled={pending} className="min-h-11 font-semibold text-bad underline">
+        {t("mo.cancel")}
+      </button>
+      <Message state={state} />
     </form>
   );
 }

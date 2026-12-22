@@ -42,7 +42,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const { group, members, me, cipher } = loaded;
   const isOdayga = me.role === "ODAYGA";
   const asked = typeof query.view === "string" ? query.view : "home";
-  const open = ["statement", "members", "pay", ...(isOdayga ? ["upload", "proofs", "details"] : [])];
+  const open = ["statement", "members", "pay", ...(isOdayga ? ["upload", "out", "proofs", "details"] : [])];
   const view = open.includes(asked) ? asked : "home";
   const invite = isOdayga && view === "members" ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
@@ -82,7 +82,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         </>
       )}
 
-      {(view === "statement" || view === "pay" || view === "upload" || view === "proofs") && (
+      {(view === "statement" || view === "pay" || view === "upload" || view === "out" || view === "proofs") && (
         <MoneySection viewer={viewer} loaded={loaded} view={view} />
       )}
 

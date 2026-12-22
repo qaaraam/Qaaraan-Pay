@@ -4,11 +4,11 @@ import { entryHistory, groupMoney, listProofs, memberReference } from "@/lib/mon
 import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
-import { CorrectEntry, DecideProof, ProofForm, StatementUpload } from "../money-forms";
+import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm, StatementUpload } from "../money-forms";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
 
-export type MoneyView = "proofs" | "upload" | "pay" | "statement";
+export type MoneyView = "proofs" | "upload" | "pay" | "statement" | "out";
 
 export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; loaded: LoadedGroup; view: MoneyView }) {
   const t = await getT();
@@ -16,7 +16,7 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
   const day = (d: Date) => formatDay(d, t.lang, { tz: "UTC" });
   const when = (d: Date) => formatWhen(d, t.lang);
   const who = (name: string) => (name === "Former member" ? t("common.formerMember") : name === "The odayga" ? t("common.theOdayga") : name);
-  const field = (f: string) => (f === "who paid" ? t("money.fieldWho") : f === "description" ? t("money.fieldDescription") : f);
+  const field = (f: string) => (f === "amount" ? t("money.fieldAmount") : f === "who paid" ? t("money.fieldWho") : f === "description" ? t("money.fieldDescription") : f);
   const changed = (v: string) => (v === "Not known" ? t("common.notKnown") : who(v));
   const { group, me, members } = loaded;
   const isOdayga = me.role === "ODAYGA";
@@ -31,46 +31,65 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
   return (
     <>
       {view === "statement" && (
-      <section className="grid gap-4 rounded-3xl bg-deep p-6 text-white">
-        <h2 className="text-xl font-bold">{t("money.title")}</h2>
-        <p className="text-5xl font-bold tracking-tight">{signed(money.balance)}</p>
-        {pct !== null && (
-          <div>
-            <div className="h-4 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
-              <div className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
+        <section className="grid gap-3 rounded-3xl bg-deep bg-[radial-gradient(circle_at_100%_0%,var(--color-brand),transparent_60%)] p-4 text-white">
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xs text-white/75">{t("money.title")}</h2>
+              <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(money.balance)}</p>
             </div>
-            <p className="mt-1 text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
+            <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-2 text-right text-sm">
+              <dt className="text-white/75">{t("money.in")}</dt>
+              <dd className="font-bold">{formatPounds(money.totalIn)}</dd>
+              <dt className="text-white/75">{t("money.out")}</dt>
+              <dd className="font-bold">{formatPounds(money.totalOut)}</dd>
+            </dl>
           </div>
-        )}
-        <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white/10 p-4">
-            <dt className="text-sm text-white/75">{t("money.in")}</dt>
-            <dd className="text-xl font-bold">{formatPounds(money.totalIn)}</dd>
-          </div>
-          <div className="rounded-2xl bg-white/10 p-4">
-            <dt className="text-sm text-white/75">{t("money.out")}</dt>
-            <dd className="text-xl font-bold">{formatPounds(money.totalOut)}</dd>
-          </div>
-        </dl>
-        {!money.bank ? (
-          <p className="text-white/75">{t("money.noBank")}</p>
-        ) : money.bank.differs ? (
-          <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-4 text-red-900">
-            <p className="font-bold">{t("money.disagree")}</p>
-            <p className="mt-1">
-              {t("money.disagreeText", { bank: signed(money.bank.balance!), date: day(money.bank.upTo!), app: signed(money.bank.confirmed) })}{" "}
-              {isOdayga ? t("money.disagreeOdayga") : t("money.disagreeMember")}
+          {pct !== null && (
+            <div>
+              <div className="h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
+                <div className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="mt-1 text-xs text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
+            </div>
+          )}
+          {money.bank?.differs ? (
+            <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-sm text-red-900">
+              <p className="font-bold">{t("money.disagree")}</p>
+              <p className="mt-1">
+                {t("money.disagreeText", { bank: signed(money.bank.balance!), date: day(money.bank.upTo!), app: signed(money.bank.confirmed) })}{" "}
+                {isOdayga ? t("money.disagreeOdayga") : t("money.disagreeMember")}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-white/75">
+              {!money.bank
+                ? t(money.outNotOnStatement ? "money.noBankOut" : "money.noBank")
+                : money.bank.balance === null
+                  ? t("money.noBalanceCol", { when: when(money.bank.uploadedAt) })
+                  : t("money.matches", { amount: signed(money.bank.balance), date: day(money.bank.upTo!) })}
+              {money.bank && money.notOnStatement !== 0 && ` ${t("money.notOnStatement", { amount: signed(money.notOnStatement) })}`}
+              {money.bank && money.outNotOnStatement !== 0 && ` ${t("money.outNotOnStatement", { amount: formatPounds(money.outNotOnStatement) })}`}
             </p>
-          </div>
-        ) : (
-          <p className="text-white/75">
-            {money.bank.balance === null
-              ? t("money.noBalanceCol", { when: when(money.bank.uploadedAt) })
-              : t("money.matches", { amount: signed(money.bank.balance), date: day(money.bank.upTo!) })}
-            {money.notOnStatement !== 0 && ` ${t("money.notOnStatement", { amount: signed(money.notOnStatement) })}`}
-          </p>
-        )}
-      </section>
+          )}
+        </section>
+      )}
+
+      {view === "statement" && isOdayga && (
+        <div className="grid grid-cols-2 gap-3">
+          <Link href={`/groups/${group.id}?view=out`} className="flex min-h-12 items-center justify-center rounded-full bg-brand px-3 text-center text-sm font-bold text-white">
+            {t("money.recordOut")}
+          </Link>
+          <Link href={`/groups/${group.id}?view=upload`} className="flex min-h-12 items-center justify-center rounded-full border border-line px-3 text-center text-sm font-bold text-deep">
+            {t("money.addStatement")}
+          </Link>
+        </div>
+      )}
+
+      {view === "out" && isOdayga && (
+        <section className="grid gap-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
+          <h2 className="text-xl font-extrabold text-deep">{t("money.recordOut")}</h2>
+          <MoneyOutForm groupId={group.id} />
+        </section>
       )}
 
       {view === "proofs" && isOdayga && (
@@ -108,8 +127,8 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "pay" && (
-      <section className="grid gap-3 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("money.iPaid")}</h2>
+      <section className="grid gap-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
+        <h2 className="text-xl font-extrabold text-deep">{t("money.iPaid")}</h2>
         <ProofForm groupId={group.id} reference={memberReference(me.membershipId)} />
         {proofs.some((p) => p.mine) && (
           <>
@@ -118,10 +137,10 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
               {proofs
                 .filter((p) => p.mine)
                 .map((p) => (
-                  <li key={p.id} className="rounded-xl bg-soft p-3">
-                    <p className="font-semibold">
-                      {t("money.myProof", { amount: formatPounds(p.amount), date: day(p.paidOn) })} ·{" "}
-                      <span className={p.status === "REJECTED" ? "text-red-800" : p.status === "ACCEPTED" ? "text-deep" : "text-mute"}>{t(`status.${p.status}`)}</span>
+                  <li key={p.id} className="rounded-2xl border border-line p-3">
+                    <p className="flex items-center justify-between gap-3 text-sm font-semibold">
+                      <span>{t("money.myProof", { amount: formatPounds(p.amount), date: day(p.paidOn) })}</span>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs ${p.status === "REJECTED" ? "bg-bad-soft text-bad" : p.status === "ACCEPTED" ? "bg-lime text-deep" : "bg-soft text-mute"}`}>{t(`status.${p.status}`)}</span>
                     </p>
                     {p.rejectReason && <p className="mt-1">{t("money.reason", { reason: p.rejectReason })}</p>}
                   </li>
@@ -140,27 +159,34 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "statement" && (
-      <section className="grid gap-3 rounded-3xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("money.statement")}</h2>
+      <section className="grid gap-2">
+        <h2 className="text-lg font-extrabold text-deep">{t("money.statement")}</h2>
         {money.entries.length === 0 ? (
           <p className="text-mute">{t("money.empty")}</p>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
             {money.entries.map((e) => (
               <li key={e.id}>
-                <details className="rounded-xl bg-soft p-3">
-                  <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 list-none">
-                    <span className="font-semibold break-words">{e.who ? who(e.who) : e.description}</span>
-                    <span className={`font-bold ${e.direction === "IN" ? "text-deep" : "text-red-800"}`}>
-                      {e.direction === "IN" ? "+" : "−"}
-                      {formatPounds(e.amount)}
+                <details className="px-3 py-2.5">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ${e.direction === "IN" ? "bg-lime text-deep" : "bg-bad-soft text-bad"}`}>
+                      {e.direction === "IN" ? "↓" : "↑"}
                     </span>
-                    <span className="text-sm text-mute">
-                      {day(e.date)}
-                      {e.who && ` · ${e.description}`}
-                      {e.corrections > 0 && ` · ${t("money.corrected")}`}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[0.9375rem] font-bold">{e.who ? who(e.who) : e.description}</span>
+                      <span className="block truncate text-xs text-mute">
+                        {day(e.date)}
+                        {e.who && ` · ${e.description}`}
+                        {e.corrections > 0 && ` · ${t("money.corrected")}`}
+                      </span>
                     </span>
-                    <span className="text-sm text-mute">{signed(e.balanceAfter)}</span>
+                    <span className="shrink-0 text-right">
+                      <span className={`block text-[0.9375rem] font-bold ${e.direction === "IN" ? "text-good" : "text-bad"}`}>
+                        {e.direction === "IN" ? "+" : "−"}
+                        {formatPounds(e.amount)}
+                      </span>
+                      <span className="block text-xs text-mute">{signed(e.balanceAfter)}</span>
+                    </span>
                   </summary>
                   <div className="mt-3 grid gap-2 text-sm">
                     <p>
@@ -171,6 +197,8 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
                         {t("money.change", { when: when(h.at), by: who(h.by), field: field(h.field), old: changed(h.old), now: changed(h.now) })}
                       </p>
                     ))}
+                    {!e.who && <p className="break-words">{e.description}</p>}
+                    {isOdayga && e.source === "MANUAL" && !e.onBankStatement && e.amount > 0 && <CancelMoneyOut groupId={group.id} entryId={e.id} />}
                     {isOdayga && e.source !== "OPENING_BALANCE" && (
                       <CorrectEntry
                         groupId={group.id}
