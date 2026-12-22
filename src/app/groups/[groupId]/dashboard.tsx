@@ -86,7 +86,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {actions.map((a) => (
           <Link key={a.href} href={a.href} className="flex min-h-16 items-center gap-3 rounded-3xl border border-line p-3 font-semibold hover:bg-soft">
-            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-lime text-xl">{a.icon}</span>
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-lime text-xl text-brand">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>
         ))}

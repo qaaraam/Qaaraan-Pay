@@ -1,38 +1,40 @@
 @import "tailwindcss";
 
-/* Qaaraan Pay colours: deep green, lime, white, coral for warnings. Same look as the demo. */
+/* Qaaraan Pay colours: the blue design (navy, royal blue, pale blue, amber). */
 @theme {
   /* One type scale for every page: change sizes here, not on single screens. */
-  --text-xs: 0.875rem;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
-  --text-sm: 0.9375rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.45;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.55;
-  --text-lg: 1.1875rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.0625rem;
   --text-lg--line-height: 1.5;
-  --text-xl: 1.3125rem;
+  --text-xl: 1.1875rem;
   --text-xl--line-height: 1.4;
-  --text-2xl: 1.5rem;
+  --text-2xl: 1.3125rem;
   --text-2xl--line-height: 1.3;
-  --text-3xl: 1.875rem;
+  --text-3xl: 1.625rem;
   --text-3xl--line-height: 1.2;
-  --text-4xl: 2.25rem;
+  --text-4xl: 2rem;
   --text-4xl--line-height: 1.15;
-  --text-5xl: 3rem;
+  --text-5xl: 2.75rem;
   --text-5xl--line-height: 1.05;
-  --color-deep: #0a0a0c;
-  --color-deep-2: #2a2a31;
-  --color-lime: #ffd666;
-  --color-coral: #ff6f59;
-  --color-ink: #0a0d12;
-  --color-mute: #4f4f59;
-  --color-line: #e2e2e7;
-  --color-soft: #f3f3f5;
+  --color-deep: #0b1f4d;
+  --color-deep-2: #1b3570;
+  --color-brand: #1d4ed8;
+  --color-brand-2: #1a43bb;
+  --color-lime: #cfe0ff;
+  --color-coral: #f59e0b;
+  --color-ink: #0a0d14;
+  --color-mute: #4b5468;
+  --color-line: #dde4f0;
+  --color-soft: #eef3fc;
   --color-bad: #b3301a;
-  --color-bad-soft: #ffe3dd;
+  --color-bad-soft: #ffe9e4;
   --color-good: #00664f;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-app), system-ui, sans-serif;
 }
 
 body {

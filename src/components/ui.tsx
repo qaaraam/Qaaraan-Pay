@@ -7,7 +7,7 @@ import { Logo } from "@/components/logo";
 
 export function Button({ variant = "main", className = "", ...props }: ComponentProps<"button"> & { variant?: "main" | "plain" | "danger" }) {
   const look = {
-    main: "bg-deep text-white hover:bg-deep-2",
+    main: "bg-brand text-white hover:bg-brand-2",
     plain: "border border-line bg-white text-ink hover:bg-soft",
     danger: "bg-bad text-white hover:opacity-90",
   }[variant];
@@ -20,7 +20,7 @@ export function Button({ variant = "main", className = "", ...props }: Component
 }
 
 export function ButtonLink({ variant = "main", className = "", ...props }: ComponentProps<typeof Link> & { variant?: "main" | "plain" }) {
-  const look = variant === "main" ? "bg-deep text-white hover:bg-deep-2" : "border border-line bg-white text-ink hover:bg-soft";
+  const look = variant === "main" ? "bg-brand text-white hover:bg-brand-2" : "border border-line bg-white text-ink hover:bg-soft";
   return <Link className={`inline-flex min-h-12 items-center justify-center rounded-full px-6 py-2 text-center font-bold ${look} ${className}`} {...props} />;
 }
 
