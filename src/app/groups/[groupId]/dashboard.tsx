@@ -4,8 +4,10 @@ import { unreadCount } from "@/lib/chat";
 import type { Viewer } from "@/lib/dal";
 import { formatPounds, type LoadedGroup } from "@/lib/groups";
 import { groupMoney, listProofs } from "@/lib/money";
+import { monthly } from "@/lib/monthly";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
+import { MoneyChart } from "./money-chart";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
 const monthKey = (d: Date) => d.toISOString().slice(0, 7);
@@ -30,6 +32,10 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
   );
   const paidCount = members.filter((m) => paid.has(m.membershipId)).length;
   const pct = group.goalPence ? Math.max(0, Math.min(100, Math.round((money.balance / group.goalPence) * 100))) : null;
+
+  const months = monthly(money.entries, now);
+  const thisMonth = months[months.length - 1]!;
+  const change = thisMonth.end - thisMonth.start;
 
   // On phones only the pages that are not on the bottom bar get a button here.
   const actions = [
@@ -58,12 +64,13 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
             <p className="text-xs text-white/75">{t("money.title")}</p>
             <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(money.balance)}</p>
           </div>
-          <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-2 text-right text-sm">
-            <dt className="text-white/75">{t("money.in")}</dt>
-            <dd className="font-bold">{formatPounds(money.totalIn)}</dd>
-            <dt className="text-white/75">{t("money.out")}</dt>
-            <dd className="font-bold">{formatPounds(money.totalOut)}</dd>
-          </dl>
+          <p className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${change > 0 ? "bg-white text-good" : change < 0 ? "bg-white text-bad" : "bg-white/15"}`}>
+            {change > 0
+              ? `▲ ${t("dash.monthUp", { amount: formatPounds(change) })}`
+              : change < 0
+                ? `▼ ${t("dash.monthDown", { amount: formatPounds(-change) })}`
+                : t("dash.monthSame")}
+          </p>
         </div>
         {pct !== null && (
           <div>
@@ -77,6 +84,19 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
           {t("group.freeUntil")}: {formatDay(group.freeUntil, t.lang)}
         </p>
       </section>
+
+      <dl className="grid grid-cols-2 gap-2">
+        {[
+          [t("money.in"), money.totalIn, thisMonth.in, "border-[#2456e6]"],
+          [t("money.out"), money.totalOut, thisMonth.out, "border-[#d97706]"],
+        ].map(([label, all, month_, edge]) => (
+          <div key={label as string} className={`rounded-2xl border border-l-4 border-line bg-white p-3 shadow-sm ${edge}`}>
+            <dt className="text-xs text-mute">{label}</dt>
+            <dd className="text-xl font-extrabold text-deep">{formatPounds(all as number)}</dd>
+            <dd className="text-xs text-mute">{t("dash.thisMonth", { amount: formatPounds(month_ as number) })}</dd>
+          </div>
+        ))}
+      </dl>
 
       {money.bank?.differs && (
         <div role="alert" className="rounded-3xl border-2 border-bad bg-bad-soft p-4 text-bad">
@@ -120,6 +140,8 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
           </Link>
         </section>
       )}
+
+      {money.entries.length > 0 && <MoneyChart months={months} />}
 
       <section className="grid gap-3">
         <h2 className="text-xl font-bold">{t("dash.paidCount", { month, n: paidCount, total: members.length })}</h2>

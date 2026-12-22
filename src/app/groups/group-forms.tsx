@@ -72,7 +72,7 @@ export function InviteBox({ groupId, link, expires, uses }: { groupId: string; l
     <div className="grid gap-3">
       {link ? (
         <>
-          <p className="rounded-2xl bg-soft p-3 font-mono text-sm break-all">{link}</p>
+          <p className="rounded-xl bg-soft p-2 font-mono text-xs break-all">{link}</p>
           <p className="text-sm text-mute">
             {uses === 1 ? t("inv.infoOne", { date: expires ?? "" }) : t("inv.infoMany", { date: expires ?? "", n: uses })}
           </p>

@@ -198,6 +198,8 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Members page shows the members first; "Invite people" is a button at the top that opens a small panel.
+- 22 Dec 2026: Home redesigned: balance with this month's rise or fall, money in and out cards, a monthly chart (in/out bars and balance candles, green up, red down) with a figures table. New lines are English in `so.ts` until approved. `tests/monthly.test.ts` not yet run.
 - 22 Dec 2026: Bottom bar for the odayga is Home, Statement, Group chat, Members, Proofs (with a count); "I paid in" is a button on Home. Members keep "I paid in" in the fifth place, as they cannot check proofs.
 - 22 Dec 2026: Dahir: no side menu on phones. Bottom bar is Home, Statement, I paid in, Group chat, Members (Account is the photo in the header). Home has buttons only for pages not on the bar (Record money out, Add a bank statement, Proofs to check). Sign out is on the Account page. Computers keep the sidebar.
 - 22 Dec 2026: "Group details" moved out of the side menu to the Account page, under the group, for the odayga only.

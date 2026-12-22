@@ -88,21 +88,27 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
 
       {view === "members" && (
         <>
+          {/* Closed until asked for, so the members are what you see first. */}
           {isOdayga && !loaded.feeDue && (
-            <section className="grid gap-3 rounded-3xl border border-line p-6">
-              <h2 className="text-xl font-bold">{t("group.inviteTitle")}</h2>
-              <p className="text-mute">{t("group.inviteText")}</p>
-              <InviteBox
-                groupId={group.id}
-                link={invite ? `${base}/join/${invite.token}` : null}
-                expires={invite ? day(invite.expiresAt) : null}
-                uses={invite?.uses ?? 0}
-              />
-            </section>
+            <details className="group grid">
+              <summary className="ml-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="text-lg leading-none group-open:rotate-45">+</span>
+                {t("group.inviteTitle")}
+              </summary>
+              <div className="mt-2 grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm shadow-sm">
+                <p className="text-mute">{t("group.inviteText")}</p>
+                <InviteBox
+                  groupId={group.id}
+                  link={invite ? `${base}/join/${invite.token}` : null}
+                  expires={invite ? day(invite.expiresAt) : null}
+                  uses={invite?.uses ?? 0}
+                />
+              </div>
+            </details>
           )}
 
-          <section className="grid gap-3 rounded-3xl border border-line p-6">
-            <h2 className="text-xl font-bold">{t("group.membersTitle", { n: members.length })}</h2>
+          <section className="grid gap-3 rounded-3xl border border-line p-4">
+            <h2 className="text-lg font-bold">{t("group.membersTitle", { n: members.length })}</h2>
             <ul className="grid gap-2">
               {members.map((m) => (
                 <li key={m.membershipId} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-soft p-3">
