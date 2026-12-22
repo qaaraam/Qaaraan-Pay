@@ -86,15 +86,15 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "out" && isOdayga && (
-        <section className="grid gap-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
-          <h2 className="text-xl font-extrabold text-deep">{t("money.recordOut")}</h2>
+        <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-extrabold text-deep">{t("money.recordOut")}</h2>
           <MoneyOutForm groupId={group.id} />
         </section>
       )}
 
       {view === "proofs" && isOdayga && (
-        <section className="grid gap-4 rounded-3xl border border-line p-6">
-          <h2 className="text-xl font-bold">{t("money.proofsTitle", { n: waiting.length })}</h2>
+        <section className="grid gap-4 rounded-3xl border border-line p-4">
+          <h2 className="text-lg font-bold">{t("money.proofsTitle", { n: waiting.length })}</h2>
           {waiting.length === 0 ? (
             <p className="text-mute">{t("money.nothing")}</p>
           ) : (
@@ -120,15 +120,15 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "upload" && isOdayga && (
-        <section className="grid gap-3 rounded-3xl border border-line p-6">
-          <h2 className="text-xl font-bold">{t("money.addStatement")}</h2>
+        <section className="grid gap-3 rounded-3xl border border-line p-4">
+          <h2 className="text-lg font-bold">{t("money.addStatement")}</h2>
           <StatementUpload groupId={group.id} />
         </section>
       )}
 
       {view === "pay" && (
-      <section className="grid gap-3 rounded-3xl border border-line bg-white p-5 shadow-sm">
-        <h2 className="text-xl font-extrabold text-deep">{t("money.iPaid")}</h2>
+      <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
+        <h2 className="text-lg font-extrabold text-deep">{t("money.iPaid")}</h2>
         <ProofForm groupId={group.id} reference={memberReference(me.membershipId)} />
         {proofs.some((p) => p.mine) && (
           <>

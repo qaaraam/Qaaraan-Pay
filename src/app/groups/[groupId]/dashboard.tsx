@@ -45,35 +45,33 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
   return (
     <>
-      <section className="grid gap-4 rounded-3xl bg-deep bg-[radial-gradient(circle_at_90%_0%,var(--color-brand),transparent_55%)] p-6 text-white shadow-xl">
-        <div>
-          <p className="text-sm text-lime">{isOdayga ? t("group.youOdayga") : t("group.youMember")}</p>
-          <h1 className="font-display text-3xl break-words">{group.name}</h1>
-          {group.purpose && <p className="text-white/75 break-words">{group.purpose}</p>}
+      <section className="grid gap-3 rounded-3xl bg-deep bg-[radial-gradient(circle_at_100%_0%,var(--color-brand),transparent_60%)] p-4 text-white">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold break-words">{group.name}</h1>
+          <p className="text-xs text-lime">{isOdayga ? t("group.youOdayga") : t("group.youMember")}</p>
+          {group.purpose && <p className="text-xs text-white/75 break-words">{group.purpose}</p>}
         </div>
-        <div>
-          <p className="text-sm text-white/75">{t("money.title")}</p>
-          <p className="text-5xl font-bold tracking-tight break-words">{signed(money.balance)}</p>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-white/75">{t("money.title")}</p>
+            <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(money.balance)}</p>
+          </div>
+          <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-2 text-right text-sm">
+            <dt className="text-white/75">{t("money.in")}</dt>
+            <dd className="font-bold">{formatPounds(money.totalIn)}</dd>
+            <dt className="text-white/75">{t("money.out")}</dt>
+            <dd className="font-bold">{formatPounds(money.totalOut)}</dd>
+          </dl>
         </div>
         {pct !== null && (
           <div>
-            <div className="h-3 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
+            <div className="h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
               <div className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
             </div>
-            <p className="mt-1 text-sm text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
+            <p className="mt-1 text-xs text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
           </div>
         )}
-        <dl className="grid grid-cols-2 gap-3 border-t border-white/20 pt-4">
-          <div>
-            <dt className="text-sm text-white/75">{t("money.in")}</dt>
-            <dd className="text-xl font-bold">{formatPounds(money.totalIn)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-white/75">{t("money.out")}</dt>
-            <dd className="text-xl font-bold">{formatPounds(money.totalOut)}</dd>
-          </div>
-        </dl>
-        <p className="text-sm text-white/75">
+        <p className="text-xs text-white/75">
           {t("group.freeUntil")}: {formatDay(group.freeUntil, t.lang)}
         </p>
       </section>
@@ -88,10 +86,10 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         </div>
       )}
 
-      <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <nav className="grid grid-cols-2 gap-2">
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="flex min-h-28 flex-col items-start gap-3 rounded-3xl border border-line bg-white p-4 font-bold text-deep shadow-sm transition-shadow hover:shadow-lg">
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-2xl bg-deep text-xl text-lime">{a.icon}</span>
+          <Link key={a.href} href={a.href} className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-white p-2 text-sm font-bold text-deep shadow-sm transition-shadow hover:shadow-lg">
+            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-deep text-base text-lime">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>
         ))}
@@ -129,14 +127,14 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
       <section className="grid gap-3">
         <h2 className="text-xl font-bold">{t("dash.paidCount", { month, n: paidCount, total: members.length })}</h2>
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {members.map((m) => {
             const name = who(m.name);
             const done = paid.has(m.membershipId);
             return (
               <li key={m.membershipId} className="grid justify-items-center gap-1 text-center">
                 <span className={`rounded-full border-4 ${done ? "border-lime" : "border-line opacity-60"}`}>
-                  <Avatar name={name} image={m.image} size={48} />
+                  <Avatar name={name} image={m.image} size={36} />
                 </span>
                 <span className="w-full truncate text-sm font-semibold">{name}</span>
                 <span className="text-xs text-mute">{done ? t("dash.paid") : t("dash.notYet")}</span>

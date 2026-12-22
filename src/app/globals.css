@@ -61,6 +61,15 @@ h3 {
   }
 }
 
+/* Signed-in screens are drawn smaller than the public website, like a phone app. */
+html:has([data-app]) {
+  font-size: 87.5%;
+}
+/* Typing boxes stay at 16px: phones zoom the page in on anything smaller. */
+[data-app] :is(input:not(#proof-amount), select, textarea) {
+  font-size: 16px;
+}
+
 /* Privacy policy and terms */
 .legal h2 { margin-top: 1.25rem; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
 .legal ul { display: grid; gap: 0.4rem; padding-left: 1.25rem; list-style: disc; }

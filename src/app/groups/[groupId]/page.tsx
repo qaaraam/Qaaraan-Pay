@@ -53,7 +53,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const memberName = (name: string) => (name === "Former member" ? t("common.formerMember") : name);
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6">
+    <div className="mx-auto grid w-full max-w-2xl gap-4">
       {view !== "home" && (
         <div>
           <Link href={`/groups/${group.id}`} className="inline-flex min-h-11 items-center font-semibold underline">

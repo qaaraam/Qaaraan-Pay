@@ -89,7 +89,7 @@ export function Shell({
   ];
 
   return (
-    <div className="flex flex-1 flex-col lg:flex-row">
+    <div data-app className="flex flex-1 flex-col lg:flex-row">
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-deep px-3 py-1.5 text-white lg:hidden [&_form_button]:min-h-9">
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("nav.menu")} className="grid size-11 place-items-center rounded-lg text-3xl">
           ☰
