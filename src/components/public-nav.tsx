@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { Logo } from "@/components/logo";
 import { LangSwitch } from "@/components/lang-switch";
+import { Logo } from "@/components/logo";
 import { Menu } from "@/components/menu";
+import { NavLinks } from "@/components/nav-links";
 import { getViewer } from "@/lib/dal";
+import { OPERATOR } from "@/lib/legal";
 import { getT } from "@/i18n/server";
 import "@/app/landing.css";
 
 /**
- * Header for public pages. Full links on computers; a menu button on phones.
- * A signed-in visitor gets a link to their account instead of Sign in.
+ * Header for public pages: a thin contact bar on wider screens, then the menu, which stays on screen.
+ * A signed-in visitor gets a link to their account instead of Sign in and Create account.
  */
 export async function PublicHeader() {
   const [t, viewer] = await Promise.all([getT(), getViewer()]);
@@ -20,37 +22,69 @@ export async function PublicHeader() {
     ["/#faq", t("land.faq")],
     ["/about", t("nav.about")],
   ] as const;
-  const account = viewer ? (
-    <Link href="/account" className="lp-btn lp-gold lp-small">
-      {t("nav.myAccount")}
-    </Link>
-  ) : (
-    <Link href="/sign-in" className="lp-btn lp-gold lp-small">
-      {t("common.signIn")}
-    </Link>
-  );
-  const items = links.map(([href, label]) => (
-    <a key={href} href={href}>
-      {label}
-    </a>
-  ));
+  const main = viewer ? { href: "/account", label: t("nav.myAccount") } : { href: "/sign-up", label: t("common.createAccount") };
 
   return (
-    <header className="lp-header">
-      <div className="lp-wrap lp-bar">
-        <Link href="/" className="lp-brand">
-          <Logo size={34} />Qaaraan Pay
-        </Link>
-        <nav className="lp-links">{items}</nav>
-        <div className="lp-actions">
-          <LangSwitch />
-          {account}
-          <Menu label={t("nav.menu")}>
-            {items}
-            {!viewer && <a href="/sign-up">{t("common.createAccount")}</a>}
-          </Menu>
+    <>
+      <div className="lp-top">
+        <div className="lp-wrap">
+          <p>
+            <span aria-hidden />
+            {t("land.trust1")}
+          </p>
+          <div>
+            <a href={`tel:${OPERATOR.phoneLink}`}>{OPERATOR.phone}</a>
+            <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
+            <LangSwitch />
+          </div>
         </div>
       </div>
-    </header>
+      <header className="lp-header">
+        <div className="lp-wrap lp-bar">
+          <Link href="/" className="lp-brand">
+            <Logo size={40} />
+            <span>
+              <b>Qaaraan Pay</b>
+              <small>{t("land.tag")}</small>
+            </span>
+          </Link>
+          <nav className="lp-links">
+            <NavLinks links={[...links]} />
+          </nav>
+          <div className="lp-actions">
+            <span className="lp-lang">
+              <LangSwitch light />
+            </span>
+            {!viewer && (
+              <Link href="/sign-in" className="lp-signin">
+                {t("common.signIn")}
+              </Link>
+            )}
+            <Link href={main.href} className="lp-join">
+              {main.label}
+            </Link>
+            <Menu label={t("nav.menu")}>
+              {links.map(([href, label]) => (
+                <a key={href} href={href}>
+                  {label}
+                  <span aria-hidden>→</span>
+                </a>
+              ))}
+              <Link href={main.href} className="lp-btn lp-solid">
+                {main.label}
+              </Link>
+              {!viewer && (
+                <Link href="/sign-in" className="lp-btn lp-line">
+                  {t("common.signIn")}
+                </Link>
+              )}
+              <div className="lp-menu-lang">
+                <LangSwitch light />
+              </div>
+            </Menu>
+          </div>
+        </div>
+      </header>
+    </>
   );
 }

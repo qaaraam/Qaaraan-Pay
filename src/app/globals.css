@@ -35,11 +35,18 @@
   --color-bad-soft: #ffe9e4;
   --color-good: #00664f;
   --font-sans: var(--font-app), system-ui, sans-serif;
+  --font-display: var(--font-heading), Georgia, serif;
 }
 
 body {
   background: #ffffff;
   color: var(--color-ink);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
 }
 
 :focus-visible {

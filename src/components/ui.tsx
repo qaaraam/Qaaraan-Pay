@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LangSwitch } from "@/components/lang-switch";
 import type { ComponentProps, ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { AuthSide } from "@/components/auth-side";
 
 // Small shared building blocks. 44px+ touch targets, 16px inputs (no zoom on iPhone).
 
@@ -80,23 +81,37 @@ export function Alert({ tone = "bad", children }: { tone?: "bad" | "good" | "inf
 }
 
 export function AuthShell({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
+  const brand = (
+    <Link href="/" className="flex items-center gap-2.5 font-display text-2xl">
+      <Logo size={36} />
+      Qaaraan Pay
+    </Link>
+  );
   return (
-    <main className="flex flex-1 flex-col bg-soft">
-      <div className="bg-deep px-4 pt-4 pb-16 text-white">
-        <div className="mx-auto w-full max-w-md">
-          <div className="flex items-center justify-between gap-3">
-            <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-              <Logo size={32} />
-              Qaaraan Pay
-            </Link>
-            <LangSwitch />
+    <main className="grid flex-1 bg-soft lg:grid-cols-[0.9fr_1.1fr]">
+      <aside className="hidden flex-col bg-deep p-10 text-white lg:flex xl:p-14">
+        {brand}
+        <AuthSide />
+      </aside>
+      <div className="flex min-w-0 flex-col">
+        <div className="bg-deep px-4 pt-4 pb-16 text-white lg:bg-transparent lg:pt-8 lg:pb-0 lg:text-ink">
+          <div className="mx-auto w-full max-w-md">
+            <div className="flex items-center justify-between gap-3 lg:justify-end">
+              <div className="lg:hidden">{brand}</div>
+              <span className="lg:hidden">
+                <LangSwitch />
+              </span>
+              <span className="hidden lg:block">
+                <LangSwitch light />
+              </span>
+            </div>
+            <h1 className="mt-8 font-display text-3xl leading-tight break-words lg:mt-10 lg:text-deep">{title}</h1>
           </div>
-          <h1 className="mt-8 text-3xl leading-tight font-bold break-words">{title}</h1>
         </div>
-      </div>
-      <div className="mx-auto -mt-8 w-full max-w-md px-4 pb-10">
-        <div className="rounded-3xl bg-white p-6 shadow-lg sm:p-8">{children}</div>
-        {foot && <div className="mt-6 text-center font-semibold [&_a]:underline">{foot}</div>}
+        <div className="mx-auto -mt-8 w-full max-w-md px-4 pb-10 lg:mt-6">
+          <div className="rounded-3xl border border-line bg-white p-6 shadow-xl sm:p-8">{children}</div>
+          {foot && <div className="mt-6 text-center font-semibold [&_a]:underline">{foot}</div>}
+        </div>
       </div>
     </main>
   );

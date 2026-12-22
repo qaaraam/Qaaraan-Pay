@@ -36,40 +36,61 @@ export async function LegalPage({ title, children }: { title: string; children: 
 
 export async function SiteFooter() {
   const t = await getT();
-  const link = "inline-flex min-h-11 items-center underline break-all";
+  const columns = [
+    [t("foot.explore"), [["/", t("nav.home")], ["/#features", t("land.features")], ["/#how", t("land.how")], ["/#price", t("land.pricing")], ["/about", t("footer.about")]]],
+    [t("foot.account"), [["/sign-up", t("common.createAccount")], ["/sign-in", t("common.signIn")], ["/#faq", t("land.faq")]]],
+    [t("foot.policies"), [["/privacy", t("footer.privacy")], ["/terms", t("footer.terms")]]],
+  ] as const;
+  const link = "inline-flex min-h-9 items-center break-all hover:text-white hover:underline";
   return (
-    <footer className="border-t border-white/15 bg-deep px-4 py-8 text-white">
-      <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-[1.2fr_1fr_auto]">
-        <div className="grid content-start gap-3">
-          <p className="flex items-center gap-2 text-xl font-bold">
-            <Logo size={32} />
-            Qaaraan Pay
-          </p>
-          <address className="text-white/75 not-italic">{OPERATOR.address}</address>
+    <footer className="bg-deep text-white/75">
+      <div aria-hidden className="h-[3px] bg-gradient-to-r from-transparent via-brand to-transparent" />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-10 py-12 lg:grid-cols-[1.2fr_3fr]">
+          <div className="max-w-sm">
+            <p className="flex items-center gap-2.5 font-display text-2xl text-white">
+              <Logo size={40} />
+              Qaaraan Pay
+            </p>
+            <p className="mt-4">{t("home.title")}</p>
+            <address className="mt-3 text-sm not-italic">{OPERATOR.address}</address>
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+            {columns.map(([title, links]) => (
+              <nav key={title} aria-label={title}>
+                <p className="text-xs font-bold tracking-[0.18em] text-lime uppercase">{title}</p>
+                <ul className="mt-3">
+                  {links.map(([href, label]) => (
+                    <li key={href}>
+                      <Link href={href} className={link}>
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        <div className="grid content-start">
-          <a href={`tel:${OPERATOR.phoneLink}`} className={link}>
-            {OPERATOR.phone}
-          </a>
-          {[OPERATOR.email, OPERATOR.infoEmail].map((email) => (
-            <a key={email} href={`mailto:${email}`} className={link}>
-              {email}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <p className="font-semibold text-white">{t("foot.contact")}</p>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <a href={`tel:${OPERATOR.phoneLink}`} className={link}>
+              {OPERATOR.phone}
             </a>
-          ))}
+            {[OPERATOR.email, OPERATOR.infoEmail].map((email) => (
+              <a key={email} href={`mailto:${email}`} className={link}>
+                {email}
+              </a>
+            ))}
+          </div>
         </div>
-        <nav className="flex flex-wrap content-start gap-x-6 sm:grid" aria-label="Legal">
-          {(
-            [
-              ["/about", t("footer.about")],
-              ["/privacy", t("footer.privacy")],
-              ["/terms", t("footer.terms")],
-            ] as const
-          ).map(([href, label]) => (
-            <Link key={href} href={href} className={link}>
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-5 text-sm">
+          <p>© {new Date().getFullYear()} Qaaraan Pay</p>
+          <a href="#" className="inline-flex min-h-10 items-center rounded-full border border-white/15 px-4 hover:text-white">
+            {t("foot.top")}
+          </a>
+        </div>
       </div>
     </footer>
   );

@@ -40,10 +40,10 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
   return (
     <>
-      <section className="grid gap-4 rounded-3xl bg-deep p-6 text-white">
+      <section className="grid gap-4 rounded-3xl bg-deep bg-[radial-gradient(circle_at_90%_0%,var(--color-brand),transparent_55%)] p-6 text-white shadow-xl">
         <div>
           <p className="text-sm text-lime">{isOdayga ? t("group.youOdayga") : t("group.youMember")}</p>
-          <h1 className="text-3xl font-bold break-words">{group.name}</h1>
+          <h1 className="font-display text-3xl break-words">{group.name}</h1>
           {group.purpose && <p className="text-white/75 break-words">{group.purpose}</p>}
         </div>
         <div>
@@ -85,8 +85,8 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
       <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="flex min-h-16 items-center gap-3 rounded-3xl border border-line p-3 font-semibold hover:bg-soft">
-            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-lime text-xl text-brand">{a.icon}</span>
+          <Link key={a.href} href={a.href} className="flex min-h-28 flex-col items-start gap-3 rounded-3xl border border-line bg-white p-4 font-bold text-deep shadow-sm transition-shadow hover:shadow-lg">
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-2xl bg-deep text-xl text-lime">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>
         ))}

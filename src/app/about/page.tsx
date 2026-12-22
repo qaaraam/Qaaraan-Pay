@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui";
 import { PublicHeader } from "@/components/public-nav";
+import { CtaBand, PageHero } from "@/components/public-sections";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,36 +19,19 @@ export default async function AboutPage() {
   return (
     <>
       <PublicHeader />
-      <main className="flex flex-1 flex-col">
-        <section className="bg-deep px-4 py-12 text-white">
-          <div className="mx-auto w-full max-w-3xl">
-            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{t("about.title")}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/80">{t("about.lead")}</p>
-          </div>
-        </section>
-
-        <section className="bg-white px-4 py-12">
-          <div className="mx-auto grid w-full max-w-3xl gap-3">
+      <main className="lp">
+        <PageHero eyebrow={t("nav.about")} title={t("about.title")} intro={t("about.lead")} />
+        <section className="lp-section">
+          <div className="lp-wrap lp-about">
             {sections.map(([title, text]) => (
-              <div key={title} className="rounded-3xl bg-soft p-5">
-                <h2 className="text-xl font-bold">{t(title)}</h2>
-                <p className="mt-2 text-lg text-ink">{t(text)}</p>
-              </div>
+              <article key={title}>
+                <h2>{t(title)}</h2>
+                <p>{t(text)}</p>
+              </article>
             ))}
           </div>
         </section>
-
-        <section className="border-t border-line px-4 py-10">
-          <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-6">
-            <h2 className="text-xl font-bold">{t("about.cta")}</h2>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/sign-up">{t("common.createAccount")}</ButtonLink>
-              <ButtonLink href="/sign-in" variant="plain">
-                {t("common.signIn")}
-              </ButtonLink>
-            </div>
-          </div>
-        </section>
+        <CtaBand title={t("about.cta")} main={{ href: "/sign-up", label: t("common.createAccount") }} other={{ href: "/sign-in", label: t("common.signIn") }} />
       </main>
     </>
   );
