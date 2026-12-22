@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { LangSwitch } from "@/components/lang-switch";
 import { Menu } from "@/components/menu";
 import { getViewer } from "@/lib/dal";
@@ -38,7 +39,7 @@ export async function PublicHeader() {
     <header className="lp-header">
       <div className="lp-wrap lp-bar">
         <Link href="/" className="lp-brand">
-          <span aria-hidden>Q</span>Qaaraan Pay
+          <Logo size={34} />Qaaraan Pay
         </Link>
         <nav className="lp-links">{items}</nav>
         <div className="lp-actions">

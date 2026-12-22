@@ -1,60 +1,51 @@
-/** Original drawing for the home page: the app, a payment card and pound notes. */
-export function HeroArt({ label, example }: { label: string; example: string }) {
-  const logo = (x: number, y: number, size: number) => (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width={size} height={size} rx={size * 0.28} fill="#ffd666" />
-      <text x={size / 2} y={size * 0.73} textAnchor="middle" fontSize={size * 0.66} fontWeight="800" fill="#0a0a0c">Q</text>
-    </g>
-  );
-  const note = (x: number, y: number, turn: number, value: string, valueX = 16) => (
-    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
-      <rect width="150" height="80" rx="10" fill="#ffffff" />
-      <rect x="7" y="7" width="136" height="66" rx="6" fill="none" stroke="#c9a23f" strokeWidth="2" />
-      <circle cx="75" cy="40" r="22" fill="#ffe9ad" />
-      <text x="75" y="50" textAnchor="middle" fontSize="28" fontWeight="800" fill="#0a0a0c">£</text>
-      <text x={valueX} y="28" fontSize="14" fontWeight="800" fill="#0a0a0c">{value}</text>
-    </g>
-  );
+import { Logo } from "@/components/logo";
+
+/** Home page picture: the app's own group screen with example figures, and a payment card. */
+export function HeroArt({ label, example, balance }: { label: string; example: string; balance: string }) {
+  const rows = [
+    { name: "Amina", amount: "+£20", y: 248 },
+    { name: "Yusuf", amount: "+£20", y: 290 },
+    { name: "Hodan", amount: "+£20", y: 332 },
+  ];
   return (
-    <svg viewBox="0 0 480 440" role="img" aria-label={label} className="lp-art">
-      <circle cx="240" cy="220" r="196" fill="#ffd666" fillOpacity=".08" />
-      {note(16, 118, -16, "£20")}
-      {note(318, 70, 14, "£10", 100)}
+    <svg viewBox="0 0 460 540" role="img" aria-label={label} className="lp-art">
+      {/* App screen */}
+      <rect x="92" y="10" width="276" height="450" rx="36" fill="#26262c" />
+      <rect x="99" y="17" width="262" height="436" rx="30" fill="#ffffff" />
 
-      <rect x="118" y="16" width="244" height="408" rx="38" fill="#ffffff" />
-      <rect x="128" y="26" width="224" height="388" rx="30" fill="#141417" />
-      {logo(150, 48, 34)}
-      <text x="194" y="72" fontSize="21" fontWeight="800" fill="#ffffff">Qaaraan Pay</text>
+      <Logo x={119} y={38} size={30} />
+      <text x="159" y="59" fontSize="18" fontWeight="800" fill="#0a0d12">Qaaraan Pay</text>
 
-      <text x="240" y="132" textAnchor="middle" fontSize="40" fontWeight="800" fill="#ffd666">Bixi</text>
-      <text x="240" y="172" textAnchor="middle" fontSize="33" fontWeight="800" fill="#ffffff">Qaaraanka</text>
+      <rect x="117" y="84" width="226" height="118" rx="20" fill="#0a0a0c" />
+      <text x="135" y="112" fontSize="13" fill="#b9b9c2">{balance}</text>
+      <text x="325" y="112" textAnchor="end" fontSize="12" fill="#b9b9c2">{example}</text>
+      <text x="135" y="152" fontSize="34" fontWeight="800" fill="#ffffff">£640.00</text>
+      <rect x="135" y="172" width="190" height="7" rx="3.5" fill="#34343b" />
+      <rect x="135" y="172" width="122" height="7" rx="3.5" fill="#ffd666" />
 
-      <rect x="150" y="332" width="180" height="50" rx="25" fill="#ffd666" />
-      <text x="240" y="364" textAnchor="middle" fontSize="19" fontWeight="800" fill="#0a0a0c">Bixi £10</text>
-      <text x="240" y="402" textAnchor="middle" fontSize="13" fill="#b9b9c2">{example}</text>
-
-      {/* The payment card, held across the phone. */}
-      <g transform="translate(76 202) rotate(-8)">
-        <rect x="6" y="10" width="190" height="116" rx="14" fill="#000000" opacity=".35" />
-        <rect width="190" height="116" rx="14" fill="#ffd666" />
-        <g transform="translate(16 14)">
-          <rect width="24" height="24" rx="7" fill="#0a0a0c" />
-          <text x="12" y="18" textAnchor="middle" fontSize="16" fontWeight="800" fill="#ffd666">Q</text>
-        </g>
-        <text x="48" y="32" fontSize="17" fontWeight="800" fill="#0a0a0c">Qaaraan Pay</text>
-        <rect x="18" y="52" width="32" height="24" rx="5" fill="#ffffff" />
-        <path d="M18 64 H50 M29 52 V76 M39 52 V76" stroke="#c9a23f" strokeWidth="1.5" />
-        <path d="M62 55 q8 9 0 18 M70 50 q13 14 0 28" fill="none" stroke="#0a0a0c" strokeWidth="3" strokeLinecap="round" />
-        <text x="18" y="100" fontSize="16" fontWeight="700" letterSpacing="2" fill="#0a0a0c">•••• •••• ••••</text>
-      </g>
-
-      {[[400, 228, 30], [372, 286, 22], [426, 300, 18]].map(([x, y, r]) => (
-        <g key={x}>
-          <circle cx={x} cy={y} r={r} fill="#ffd666" />
-          <circle cx={x} cy={y} r={r! - 5} fill="none" stroke="#c9a23f" strokeWidth="2" />
-          <text x={x} y={y! + r! * 0.38} textAnchor="middle" fontSize={r! * 1.1} fontWeight="800" fill="#0a0a0c">£</text>
+      {rows.map((r) => (
+        <g key={r.name}>
+          <circle cx="133" cy={r.y - 27} r="15" fill="#f3f3f5" />
+          <text x="133" y={r.y - 22} textAnchor="middle" fontSize="13" fontWeight="700" fill="#0a0d12">{r.name[0]}</text>
+          <text x="158" y={r.y - 22} fontSize="15" fontWeight="600" fill="#0a0d12">{r.name}</text>
+          <text x="343" y={r.y - 22} textAnchor="end" fontSize="15" fontWeight="700" fill="#0a0d12">{r.amount}</text>
+          <path d={`M158 ${r.y - 6} H343`} stroke="#e2e2e7" />
         </g>
       ))}
+
+      <rect x="117" y="380" width="226" height="50" rx="25" fill="#ffd666" />
+      <text x="230" y="411" textAnchor="middle" fontSize="17" fontWeight="800" fill="#0a0a0c">Bixi Qaaraanka</text>
+
+      {/* Payment card, below the button, on the lower corner of the screen */}
+      <g transform="translate(276 416) rotate(7)">
+        <rect x="4" y="10" width="164" height="104" rx="14" fill="#000000" opacity=".25" />
+        <rect width="164" height="104" rx="14" fill="#17171b" stroke="#ffd666" strokeOpacity=".7" strokeWidth="1.5" />
+        <Logo x={14} y={14} size={22} />
+        <text x="44" y="30" fontSize="13" fontWeight="700" fill="#ffffff">Qaaraan Pay</text>
+        <rect x="14" y="47" width="28" height="21" rx="5" fill="#ffd666" />
+        <path d="M52 50 q7 7.500 0 15 M59 46 q11 11.500 0 23" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        <text x="14" y="89" fontSize="13" letterSpacing="2" fill="#d6d6dc">•••• •••• ••••</text>
+      </g>
     </svg>
   );
 }

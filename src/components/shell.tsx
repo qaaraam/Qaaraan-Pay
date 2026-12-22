@@ -6,6 +6,7 @@ import { LangSwitch } from "@/components/lang-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { Logo } from "@/components/logo";
 
 export type ShellGroup = { id: string; name: string; odayga: boolean; proofs: number };
 
@@ -79,7 +80,8 @@ export function Shell({
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("nav.menu")} className="grid size-11 place-items-center rounded-lg text-3xl">
           ☰
         </button>
-        <Link href="/" className="text-xl font-bold">
+        <Link href="/" className="flex items-center gap-2 text-xl font-bold">
+          <Logo size={32} />
           Qaaraan Pay
         </Link>
         <div className="flex items-center gap-2">
@@ -96,7 +98,8 @@ export function Shell({
         className={`${open ? "fixed inset-y-0 left-0 z-40 flex w-4/5 max-w-xs" : "hidden"} flex-col gap-5 overflow-y-auto bg-deep p-4 text-white lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-screen lg:w-72 lg:max-w-none lg:shrink-0`}
       >
         <div className="flex items-center justify-between">
-          <Link href="/" onClick={() => setOpen(false)} className="px-3 text-2xl font-bold">
+          <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 text-2xl font-bold">
+            <Logo size={32} />
             Qaaraan Pay
           </Link>
           <button type="button" onClick={() => setOpen(false)} aria-label={t("nav.closeMenu")} className="grid size-11 place-items-center rounded-lg text-2xl lg:hidden">

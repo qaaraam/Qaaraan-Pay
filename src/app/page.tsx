@@ -57,7 +57,7 @@ export default async function Home() {
                 <li>{t("land.trust3")}</li>
               </ul>
             </div>
-            <HeroArt label={t("land.heroAlt")} example={t("land.example")} />
+            <HeroArt label={t("land.heroAlt")} example={t("land.example")} balance={t("money.title")} />
           </div>
         </section>
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LEGAL_UPDATED, legalDetailsReady } from "@/lib/legal";
 import { LangSwitch } from "@/components/lang-switch";
 import { getT } from "@/i18n/server";
+import { Logo } from "@/components/logo";
 
 /** A detail still to be filled in before launch, shown so nobody mistakes it for the real thing. */
 export function Missing({ children }: { children: ReactNode }) {
@@ -14,7 +15,8 @@ export async function LegalPage({ title, children }: { title: string; children: 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 py-10">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/" className="font-bold text-deep">
+        <Link href="/" className="flex items-center gap-2 font-bold text-deep">
+          <Logo size={32} />
           Qaaraan Pay
         </Link>
         <LangSwitch light />

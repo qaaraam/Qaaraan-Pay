@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LangSwitch } from "@/components/lang-switch";
 import type { ComponentProps, ReactNode } from "react";
+import { Logo } from "@/components/logo";
 
 // Small shared building blocks. 44px+ touch targets, 16px inputs (no zoom on iPhone).
 
@@ -84,7 +85,8 @@ export function AuthShell({ title, children, foot }: { title: string; children: 
       <div className="bg-deep px-4 pt-4 pb-16 text-white">
         <div className="mx-auto w-full max-w-md">
           <div className="flex items-center justify-between gap-3">
-            <Link href="/" className="text-xl font-bold">
+            <Link href="/" className="flex items-center gap-2 text-xl font-bold">
+              <Logo size={32} />
               Qaaraan Pay
             </Link>
             <LangSwitch />
@@ -105,7 +107,8 @@ export function AppShell({ children, nav }: { children: ReactNode; nav: ReactNod
     <>
       <header className="bg-deep text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-          <Link href="/account" className="text-xl font-bold">
+          <Link href="/account" className="flex items-center gap-2 text-xl font-bold">
+            <Logo size={32} />
             Qaaraan Pay
           </Link>
           <nav className="flex flex-wrap items-center gap-1">{nav}</nav>
