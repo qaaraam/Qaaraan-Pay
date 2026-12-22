@@ -22,7 +22,7 @@ export default async function AccountPage() {
   ]);
   return (
     <div className="grid gap-6">
-      <h1 className="text-4xl leading-tight font-bold">{t("account.hello", { name: viewer.name })}</h1>
+      <h1 className="text-3xl leading-tight font-bold">{t("account.hello", { name: viewer.name })}</h1>
 
       {!viewer.twoFactorEnabled && (
         <Alert tone={isStaff(viewer.role) ? "bad" : "info"}>
@@ -34,7 +34,7 @@ export default async function AccountPage() {
       )}
 
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("profile.title")}</h2>
+        <h2 className="text-xl font-bold">{t("profile.title")}</h2>
         <p className="text-mute">{t("profile.hint")}</p>
         <AvatarUpload name={viewer.name} image={viewer.image ?? null} />
       </section>
@@ -53,7 +53,7 @@ export default async function AccountPage() {
       </dl>
 
       <section className="grid gap-4 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{groups.length === 1 ? t("account.yourGroup") : t("account.yourGroups")}</h2>
+        <h2 className="text-xl font-bold">{groups.length === 1 ? t("account.yourGroup") : t("account.yourGroups")}</h2>
         {groups.length ? (
           <ul className="grid gap-3">
             {groups.map((g) => (
@@ -76,7 +76,7 @@ export default async function AccountPage() {
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("account.emailsTitle")}</h2>
+        <h2 className="text-xl font-bold">{t("account.emailsTitle")}</h2>
         <p className="text-mute">{t("account.emailsText")}</p>
         <form action={setChatEmailsAction} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="on" value={prefs.chatEmails ? "0" : "1"} />
@@ -88,7 +88,7 @@ export default async function AccountPage() {
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("account.dataTitle")}</h2>
+        <h2 className="text-xl font-bold">{t("account.dataTitle")}</h2>
         <p className="text-mute">{t("account.dataText")}</p>
         <div className="flex flex-wrap gap-3">
           <a href="/account/data" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 py-2 font-semibold hover:bg-soft">

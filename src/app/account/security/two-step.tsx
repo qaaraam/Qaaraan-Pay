@@ -63,7 +63,7 @@ export function TwoStep({ enabled }: { enabled: boolean }) {
   return (
     <section className="grid gap-4 rounded-2xl border border-line p-6">
       <div>
-        <h2 className="text-2xl font-bold">{t("twoStep.title")}</h2>
+        <h2 className="text-xl font-bold">{t("twoStep.title")}</h2>
         <p className="mt-1 text-mute">{t("twoStep.text")}</p>
       </div>
 

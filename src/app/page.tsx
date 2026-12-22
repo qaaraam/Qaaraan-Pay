@@ -22,7 +22,7 @@ export default async function Home() {
         <section className="bg-deep text-white">
           <div className="mx-auto grid w-full max-w-5xl items-center gap-10 px-4 py-12 md:grid-cols-[1.3fr_1fr]">
             <div>
-              <h1 className="text-4xl leading-[1.05] font-bold sm:text-5xl">{t("home.title")}</h1>
+              <h1 className="text-3xl leading-[1.05] font-bold sm:text-4xl">{t("home.title")}</h1>
               <p className="mt-5 max-w-xl text-lg text-lime">{t("home.lead")}</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <ButtonLink href="/sign-up" className="!bg-lime !text-ink">
@@ -46,7 +46,7 @@ export default async function Home() {
 
         <section className="bg-white px-4 py-14">
           <div className="mx-auto w-full max-w-5xl">
-            <h2 className="text-3xl font-bold">{t("home.howTitle")}</h2>
+            <h2 className="text-xl font-bold">{t("home.howTitle")}</h2>
             <ol className="mt-8 grid gap-6 sm:grid-cols-3">
               {steps.map(([title, text]) => (
                 <li key={title} className="rounded-2xl border border-line p-6">
@@ -61,7 +61,7 @@ export default async function Home() {
         <section className="bg-soft px-4 py-14">
           <div className="mx-auto grid w-full max-w-5xl items-center gap-6 sm:grid-cols-[1fr_auto]">
             <div>
-              <h2 className="text-3xl font-bold">{t("home.ctaTitle")}</h2>
+              <h2 className="text-xl font-bold">{t("home.ctaTitle")}</h2>
               <p className="mt-2 max-w-xl text-mute">{t("home.ctaText")}</p>
             </div>
             <div className="flex flex-wrap gap-3">

@@ -50,7 +50,7 @@ export default async function ChatPage({ params }: PageProps<"/groups/[groupId]/
                 {m.text === null ? (
                   <p className="italic opacity-80">{m.deleted ? deleted(m.deleted) : ""}</p>
                 ) : (
-                  <p className="text-[17px] break-words whitespace-pre-wrap">{m.text}</p>
+                  <p className="text-base break-words whitespace-pre-wrap">{m.text}</p>
                 )}
                 <div className="flex items-center justify-between gap-3">
                   <span className={`text-xs ${m.mine ? "text-white/80" : "text-mute"}`}>{formatWhen(m.at, t.lang)}</span>

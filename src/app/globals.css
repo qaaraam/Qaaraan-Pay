@@ -2,14 +2,33 @@
 
 /* Qaaraan Pay colours: deep green, lime, white, coral for warnings. Same look as the demo. */
 @theme {
-  --color-deep: #00463c;
-  --color-deep-2: #0b5c50;
-  --color-lime: #e6f5c8;
+  /* One type scale for every page: change sizes here, not on single screens. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.05;
+  --color-deep: #0a0a0c;
+  --color-deep-2: #2a2a31;
+  --color-lime: #ffd666;
   --color-coral: #ff6f59;
-  --color-ink: #0c211d;
-  --color-mute: #4d625d;
-  --color-line: #d6dfdc;
-  --color-soft: #eff5f2;
+  --color-ink: #0a0d12;
+  --color-mute: #4f4f59;
+  --color-line: #e2e2e7;
+  --color-soft: #f3f3f5;
   --color-bad: #b3301a;
   --color-bad-soft: #ffe3dd;
   --color-good: #00664f;

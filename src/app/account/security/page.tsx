@@ -15,7 +15,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   const { required } = await searchParams;
   return (
     <div className="grid gap-8">
-      <h1 className="text-4xl leading-tight font-bold">{t("security.title")}</h1>
+      <h1 className="text-3xl leading-tight font-bold">{t("security.title")}</h1>
       {required === "staff" && !viewer.twoFactorEnabled && <Alert>{t("security.staffNeed")}</Alert>}
       <TwoStep enabled={viewer.twoFactorEnabled} />
       <ChangePassword />

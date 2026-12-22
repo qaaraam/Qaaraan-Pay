@@ -8,7 +8,9 @@ import { CorrectEntry, DecideProof, ProofForm, StatementUpload } from "../money-
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
 
-export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded: LoadedGroup }) {
+export type MoneyView = "proofs" | "upload" | "pay" | "statement";
+
+export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; loaded: LoadedGroup; view: MoneyView }) {
   const t = await getT();
   // Bank and proof dates are stored at midnight UTC.
   const day = (d: Date) => formatDay(d, t.lang, { tz: "UTC" });
@@ -28,8 +30,9 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
 
   return (
     <>
+      {view === "statement" && (
       <section className="grid gap-4 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("money.title")}</h2>
+        <h2 className="text-xl font-bold">{t("money.title")}</h2>
         <p className="text-5xl font-bold tracking-tight">{signed(money.balance)}</p>
         {pct !== null && (
           <div>
@@ -68,10 +71,11 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
           </p>
         )}
       </section>
+      )}
 
-      {isOdayga && (
+      {view === "proofs" && isOdayga && (
         <section className="grid gap-4 rounded-2xl border border-line p-6">
-          <h2 className="text-2xl font-bold">{t("money.proofsTitle", { n: waiting.length })}</h2>
+          <h2 className="text-xl font-bold">{t("money.proofsTitle", { n: waiting.length })}</h2>
           {waiting.length === 0 ? (
             <p className="text-mute">{t("money.nothing")}</p>
           ) : (
@@ -96,15 +100,16 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
         </section>
       )}
 
-      {isOdayga && (
-        <section id="statement" className="grid gap-3 rounded-2xl border border-line p-6 scroll-mt-20">
-          <h2 className="text-2xl font-bold">{t("money.addStatement")}</h2>
+      {view === "upload" && isOdayga && (
+        <section className="grid gap-3 rounded-2xl border border-line p-6">
+          <h2 className="text-xl font-bold">{t("money.addStatement")}</h2>
           <StatementUpload groupId={group.id} />
         </section>
       )}
 
+      {view === "pay" && (
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("money.iPaid")}</h2>
+        <h2 className="text-xl font-bold">{t("money.iPaid")}</h2>
         <ProofForm groupId={group.id} reference={memberReference(me.membershipId)} />
         {proofs.some((p) => p.mine) && (
           <>
@@ -132,9 +137,11 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
           </p>
         )}
       </section>
+      )}
 
+      {view === "statement" && (
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("money.statement")}</h2>
+        <h2 className="text-xl font-bold">{t("money.statement")}</h2>
         {money.entries.length === 0 ? (
           <p className="text-mute">{t("money.empty")}</p>
         ) : (
@@ -181,6 +188,7 @@ export async function MoneySection({ viewer, loaded }: { viewer: Viewer; loaded:
           </ul>
         )}
       </section>
+      )}
     </>
   );
 }

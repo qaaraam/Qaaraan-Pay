@@ -8,6 +8,15 @@ import type { Dict } from "./en";
  */
 export const so: Dict = {
   // Header, footer, banner
+  // English until the Somali for these is approved.
+  "nav.menu": "Menu",
+  "nav.closeMenu": "Close menu",
+  "dash.start": "Get your group started",
+  "dash.paidCount": "{month}: {n} of {total} paid",
+  "dash.paid": "Paid",
+  "dash.notYet": "Not yet",
+  "dash.latest": "Latest",
+  "dash.seeAll": "See all",
   "nav.account": "Akoonka",
   "nav.security": "Ammaanka",
   "nav.staff": "Shaqaalaha",

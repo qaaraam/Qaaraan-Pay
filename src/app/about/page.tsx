@@ -22,7 +22,7 @@ export default async function AboutPage() {
       <main className="flex flex-1 flex-col">
         <section className="bg-deep px-4 py-12 text-white">
           <div className="mx-auto w-full max-w-3xl">
-            <h1 className="text-4xl leading-tight font-bold sm:text-5xl">{t("about.title")}</h1>
+            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{t("about.title")}</h1>
             <p className="mt-5 max-w-xl text-lg text-lime">{t("about.lead")}</p>
           </div>
         </section>
@@ -31,7 +31,7 @@ export default async function AboutPage() {
           <div className="mx-auto grid w-full max-w-3xl gap-8">
             {sections.map(([title, text]) => (
               <div key={title}>
-                <h2 className="text-2xl font-bold text-deep">{t(title)}</h2>
+                <h2 className="text-xl font-bold text-deep">{t(title)}</h2>
                 <p className="mt-2 text-lg text-ink">{t(text)}</p>
               </div>
             ))}
@@ -40,7 +40,7 @@ export default async function AboutPage() {
 
         <section className="bg-soft px-4 py-12">
           <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-6">
-            <h2 className="text-2xl font-bold">{t("about.cta")}</h2>
+            <h2 className="text-xl font-bold">{t("about.cta")}</h2>
             <div className="flex flex-wrap gap-3">
               <ButtonLink href="/sign-up">{t("common.createAccount")}</ButtonLink>
               <ButtonLink href="/sign-in" variant="plain">

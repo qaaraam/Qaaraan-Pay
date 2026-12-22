@@ -10,7 +10,7 @@ export default async function ClosedPage() {
   const t = await getT();
   return (
     <main className="mx-auto grid max-w-xl gap-4 px-5 py-16">
-      <h1 className="text-4xl font-bold">{t("closed.title")}</h1>
+      <h1 className="text-3xl font-bold">{t("closed.title")}</h1>
       <p className="text-lg">{t("closed.text")}</p>
       <Link href="/" className="font-semibold underline">
         {t("closed.home")}

@@ -4,6 +4,14 @@
  */
 export const en = {
   // Header, footer, banner
+  "nav.menu": "Menu",
+  "nav.closeMenu": "Close menu",
+  "dash.start": "Get your group started",
+  "dash.paidCount": "{month}: {n} of {total} paid",
+  "dash.paid": "Paid",
+  "dash.notYet": "Not yet",
+  "dash.latest": "Latest",
+  "dash.seeAll": "See all",
   "nav.account": "Account",
   "nav.security": "Security",
   "nav.staff": "Staff",

@@ -17,9 +17,9 @@ export default async function ClosePage() {
   const blocker = await closeBlocker(viewer);
   return (
     <div className="grid max-w-2xl gap-6">
-      <h1 className="text-4xl font-bold">{t("close.title")}</h1>
+      <h1 className="text-3xl font-bold">{t("close.title")}</h1>
       <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-2xl font-bold">{t("close.what")}</h2>
+        <h2 className="text-xl font-bold">{t("close.what")}</h2>
         <ul className="grid list-disc gap-2 pl-5">
           <li>{t("close.l1")}</li>
           <li>{t("close.l2")}</li>

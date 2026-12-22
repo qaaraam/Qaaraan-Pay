@@ -17,7 +17,7 @@ export async function LegalPage({ title, children }: { title: string; children: 
       <Link href="/" className="font-bold text-deep">
         Qaaraan Pay
       </Link>
-      <h1 className="mt-6 text-4xl font-bold">{title}</h1>
+      <h1 className="mt-6 text-3xl font-bold">{title}</h1>
       <p className="mt-2 text-mute">Last updated {LEGAL_UPDATED}</p>
       {t.lang === "so" && <p className="mt-4 rounded-lg bg-soft px-4 py-3 font-semibold">{t("legal.englishOnly")}</p>}
       {!legalDetailsReady() && (

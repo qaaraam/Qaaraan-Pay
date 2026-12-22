@@ -36,7 +36,7 @@ export function ChangePassword() {
 
   return (
     <section className="grid gap-4 rounded-2xl border border-line p-6">
-      <h2 className="text-2xl font-bold">{t("pw.title")}</h2>
+      <h2 className="text-xl font-bold">{t("pw.title")}</h2>
       <form onSubmit={onSubmit} className="grid max-w-sm gap-3">
         <Field label={t("pw.current")} name="current" id="current" type="password" required autoComplete="current-password" />
         <Field label={t("reset.new")} name="new" id="new" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
