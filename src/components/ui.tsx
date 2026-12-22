@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LangSwitch } from "@/components/lang-switch";
 import type { ComponentProps, ReactNode } from "react";
 
 // Small shared building blocks. 44px+ touch targets, 16px inputs (no zoom on iPhone).
@@ -81,9 +82,12 @@ export function AuthShell({ title, children, foot }: { title: string; children: 
   return (
     <main className="flex flex-1 flex-col bg-deep px-4 py-10 sm:py-16">
       <div className="mx-auto w-full max-w-md">
-        <Link href="/" className="mb-6 inline-block text-xl font-bold text-white">
-          Qaaraan Pay
-        </Link>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Link href="/" className="text-xl font-bold text-white">
+            Qaaraan Pay
+          </Link>
+          <LangSwitch />
+        </div>
         <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
           <h1 className="mb-6 text-3xl leading-tight font-bold">{title}</h1>
           {children}

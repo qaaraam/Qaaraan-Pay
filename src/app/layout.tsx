@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { SiteFooter } from "@/components/legal";
 import { emailOff } from "@/lib/config";
 import { LangProvider } from "@/i18n/client";
+import { somaliOn } from "@/i18n/config";
 import { dictFor, getT } from "@/i18n/server";
 import "./globals.css";
 
@@ -21,7 +22,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={t.lang} className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-base">
-        <LangProvider lang={t.lang} dict={dictFor(t.lang)}>
+        <LangProvider lang={t.lang} dict={dictFor(t.lang)} somali={somaliOn()}>
           {emailOff && <p className="bg-coral px-4 py-2 text-center font-semibold text-ink">{t("banner.testMode")}</p>}
           {children}
           <SiteFooter />

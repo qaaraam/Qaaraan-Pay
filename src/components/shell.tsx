@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { LangSwitch } from "@/components/lang-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/ui";
 import { useT } from "@/i18n/client";
 
-export type ShellGroup = { id: string; name: string; odayga: boolean };
+export type ShellGroup = { id: string; name: string; odayga: boolean; proofs: number };
 
-/** Signed-in layout: a sidebar on computers, a menu button and drawer on phones, and tabs inside a group. */
+/** Signed-in layout: a sidebar on computers, and a menu button with the same sidebar on phones. */
 export function Shell({
   name,
   image,
@@ -29,6 +30,18 @@ export function Shell({
   const groupId = /^\/groups\/([0-9a-f-]{36})/.exec(path)?.[1];
   const current = groups.find((g) => g.id === groupId) ?? (groups.length === 1 ? groups[0] : undefined);
   const here = current ? `/groups/${current.id}` : "";
+
+  // While the phone menu is open, Escape closes it and the page behind stays still.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const item = (href: string, label: string, on: boolean) => (
     <Link
@@ -52,19 +65,11 @@ export function Shell({
         item(`${here}/chat`, t("group.chat"), path === `${here}/chat`),
         ...(current.odayga
           ? [
+              item(`${here}?view=proofs`, t("money.proofsTitle", { n: current.proofs }), at("proofs")),
               item(`${here}?view=upload`, t("money.addStatement"), at("upload")),
               item(`${here}?view=details`, t("group.detailsTitle"), at("details")),
             ]
           : []),
-      ]
-    : [];
-
-  const tabs = current
-    ? [
-        { href: here, label: t("nav.home"), on: at(null) },
-        { href: `${here}?view=statement`, label: t("money.statement"), on: at("statement") },
-        { href: `${here}?view=members`, label: t("group.members"), on: at("members") },
-        { href: `${here}/chat`, label: t("group.chat"), on: path === `${here}/chat` },
       ]
     : [];
 
@@ -77,9 +82,12 @@ export function Shell({
         <Link href="/account" className="text-xl font-bold">
           Qaaraan Pay
         </Link>
-        <Link href="/account" aria-label={t("nav.account")} className="rounded-full">
-          <Avatar name={name} image={image} size={40} />
-        </Link>
+        <div className="flex items-center gap-2">
+          <LangSwitch />
+          <Link href="/account" aria-label={t("nav.account")} className="rounded-full">
+            <Avatar name={name} image={image} size={40} />
+          </Link>
+        </div>
       </header>
 
       {open && <div aria-hidden onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" />}
@@ -101,32 +109,26 @@ export function Shell({
           </span>
           <p className="font-semibold break-words">{name}</p>
         </div>
-        {groupLinks.length > 0 && <nav className="grid gap-1">{groupLinks}</nav>}
+        <div className="hidden px-3 lg:block">
+          <LangSwitch />
+        </div>
+        {current && (
+          <nav className="grid gap-1">
+            <p className="px-3 text-sm text-lime break-words">{current.name}</p>
+            {groupLinks}
+          </nav>
+        )}
         <nav className="mt-auto grid gap-1 border-t border-white/20 pt-3">
           {groups.length > 1 && groups.map((g) => item(`/groups/${g.id}`, g.name, false))}
           {item("/account", t("nav.account"), path === "/account")}
           {item("/account/security", t("nav.security"), path === "/account/security")}
           {staff && item("/staff", t("nav.staff"), path.startsWith("/staff"))}
-          <SignOutButton />
+          <SignOutButton className="flex min-h-12 items-center rounded-xl px-3 text-lg text-white hover:bg-white/10" />
         </nav>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 lg:px-8 lg:py-8">{children}</main>
-        {groupId && tabs.length > 0 && (
-          <nav className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-line bg-white lg:hidden">
-            {tabs.map((tab) => (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={tab.on ? "page" : undefined}
-                className={`grid min-h-14 place-items-center border-t-4 px-1 text-center text-sm leading-tight break-words ${tab.on ? "border-deep font-bold" : "border-transparent text-mute"}`}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
-        )}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LangSwitch } from "@/components/lang-switch";
 import { ButtonLink } from "@/components/ui";
 import { getViewer } from "@/lib/dal";
 import { getT } from "@/i18n/server";
@@ -16,6 +17,7 @@ export async function PublicHeader() {
           Qaaraan Pay
         </Link>
         <nav className="flex flex-wrap items-center gap-1">
+          <LangSwitch />
           <Link href="/" className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10">
             {t("nav.home")}
           </Link>
