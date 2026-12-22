@@ -31,16 +31,18 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
   const paidCount = members.filter((m) => paid.has(m.membershipId)).length;
   const pct = group.goalPence ? Math.max(0, Math.min(100, Math.round((money.balance / group.goalPence) * 100))) : null;
 
+  // On phones only the pages that are not on the bottom bar get a button here.
   const actions = [
-    { href: `${base}?view=pay`, icon: "+", label: t("money.iPaid") },
+    { href: `${base}?view=pay`, icon: "+", label: t("money.iPaid"), inBar: true },
     ...(isOdayga
       ? [
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
           { href: `${base}?view=upload`, icon: "↑", label: t("money.addStatement") },
+          { href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: money.pendingProofs > 0 },
         ]
       : []),
-    { href: `${base}?view=members`, icon: "◎", label: isOdayga ? t("group.jumpInvite") : t("group.members") },
-    { href: `${base}/chat`, icon: "✉", label: unread ? `${t("group.chat")} (${t("group.newCount", { n: unread })})` : t("group.chat") },
+    { href: `${base}?view=members`, icon: "◎", label: isOdayga ? t("group.jumpInvite") : t("group.members"), inBar: true },
+    { href: `${base}/chat`, icon: "✉", label: unread ? `${t("group.chat")} (${t("group.newCount", { n: unread })})` : t("group.chat"), inBar: true },
   ];
 
   return (
@@ -86,20 +88,14 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         </div>
       )}
 
-      <nav className="grid grid-cols-2 gap-2">
+      <nav className={`grid grid-cols-2 gap-2 ${isOdayga ? "" : "max-lg:hidden"}`}>
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-white p-2 text-sm font-bold text-deep shadow-sm transition-shadow hover:shadow-lg">
+          <Link key={a.href} href={a.href} className={`${"inBar" in a ? "hidden lg:flex" : "flex"} min-h-12 items-center gap-2 rounded-2xl border p-2 text-sm font-bold shadow-sm transition-shadow hover:shadow-lg ${"alert" in a && a.alert ? "border-bad bg-bad-soft text-bad" : "border-line bg-white text-deep"}`}>
             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-deep text-base text-lime">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>
         ))}
       </nav>
-
-      {isOdayga && money.pendingProofs > 0 && (
-        <Link href={`${base}?view=proofs`} className="flex min-h-14 items-center rounded-2xl bg-bad-soft p-4 font-bold text-bad">
-          {t("money.proofsTitle", { n: money.pendingProofs })}
-        </Link>
-      )}
 
       {myProofs.length > 0 && (
         <Link href={`${base}?view=pay`} className="flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-2xl bg-soft p-4 font-semibold">

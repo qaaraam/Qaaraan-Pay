@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alert, Avatar, ButtonLink } from "@/components/ui";
+import { SignOutButton } from "@/components/sign-out-button";
 import { requireViewer } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { setChatEmailsAction } from "./email-actions";
@@ -132,6 +133,9 @@ export default async function AccountPage() {
           </ButtonLink>
         </div>
       </section>
+
+      {/* Phones have no side menu, so sign out lives here. Computers have it in the sidebar. */}
+      <SignOutButton className="flex min-h-12 items-center justify-center rounded-full border border-line bg-white px-6 font-bold text-deep lg:hidden" />
 
       {isStaff(viewer.role) && viewer.twoFactorEnabled && (
         <ButtonLink href="/staff" className="justify-self-start">

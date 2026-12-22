@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Dahir: no side menu on phones. Bottom bar is Home, Statement, I paid in, Group chat, Members (Account is the photo in the header). Home has buttons only for pages not on the bar (Record money out, Add a bank statement, Proofs to check). Sign out is on the Account page. Computers keep the sidebar.
 - 22 Dec 2026: "Group details" moved out of the side menu to the Account page, under the group, for the odayga only.
 - 22 Dec 2026: On phones the side menu no longer repeats the bottom bar pages (Home, Statement, I paid in, Group chat, Account). Computers still list them in the sidebar, as they have no bottom bar.
 - 22 Dec 2026: Group chat opens a chat list like WhatsApp (Everyone, then each person, with the count of people, last message and unread). The typing box shows only after tapping one (`?to=everyone` or `?to=<member>`). This replaces the "Send to" row.
