@@ -1,48 +1,58 @@
-/** Original drawing for the home page: members around one shared balance. */
+/** Original drawing for the home page: the app, a payment card and pound notes. */
 export function HeroArt({ label, example }: { label: string; example: string }) {
-  const people = [
-    { x: 74, y: 96, skin: "#8d5a3b", top: "#ffd666", cover: "#2a2a31" },
-    { x: 406, y: 82, skin: "#6f4330", top: "#ffffff", cover: "" },
-    { x: 56, y: 300, skin: "#5d3826", top: "#b9b9c2", cover: "" },
-    { x: 420, y: 292, skin: "#9a6644", top: "#ffd666", cover: "#ffffff" },
-  ];
+  const logo = (x: number, y: number, size: number) => (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={size} height={size} rx={size * 0.28} fill="#ffd666" />
+      <text x={size / 2} y={size * 0.73} textAnchor="middle" fontSize={size * 0.66} fontWeight="800" fill="#0a0a0c">Q</text>
+    </g>
+  );
+  const note = (x: number, y: number, turn: number, value: string, valueX = 16) => (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <rect width="150" height="80" rx="10" fill="#ffffff" />
+      <rect x="7" y="7" width="136" height="66" rx="6" fill="none" stroke="#c9a23f" strokeWidth="2" />
+      <circle cx="75" cy="40" r="22" fill="#ffe9ad" />
+      <text x="75" y="50" textAnchor="middle" fontSize="28" fontWeight="800" fill="#0a0a0c">£</text>
+      <text x={valueX} y="28" fontSize="14" fontWeight="800" fill="#0a0a0c">{value}</text>
+    </g>
+  );
   return (
-    <svg viewBox="0 0 480 400" role="img" aria-label={label} className="lp-art">
-      <circle cx="240" cy="200" r="172" fill="none" stroke="#ffd666" strokeOpacity=".35" strokeWidth="2" strokeDasharray="4 10" />
-      <rect x="138" y="42" width="204" height="326" rx="34" fill="#ffffff" />
-      <rect x="148" y="52" width="184" height="306" rx="26" fill="#f3f3f5" />
-      <rect x="160" y="70" width="160" height="112" rx="18" fill="#0a0a0c" />
-      <text x="174" y="96" fill="#b9b9c2" fontSize="13">{example}</text>
-      <text x="174" y="134" fill="#ffffff" fontSize="32" fontWeight="800">£640.00</text>
-      <rect x="174" y="152" width="132" height="8" rx="4" fill="#34343b" />
-      <rect x="174" y="152" width="74" height="8" rx="4" fill="#ffd666" />
-      {[198, 242, 286].map((y, i) => (
-        <g key={y}>
-          <rect x="160" y={y} width="160" height="36" rx="12" fill="#ffffff" />
-          <circle cx="180" cy={y + 18} r="9" fill={["#ffd666", "#0a0a0c", "#b9b9c2"][i]} />
-          <rect x="196" y={y + 11} width="54" height="6" rx="3" fill="#0a0a0c" />
-          <rect x="196" y={y + 22} width="34" height="5" rx="2.5" fill="#c9c9d0" />
-          <text x="310" y={y + 23} textAnchor="end" fontSize="13" fontWeight="700" fill="#0a0a0c">+£{[50, 40, 25][i]}</text>
+    <svg viewBox="0 0 480 440" role="img" aria-label={label} className="lp-art">
+      <circle cx="240" cy="220" r="196" fill="#ffd666" fillOpacity=".08" />
+      {note(16, 118, -16, "£20")}
+      {note(318, 70, 14, "£10", 100)}
+
+      <rect x="118" y="16" width="244" height="408" rx="38" fill="#ffffff" />
+      <rect x="128" y="26" width="224" height="388" rx="30" fill="#141417" />
+      {logo(150, 48, 34)}
+      <text x="194" y="72" fontSize="21" fontWeight="800" fill="#ffffff">Qaaraan Pay</text>
+
+      <text x="240" y="132" textAnchor="middle" fontSize="40" fontWeight="800" fill="#ffd666">Bixi</text>
+      <text x="240" y="172" textAnchor="middle" fontSize="33" fontWeight="800" fill="#ffffff">Qaaraanka</text>
+
+      <rect x="150" y="332" width="180" height="50" rx="25" fill="#ffd666" />
+      <text x="240" y="364" textAnchor="middle" fontSize="19" fontWeight="800" fill="#0a0a0c">Bixi £10</text>
+      <text x="240" y="402" textAnchor="middle" fontSize="13" fill="#b9b9c2">{example}</text>
+
+      {/* The payment card, held across the phone. */}
+      <g transform="translate(76 202) rotate(-8)">
+        <rect x="6" y="10" width="190" height="116" rx="14" fill="#000000" opacity=".35" />
+        <rect width="190" height="116" rx="14" fill="#ffd666" />
+        <g transform="translate(16 14)">
+          <rect width="24" height="24" rx="7" fill="#0a0a0c" />
+          <text x="12" y="18" textAnchor="middle" fontSize="16" fontWeight="800" fill="#ffd666">Q</text>
         </g>
-      ))}
-      {people.map((p) => (
-        <g key={p.x + "-" + p.y} transform={`translate(${p.x} ${p.y})`}>
-          <circle r="46" fill={p.top} />
-          <clipPath id={`c${p.x}${p.y}`}>
-            <circle r="46" />
-          </clipPath>
-          <g clipPath={`url(#c${p.x}${p.y})`}>
-            {p.cover && <path d="M-27 40 C-30 -10 -22 -36 0 -36 C22 -36 30 -10 27 40 Z" fill={p.cover} />}
-            <ellipse cy="44" rx="34" ry="26" fill={p.cover || "#2a2a31"} />
-            <circle cy="-6" r="17" fill={p.skin} />
-            {!p.cover && <path d="M-18 -9 C-18 -30 18 -30 18 -9 C8 -18 -8 -18 -18 -9 Z" fill="#151515" />}
-          </g>
-        </g>
-      ))}
-      {[[118, 196], [366, 188], [112, 374]].map(([x, y]) => (
+        <text x="48" y="32" fontSize="17" fontWeight="800" fill="#0a0a0c">Qaaraan Pay</text>
+        <rect x="18" y="52" width="32" height="24" rx="5" fill="#ffffff" />
+        <path d="M18 64 H50 M29 52 V76 M39 52 V76" stroke="#c9a23f" strokeWidth="1.5" />
+        <path d="M62 55 q8 9 0 18 M70 50 q13 14 0 28" fill="none" stroke="#0a0a0c" strokeWidth="3" strokeLinecap="round" />
+        <text x="18" y="100" fontSize="16" fontWeight="700" letterSpacing="2" fill="#0a0a0c">•••• •••• ••••</text>
+      </g>
+
+      {[[400, 228, 30], [372, 286, 22], [426, 300, 18]].map(([x, y, r]) => (
         <g key={x}>
-          <circle cx={x} cy={y} r="17" fill="#ffd666" />
-          <text x={x} y={y! + 7} textAnchor="middle" fontSize="20" fontWeight="800" fill="#0a0a0c">£</text>
+          <circle cx={x} cy={y} r={r} fill="#ffd666" />
+          <circle cx={x} cy={y} r={r! - 5} fill="none" stroke="#c9a23f" strokeWidth="2" />
+          <text x={x} y={y! + r! * 0.38} textAnchor="middle" fontSize={r! * 1.1} fontWeight="800" fill="#0a0a0c">£</text>
         </g>
       ))}
     </svg>

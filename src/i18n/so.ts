@@ -26,7 +26,7 @@ export const so: Dict = {
   "land.trust1": "We never hold your money",
   "land.trust2": "Every change is shown",
   "land.trust3": "English and Somali",
-  "land.heroAlt": "A group of people paying into one shared balance",
+  "land.heroAlt": "Qaaraan Pay on a phone with a payment card and pound notes. Bixi Qaaraanka.",
   "land.example": "Example",
   "land.inAccount": "In the group account",
   "land.featTitle": "Everything your group needs",

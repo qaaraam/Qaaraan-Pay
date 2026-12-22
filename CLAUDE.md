@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: New hero drawing: phone with the Qaaraan Pay logo, "Bixi Qaaraanka" (Dahir's wording), a payment card, pound notes and coins.
 - 22 Dec 2026: Signed-in logo and a "Website home page" sidebar link lead to `/`; signed-in visitors see "My account" on the home page buttons; hero drawing uses only black, gold, white and grey. `nav.website` is English in `so.ts` until approved.
 - 22 Dec 2026: New public header (full links, phone menu) and home page: drawn hero picture, features, how it works, who it is for, safety, price, questions, closing call (`page.tsx`, `landing.css`, `hero-art.tsx`). New `land.*` lines are English in `so.ts` until the Somali is approved.
 - 22 Dec 2026: New design applied to every page: pill buttons, soft inputs, one card shape, new home, about, sign-in, account and statement layouts.
