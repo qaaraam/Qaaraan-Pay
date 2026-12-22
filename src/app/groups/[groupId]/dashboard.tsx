@@ -127,21 +127,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         </Link>
       )}
 
-      {isOdayga && members.length === 1 && money.entries.length === 0 && (
-        <section className="grid gap-3 rounded-3xl border-2 border-deep p-5">
-          <h2 className="text-xl font-bold">{t("dash.start")}</h2>
-          {!loaded.feeDue && (
-            <Link href={`${base}?view=members`} className="flex min-h-12 items-center rounded-xl bg-soft px-4 font-semibold">
-              1. {t("group.inviteTitle")}
-            </Link>
-          )}
-          <Link href={`${base}?view=upload`} className="flex min-h-12 items-center rounded-xl bg-soft px-4 font-semibold">
-            {loaded.feeDue ? 1 : 2}. {t("money.addStatement")}
-          </Link>
-        </section>
-      )}
-
-      {money.entries.length > 0 && <MoneyChart months={months} />}
+      <MoneyChart months={months} empty={money.entries.length === 0} />
 
       <section className="grid gap-3">
         <h2 className="text-xl font-bold">{t("dash.paidCount", { month, n: paidCount, total: members.length })}</h2>

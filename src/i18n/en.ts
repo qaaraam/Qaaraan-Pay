@@ -13,6 +13,7 @@ export const en = {
   "dash.notYet": "Not yet",
   "dash.latest": "Latest",
   "dash.chart": "Money each month",
+  "dash.chartEmpty": "No money yet. The chart appears here when money is recorded.",
   "dash.balanceTrend": "Balance",
   "dash.monthUp": "{amount} this month",
   "dash.monthDown": "{amount} this month",

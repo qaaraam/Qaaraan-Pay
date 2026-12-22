@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Dahir: removed the "Get your group started" card from Home (invite is on Members, the bank statement has its own button). The chart box always shows, with a "no money yet" line when empty.
 - 22 Dec 2026: Members page shows the members first; "Invite people" is a button at the top that opens a small panel.
 - 22 Dec 2026: Home redesigned: balance with this month's rise or fall, money in and out cards, a monthly chart (in/out bars and balance candles, green up, red down) with a figures table. New lines are English in `so.ts` until approved. `tests/monthly.test.ts` not yet run.
 - 22 Dec 2026: Bottom bar for the odayga is Home, Statement, Group chat, Members, Proofs (with a count); "I paid in" is a button on Home. Members keep "I paid in" in the fifth place, as they cannot check proofs.

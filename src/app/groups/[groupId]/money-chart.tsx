@@ -8,8 +8,16 @@ const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p
  * Two small charts over the same months: money in and out as bars, and the balance as candles
  * (from the start of the month to its end, green when it rose, red when it fell).
  */
-export async function MoneyChart({ months }: { months: Month[] }) {
+export async function MoneyChart({ months, empty }: { months: Month[]; empty: boolean }) {
   const t = await getT();
+  if (empty) {
+    return (
+      <section className="grid gap-1 rounded-3xl border border-line bg-white p-4 shadow-sm">
+        <h2 className="text-base font-bold">{t("dash.chart")}</h2>
+        <p className="text-sm text-mute">{t("dash.chartEmpty")}</p>
+      </section>
+    );
+  }
   const locale = t.lang === "so" ? "so" : "en-GB";
   const name = (key: string) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
 
