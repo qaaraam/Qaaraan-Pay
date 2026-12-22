@@ -1,44 +1,54 @@
 import Link from "next/link";
 import { LangSwitch } from "@/components/lang-switch";
-import { ButtonLink } from "@/components/ui";
+import { Menu } from "@/components/menu";
 import { getViewer } from "@/lib/dal";
 import { getT } from "@/i18n/server";
+import "@/app/landing.css";
 
 /**
- * Header for public pages (home, about). Signed-out visitors see Sign in / Create an
- * account; a signed-in visitor sees a link straight back to their account instead.
+ * Header for public pages. Full links on computers; a menu button on phones.
+ * A signed-in visitor gets a link to their account instead of Sign in.
  */
 export async function PublicHeader() {
   const [t, viewer] = await Promise.all([getT(), getViewer()]);
+  const links = [
+    ["/", t("nav.home")],
+    ["/#features", t("land.features")],
+    ["/#how", t("land.how")],
+    ["/#price", t("land.pricing")],
+    ["/#faq", t("land.faq")],
+    ["/about", t("nav.about")],
+  ] as const;
+  const account = viewer ? (
+    <Link href="/account" className="lp-btn lp-gold lp-small">
+      {t("nav.myAccount")}
+    </Link>
+  ) : (
+    <Link href="/sign-in" className="lp-btn lp-gold lp-small">
+      {t("common.signIn")}
+    </Link>
+  );
+  const items = links.map(([href, label]) => (
+    <a key={href} href={href}>
+      {label}
+    </a>
+  ));
+
   return (
-    <header className="bg-deep text-white">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-        <Link href="/" className="text-xl font-bold">
-          Qaaraan Pay
+    <header className="lp-header">
+      <div className="lp-wrap lp-bar">
+        <Link href="/" className="lp-brand">
+          <span aria-hidden>Q</span>Qaaraan Pay
         </Link>
-        <nav className="flex flex-wrap items-center gap-1">
+        <nav className="lp-links">{items}</nav>
+        <div className="lp-actions">
           <LangSwitch />
-          <Link href="/" className="hidden rounded-lg sm:block px-3 py-2 font-semibold text-lime hover:bg-white/10">
-            {t("nav.home")}
-          </Link>
-          <Link href="/about" className="hidden rounded-lg sm:block px-3 py-2 font-semibold text-lime hover:bg-white/10">
-            {t("nav.about")}
-          </Link>
-          {viewer ? (
-            <ButtonLink href="/account" className="!bg-lime !text-ink">
-              {t("nav.myAccount")}
-            </ButtonLink>
-          ) : (
-            <>
-              <Link href="/sign-in" className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10">
-                {t("common.signIn")}
-              </Link>
-              <ButtonLink href="/sign-up" className="hidden !bg-lime !text-ink sm:inline-flex">
-                {t("common.createAccount")}
-              </ButtonLink>
-            </>
-          )}
-        </nav>
+          {account}
+          <Menu label={t("nav.menu")}>
+            {items}
+            {!viewer && <a href="/sign-up">{t("common.createAccount")}</a>}
+          </Menu>
+        </div>
       </div>
     </header>
   );
