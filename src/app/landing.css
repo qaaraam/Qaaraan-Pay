@@ -43,7 +43,7 @@
 
 .lp { flex: 1; }
 .lp h1, .lp h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; }
-.lp h1 { font-size: 2.5rem; line-height: 1.06; }
+.lp h1 { font-size: 2.5rem; line-height: 1.06; text-wrap: balance; }
 .lp h2 { font-size: 1.875rem; line-height: 1.2; color: #0b1f4d; }
 .lp h3 { font-size: 1.0625rem; font-weight: 700; color: #0b1f4d; }
 .lp section[id] { scroll-margin-top: 4.5rem; }
@@ -142,9 +142,25 @@
   .lp-lang { display: none; }
 }
 @media (min-width: 64rem) {
-  .lp h1 { font-size: 3.5rem; }
-  .lp-hero { padding: 4.5rem 0 7rem; }
-  .lp-hero-grid { grid-template-columns: 1.2fr 0.8fr; gap: 3.5rem; }
+  /* Laptops are wide but short: the whole first screen, card included, has to fit. */
+  .lp h1 { font-size: 2.75rem; }
+  .lp-hero { padding: 2.25rem 0 4.5rem; }
+  .lp-hero h1 { margin-top: 1rem; }
+  .lp-hero-grid { grid-template-columns: 1fr 22rem; gap: 3.5rem; }
+  .lp-lead { margin-top: 0.75rem; font-size: 1rem; }
+  .lp-cta { margin-top: 1.25rem; }
+  .lp-hero .lp-cta .lp-btn { flex: 0 1 13rem; min-height: 2.75rem; }
+  .lp-trust { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 1.25rem; font-size: 0.875rem; }
+  .lp-card { padding: 1.25rem; border-radius: 1.25rem; }
+  .lp-card-head { margin-bottom: 0.6rem; }
+  .lp-card h2 { font-size: 1.25rem; }
+  .lp-count { width: 3.25rem; height: 3.25rem; border-radius: 0.75rem; font-size: 1.0625rem; }
+  .lp-balance { font-size: 1.875rem; }
+  .lp-rows { margin: 0.5rem 0 0.75rem; font-size: 0.9375rem; }
+  .lp-rows li { padding: 0.4rem 0; }
+  .lp-rows i { width: 1.875rem; height: 1.875rem; font-size: 0.8125rem; }
+  .lp-card .lp-btn { min-height: 2.5rem; }
+  .lp-stats { margin-top: -2rem; }
   .lp-stats dl { grid-template-columns: repeat(4, 1fr); }
   .lp-features { grid-template-columns: repeat(3, 1fr); }
   .lp-for { grid-template-columns: repeat(4, 1fr); }

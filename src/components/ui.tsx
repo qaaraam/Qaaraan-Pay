@@ -105,10 +105,10 @@ export function AuthShell({ title, children, foot }: { title: string; children: 
                 <LangSwitch light />
               </span>
             </div>
-            <h1 className="mt-8 font-display text-3xl leading-tight break-words lg:mt-10 lg:text-deep">{title}</h1>
+            <h1 className="mt-8 font-display text-3xl leading-tight break-words lg:mt-2 lg:text-deep">{title}</h1>
           </div>
         </div>
-        <div className="mx-auto -mt-8 w-full max-w-md px-4 pb-10 lg:mt-6">
+        <div className="mx-auto -mt-8 w-full max-w-md px-4 pb-10 lg:mt-4">
           <div className="rounded-3xl border border-line bg-white p-6 shadow-xl sm:p-8">{children}</div>
           {foot && <div className="mt-6 text-center font-semibold [&_a]:underline">{foot}</div>}
         </div>
