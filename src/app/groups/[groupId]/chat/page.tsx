@@ -26,7 +26,7 @@ export default async function ChatPage({ params }: PageProps<"/groups/[groupId]/
   const deleted = (text: string) => (text === "Deleted by the sender" ? t("chat.deletedSender") : t("chat.removedOdayga"));
 
   return (
-    <div className="grid gap-4">
+    <div className="mx-auto grid w-full max-w-3xl gap-4">
       <div>
         <Link href={`/groups/${groupId}`} className="inline-flex min-h-11 items-center font-semibold text-deep underline">
           ← {loaded.group.name}

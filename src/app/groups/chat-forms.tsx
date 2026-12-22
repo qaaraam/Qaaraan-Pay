@@ -52,10 +52,10 @@ export function ChatBox({ groupId, max }: { groupId: string; max: number }) {
               form.current?.requestSubmit();
             }
           }}
-          className="block min-h-12 w-full rounded-lg border border-mute/50 bg-white px-3 py-2 text-[16px]"
+          className="block min-h-12 w-full rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-3 text-base"
           placeholder={t("chat.placeholder")}
         />
-        <Button type="submit" disabled={pending || !text.trim()} className="min-h-12 shrink-0 rounded-lg px-4 font-semibold">
+        <Button type="submit" disabled={pending || !text.trim()} className="min-h-12 shrink-0 rounded-full px-5 font-semibold">
           {pending ? "…" : t("chat.send")}
         </Button>
       </div>

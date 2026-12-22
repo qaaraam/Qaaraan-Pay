@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ClosedPage() {
   const t = await getT();
   return (
-    <main className="mx-auto grid max-w-xl gap-4 px-5 py-16">
+    <main className="mx-auto my-10 grid w-[calc(100%-2rem)] max-w-xl gap-4 rounded-3xl bg-soft p-6">
       <h1 className="text-3xl font-bold">{t("closed.title")}</h1>
       <p className="text-lg">{t("closed.text")}</p>
       <Link href="/" className="font-semibold underline">

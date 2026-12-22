@@ -15,7 +15,7 @@ export async function BillingSection({ groupId, access, paid }: { groupId: strin
     return paid === "1" ? <Alert tone="good">{t("bill.thanksWent")}</Alert> : null;
   }
   return (
-    <section className="grid gap-3 rounded-2xl border border-line p-6">
+    <section className="grid gap-3 rounded-3xl border border-line p-6">
       <h2 className="text-xl font-bold">{t("bill.title", { monthly })}</h2>
       {paid === "1" && <Alert tone="good">{t("bill.thanksSet")}</Alert>}
       {paid === "0" && <Alert>{t("bill.notFinished")}</Alert>}
@@ -44,7 +44,7 @@ export async function BillingSection({ groupId, access, paid }: { groupId: strin
 export async function FeeSection({ groupId, paid }: { groupId: string; paid: string | undefined }) {
   const t = await getT();
   return (
-    <section className="grid gap-3 rounded-2xl border-2 border-deep p-6">
+    <section className="grid gap-3 rounded-3xl border-2 border-deep p-6">
       <h2 className="text-xl font-bold">{t("fee.title")}</h2>
       {paid === "0" && <Alert>{t("bill.notFinished")}</Alert>}
       <p>{t("fee.text", { monthly })}</p>

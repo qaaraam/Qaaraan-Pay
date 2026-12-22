@@ -18,7 +18,7 @@ export default async function NewGroupPage() {
   const t = await getT();
 
   return (
-    <div className="grid max-w-xl gap-6">
+    <div className="mx-auto grid w-full max-w-3xl gap-6">
       <div>
         <h1 className="text-3xl leading-tight font-bold">{t("newGroup.title")}</h1>
         <p className="mt-2 text-mute">{t("newGroup.text")}</p>

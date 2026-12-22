@@ -18,10 +18,10 @@ export async function PublicHeader() {
         </Link>
         <nav className="flex flex-wrap items-center gap-1">
           <LangSwitch />
-          <Link href="/" className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10">
+          <Link href="/" className="hidden rounded-lg sm:block px-3 py-2 font-semibold text-lime hover:bg-white/10">
             {t("nav.home")}
           </Link>
-          <Link href="/about" className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10">
+          <Link href="/about" className="hidden rounded-lg sm:block px-3 py-2 font-semibold text-lime hover:bg-white/10">
             {t("nav.about")}
           </Link>
           {viewer ? (
@@ -33,7 +33,7 @@ export async function PublicHeader() {
               <Link href="/sign-in" className="rounded-lg px-3 py-2 font-semibold text-lime hover:bg-white/10">
                 {t("common.signIn")}
               </Link>
-              <ButtonLink href="/sign-up" className="!bg-lime !text-ink">
+              <ButtonLink href="/sign-up" className="hidden !bg-lime !text-ink sm:inline-flex">
                 {t("common.createAccount")}
               </ButtonLink>
             </>

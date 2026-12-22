@@ -31,29 +31,29 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
   return (
     <>
       {view === "statement" && (
-      <section className="grid gap-4 rounded-2xl border border-line p-6">
+      <section className="grid gap-4 rounded-3xl bg-deep p-6 text-white">
         <h2 className="text-xl font-bold">{t("money.title")}</h2>
         <p className="text-5xl font-bold tracking-tight">{signed(money.balance)}</p>
         {pct !== null && (
           <div>
-            <div className="h-4 overflow-hidden rounded-full bg-soft" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
-              <div className="h-full rounded-full bg-deep" style={{ width: `${pct}%` }} />
+            <div className="h-4 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t("money.progress")}>
+              <div className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
             </div>
-            <p className="mt-1 text-mute">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
+            <p className="mt-1 text-white/75">{t("money.ofGoal", { pct, goal: formatPounds(group.goalPence!) })}</p>
           </div>
         )}
         <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-soft p-3">
-            <dt className="text-sm text-mute">{t("money.in")}</dt>
+          <div className="rounded-2xl bg-white/10 p-4">
+            <dt className="text-sm text-white/75">{t("money.in")}</dt>
             <dd className="text-xl font-bold">{formatPounds(money.totalIn)}</dd>
           </div>
-          <div className="rounded-xl bg-soft p-3">
-            <dt className="text-sm text-mute">{t("money.out")}</dt>
+          <div className="rounded-2xl bg-white/10 p-4">
+            <dt className="text-sm text-white/75">{t("money.out")}</dt>
             <dd className="text-xl font-bold">{formatPounds(money.totalOut)}</dd>
           </div>
         </dl>
         {!money.bank ? (
-          <p className="text-mute">{t("money.noBank")}</p>
+          <p className="text-white/75">{t("money.noBank")}</p>
         ) : money.bank.differs ? (
           <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-4 text-red-900">
             <p className="font-bold">{t("money.disagree")}</p>
@@ -63,7 +63,7 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
             </p>
           </div>
         ) : (
-          <p className="text-mute">
+          <p className="text-white/75">
             {money.bank.balance === null
               ? t("money.noBalanceCol", { when: when(money.bank.uploadedAt) })
               : t("money.matches", { amount: signed(money.bank.balance), date: day(money.bank.upTo!) })}
@@ -74,7 +74,7 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "proofs" && isOdayga && (
-        <section className="grid gap-4 rounded-2xl border border-line p-6">
+        <section className="grid gap-4 rounded-3xl border border-line p-6">
           <h2 className="text-xl font-bold">{t("money.proofsTitle", { n: waiting.length })}</h2>
           {waiting.length === 0 ? (
             <p className="text-mute">{t("money.nothing")}</p>
@@ -101,14 +101,14 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "upload" && isOdayga && (
-        <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <section className="grid gap-3 rounded-3xl border border-line p-6">
           <h2 className="text-xl font-bold">{t("money.addStatement")}</h2>
           <StatementUpload groupId={group.id} />
         </section>
       )}
 
       {view === "pay" && (
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{t("money.iPaid")}</h2>
         <ProofForm groupId={group.id} reference={memberReference(me.membershipId)} />
         {proofs.some((p) => p.mine) && (
@@ -140,7 +140,7 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       )}
 
       {view === "statement" && (
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{t("money.statement")}</h2>
         {money.entries.length === 0 ? (
           <p className="text-mute">{t("money.empty")}</p>

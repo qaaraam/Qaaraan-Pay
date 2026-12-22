@@ -18,7 +18,7 @@ export default async function ClosePage() {
   return (
     <div className="grid max-w-2xl gap-6">
       <h1 className="text-3xl font-bold">{t("close.title")}</h1>
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{t("close.what")}</h2>
         <ul className="grid list-disc gap-2 pl-5">
           <li>{t("close.l1")}</li>
@@ -37,7 +37,7 @@ export default async function ClosePage() {
       {blocker ? (
         <Alert>{t.msg(blocker)}</Alert>
       ) : (
-        <section className="grid gap-4 rounded-2xl border border-bad/40 p-6">
+        <section className="grid gap-4 rounded-3xl border border-bad/40 p-6">
           <CloseForm word={CLOSE_WORD} />
         </section>
       )}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Alert, ButtonLink } from "@/components/ui";
+import { Alert, Avatar, ButtonLink } from "@/components/ui";
 import { requireViewer } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { setChatEmailsAction } from "./email-actions";
@@ -21,8 +21,29 @@ export default async function AccountPage() {
     db.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { chatEmails: true } }),
   ]);
   return (
-    <div className="grid gap-6">
-      <h1 className="text-3xl leading-tight font-bold">{t("account.hello", { name: viewer.name })}</h1>
+    <div className="mx-auto grid w-full max-w-3xl gap-6">
+      <section className="grid gap-4 rounded-3xl bg-deep p-6 text-white">
+        <div className="flex items-center gap-4">
+          <span className="rounded-full ring-2 ring-lime">
+            <Avatar name={viewer.name} image={viewer.image} size={64} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-3xl leading-tight font-bold break-words">{t("account.hello", { name: viewer.name })}</h1>
+            <p className="break-all text-white/75">{viewer.email}</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 border-t border-white/20 pt-4">
+          {[
+            [t("account.twoStep"), viewer.twoFactorEnabled ? t("account.on") : t("account.off")],
+            [t("account.type"), t(`role.${viewer.role}`)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-white/75">{label}</dt>
+              <dd className="text-lg font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {!viewer.twoFactorEnabled && (
         <Alert tone={isStaff(viewer.role) ? "bad" : "info"}>
@@ -33,32 +54,13 @@ export default async function AccountPage() {
         </Alert>
       )}
 
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
-        <h2 className="text-xl font-bold">{t("profile.title")}</h2>
-        <p className="text-mute">{t("profile.hint")}</p>
-        <AvatarUpload name={viewer.name} image={viewer.image ?? null} />
-      </section>
-
-      <dl className="grid gap-4 rounded-2xl bg-soft p-6 sm:grid-cols-3">
-        {[
-          [t("common.email"), viewer.email],
-          [t("account.twoStep"), viewer.twoFactorEnabled ? t("account.on") : t("account.off")],
-          [t("account.type"), t(`role.${viewer.role}`)],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-mute">{label}</dt>
-            <dd className="text-lg font-semibold break-all">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <section className="grid gap-4 rounded-2xl border border-line p-6">
+      <section className="grid gap-4 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{groups.length === 1 ? t("account.yourGroup") : t("account.yourGroups")}</h2>
         {groups.length ? (
           <ul className="grid gap-3">
             {groups.map((g) => (
               <li key={g.id}>
-                <a href={`/groups/${g.id}`} className="flex min-h-14 items-center justify-between gap-3 rounded-xl bg-soft px-4 py-3 hover:bg-lime">
+                <a href={`/groups/${g.id}`} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-4 hover:bg-lime">
                   <span className="text-lg font-semibold break-words">{g.name}</span>
                   <span className="shrink-0 text-sm text-mute">{g.role === "ODAYGA" ? t("role.odayga") : t("role.member")} →</span>
                 </a>
@@ -75,23 +77,29 @@ export default async function AccountPage() {
         )}
       </section>
 
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
+        <h2 className="text-xl font-bold">{t("profile.title")}</h2>
+        <p className="text-mute">{t("profile.hint")}</p>
+        <AvatarUpload name={viewer.name} image={viewer.image ?? null} />
+      </section>
+
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{t("account.emailsTitle")}</h2>
         <p className="text-mute">{t("account.emailsText")}</p>
         <form action={setChatEmailsAction} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="on" value={prefs.chatEmails ? "0" : "1"} />
           <p className="font-semibold">{prefs.chatEmails ? t("account.chatEmailsOn") : t("account.chatEmailsOff")}</p>
-          <button type="submit" className="min-h-11 rounded-lg border border-mute/50 px-3 py-2 font-semibold">
+          <button type="submit" className="min-h-11 rounded-full border border-mute/50 px-5 py-2 font-bold">
             {prefs.chatEmails ? t("account.switchOff") : t("account.switchOn")}
           </button>
         </form>
       </section>
 
-      <section className="grid gap-3 rounded-2xl border border-line p-6">
+      <section className="grid gap-3 rounded-3xl border border-line p-6">
         <h2 className="text-xl font-bold">{t("account.dataTitle")}</h2>
         <p className="text-mute">{t("account.dataText")}</p>
         <div className="flex flex-wrap gap-3">
-          <a href="/account/data" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 py-2 font-semibold hover:bg-soft">
+          <a href="/account/data" className="inline-flex min-h-12 items-center rounded-full border border-line bg-white px-6 py-2 font-bold hover:bg-soft">
             {t("account.download")}
           </a>
           <ButtonLink href="/account/close" variant="plain">

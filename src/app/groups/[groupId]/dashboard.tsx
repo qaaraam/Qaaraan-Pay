@@ -74,7 +74,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       </section>
 
       {money.bank?.differs && (
-        <div role="alert" className="rounded-2xl border-2 border-bad bg-bad-soft p-4 text-bad">
+        <div role="alert" className="rounded-3xl border-2 border-bad bg-bad-soft p-4 text-bad">
           <p className="font-bold">{t("money.disagree")}</p>
           <p className="mt-1">
             {t("money.disagreeText", { bank: signed(money.bank.balance!), date: day(money.bank.upTo!), app: signed(money.bank.confirmed) })}{" "}
@@ -85,7 +85,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
 
       <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {actions.map((a) => (
-          <Link key={a.href} href={a.href} className="flex min-h-16 items-center gap-3 rounded-2xl border border-line p-3 font-semibold hover:bg-soft">
+          <Link key={a.href} href={a.href} className="flex min-h-16 items-center gap-3 rounded-3xl border border-line p-3 font-semibold hover:bg-soft">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-lime text-xl">{a.icon}</span>
             <span className="min-w-0 break-words">{a.label}</span>
           </Link>
@@ -109,7 +109,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       )}
 
       {isOdayga && members.length === 1 && money.entries.length === 0 && (
-        <section className="grid gap-3 rounded-2xl border-2 border-deep p-5">
+        <section className="grid gap-3 rounded-3xl border-2 border-deep p-5">
           <h2 className="text-xl font-bold">{t("dash.start")}</h2>
           {!loaded.feeDue && (
             <Link href={`${base}?view=members`} className="flex min-h-12 items-center rounded-xl bg-soft px-4 font-semibold">

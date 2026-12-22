@@ -12,7 +12,7 @@ export function Button({ variant = "main", className = "", ...props }: Component
   }[variant];
   return (
     <button
-      className={`min-h-11 rounded-lg px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
+      className={`min-h-12 rounded-full px-6 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`}
       {...props}
     />
   );
@@ -20,7 +20,7 @@ export function Button({ variant = "main", className = "", ...props }: Component
 
 export function ButtonLink({ variant = "main", className = "", ...props }: ComponentProps<typeof Link> & { variant?: "main" | "plain" }) {
   const look = variant === "main" ? "bg-deep text-white hover:bg-deep-2" : "border border-line bg-white text-ink hover:bg-soft";
-  return <Link className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 font-semibold ${look} ${className}`} {...props} />;
+  return <Link className={`inline-flex min-h-12 items-center justify-center rounded-full px-6 py-2 text-center font-bold ${look} ${className}`} {...props} />;
 }
 
 export function Field({ label, hint, ...props }: ComponentProps<"input"> & { label: string; hint?: string }) {
@@ -28,7 +28,7 @@ export function Field({ label, hint, ...props }: ComponentProps<"input"> & { lab
     <label className="block font-semibold">
       {label}
       <input
-        className="mt-1.5 block min-h-12 w-full rounded-lg border border-mute/50 bg-white px-3 text-[16px] font-normal"
+        className="mt-1.5 block min-h-12 w-full rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 text-base font-normal"
         {...props}
       />
       {hint && <span className="mt-1 block text-sm font-normal text-mute">{hint}</span>}
@@ -80,19 +80,21 @@ export function Alert({ tone = "bad", children }: { tone?: "bad" | "good" | "inf
 
 export function AuthShell({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
   return (
-    <main className="flex flex-1 flex-col bg-deep px-4 py-10 sm:py-16">
-      <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <Link href="/" className="text-xl font-bold text-white">
-            Qaaraan Pay
-          </Link>
-          <LangSwitch />
+    <main className="flex flex-1 flex-col bg-soft">
+      <div className="bg-deep px-4 pt-4 pb-16 text-white">
+        <div className="mx-auto w-full max-w-md">
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/" className="text-xl font-bold">
+              Qaaraan Pay
+            </Link>
+            <LangSwitch />
+          </div>
+          <h1 className="mt-8 text-3xl leading-tight font-bold break-words">{title}</h1>
         </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
-          <h1 className="mb-6 text-3xl leading-tight font-bold">{title}</h1>
-          {children}
-        </div>
-        {foot && <div className="mt-6 text-center text-lime">{foot}</div>}
+      </div>
+      <div className="mx-auto -mt-8 w-full max-w-md px-4 pb-10">
+        <div className="rounded-3xl bg-white p-6 shadow-lg sm:p-8">{children}</div>
+        {foot && <div className="mt-6 text-center font-semibold [&_a]:underline">{foot}</div>}
       </div>
     </main>
   );

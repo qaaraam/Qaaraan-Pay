@@ -20,7 +20,7 @@ function Message({ state }: { state: FormState }) {
   return <Alert tone={state.ok ? "good" : "bad"}>{state.message}</Alert>;
 }
 
-const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
+const small = "min-h-11 rounded-full px-5 py-2 font-bold";
 
 export function GroupDetailsForm({
   groupId,
@@ -42,7 +42,7 @@ export function GroupDetailsForm({
           maxLength={300}
           rows={3}
           defaultValue={initial?.purpose}
-          className="mt-1.5 block w-full rounded-lg border border-mute/50 bg-white px-3 py-2 text-[16px] font-normal"
+          className="mt-1.5 block w-full rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-3 text-base font-normal"
         />
       </label>
       <Field
@@ -72,7 +72,7 @@ export function InviteBox({ groupId, link, expires, uses }: { groupId: string; l
     <div className="grid gap-3">
       {link ? (
         <>
-          <p className="rounded-lg bg-soft p-3 font-mono text-sm break-all">{link}</p>
+          <p className="rounded-2xl bg-soft p-3 font-mono text-sm break-all">{link}</p>
           <p className="text-sm text-mute">
             {uses === 1 ? t("inv.infoOne", { date: expires ?? "" }) : t("inv.infoMany", { date: expires ?? "", n: uses })}
           </p>

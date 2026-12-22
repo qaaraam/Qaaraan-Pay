@@ -31,7 +31,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     const paused = await pausedIn(viewer, groupId);
     if (!paused) notFound();
     return (
-      <section className="grid gap-4 rounded-2xl border-2 border-deep p-6">
+      <section className="grid gap-4 rounded-3xl border-2 border-deep p-6">
         <h1 className="text-3xl font-bold break-words">{paused.name}</h1>
         <p className="text-lg">{t("group.paused")}</p>
         <PayButton groupId={groupId} kind="monthly" label={t("group.payMonthly")} />
@@ -89,7 +89,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       {view === "members" && (
         <>
           {isOdayga && !loaded.feeDue && (
-            <section className="grid gap-3 rounded-2xl border border-line p-6">
+            <section className="grid gap-3 rounded-3xl border border-line p-6">
               <h2 className="text-xl font-bold">{t("group.inviteTitle")}</h2>
               <p className="text-mute">{t("group.inviteText")}</p>
               <InviteBox
@@ -101,7 +101,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             </section>
           )}
 
-          <section className="grid gap-3 rounded-2xl border border-line p-6">
+          <section className="grid gap-3 rounded-3xl border border-line p-6">
             <h2 className="text-xl font-bold">{t("group.membersTitle", { n: members.length })}</h2>
             <ul className="grid gap-2">
               {members.map((m) => (
@@ -125,7 +125,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           </section>
 
           {!isOdayga && (
-            <section className="grid gap-3 rounded-2xl border border-line p-6">
+            <section className="grid gap-3 rounded-3xl border border-line p-6">
               <h2 className="text-xl font-bold">{t("group.leaveTitle")}</h2>
               <LeaveGroup groupId={group.id} />
             </section>
@@ -134,7 +134,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       )}
 
       {view === "details" && (
-        <section className="grid gap-3 rounded-2xl border border-line p-6">
+        <section className="grid gap-3 rounded-3xl border border-line p-6">
           <h2 className="text-xl font-bold">{t("group.detailsTitle")}</h2>
           <GroupDetailsForm
             groupId={group.id}

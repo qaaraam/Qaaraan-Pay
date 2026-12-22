@@ -11,8 +11,8 @@ function Message({ state }: { state: FormState }) {
   return <Alert tone={state.ok ? "good" : "bad"}>{state.message}</Alert>;
 }
 
-const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
-const input = "mt-1.5 block w-full rounded-lg border border-mute/50 bg-white px-3 py-2 text-[16px] font-normal";
+const small = "min-h-11 rounded-full px-5 py-2 font-bold";
+const input = "mt-1.5 block w-full rounded-3xl border border-mute/40 bg-soft focus:bg-white px-4 py-3 text-base font-normal";
 const MAX_SIDE = 2000;
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -68,7 +68,7 @@ export function ProofForm({ groupId, reference }: { groupId: string; reference: 
       }}
     >
       <input type="hidden" name="groupId" value={groupId} />
-      <p className="rounded-lg bg-soft p-3">{rich(t("pf.payInto"), { ref: <strong className="font-mono">{reference}</strong> })}</p>
+      <p className="rounded-2xl bg-soft p-3">{rich(t("pf.payInto"), { ref: <strong className="font-mono">{reference}</strong> })}</p>
       <Field label={t("pf.amount")} name="amount" id="proof-amount" inputMode="decimal" required hint={t("pf.amountHint")} />
       <Field label={t("pf.date")} name="paidOn" id="proof-date" type="date" required defaultValue={today()} max={today()} />
       <Field label={t("pf.note")} name="note" id="proof-note" maxLength={200} hint={t("pf.noteHint")} />
@@ -142,7 +142,7 @@ export function StatementUpload({ groupId }: { groupId: string }) {
         <input name="file" type="file" accept=".csv,text/csv" required className={input} />
         <span className="mt-1 block text-sm font-normal text-mute">{t("st.hint")}</span>
       </label>
-      <p className="rounded-lg bg-soft p-3 text-sm text-mute">{t("st.columns")}</p>
+      <p className="rounded-2xl bg-soft p-3 text-sm text-mute">{t("st.columns")}</p>
       <Message state={state} />
       <Button type="submit" disabled={pending}>
         {pending ? t("st.reading") : t("st.button")}

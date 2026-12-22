@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: New design applied to every page: pill buttons, soft inputs, one card shape, new home, about, sign-in, account and statement layouts.
 - 22 Dec 2026: Language button moved from the footer to every header; footer is links only; bottom tabs removed so the sidebar is the one menu (now with group name and proofs to check).
 - 22 Dec 2026: Black and gold design chosen. One type scale in `globals.css`. Signed-in sidebar and phone menu (`src/components/shell.tsx`), tabs inside a group, a group home (`dashboard.tsx`) with who has paid this calendar month, and `?view=` screens for statement, pay, members, upload, proofs and details. Eight new `dash.*`/`nav.*` lines are English in `so.ts` until the Somali is approved. The profile photo and statement-columns Somali lines added the same day still need approval too.
 - 22 Dec 2026: Profile photo: anyone can set a small photo on `/account` (cropped to a square in the browser, stored as a data: URL in the user's own `image` column, no new table). Shown next to the person's name in the header, the group's member list, and group chat. Not shown to staff, who deliberately see minimal identifying information. The bank statement upload box now also states which columns it reads, so it is clearer before someone tries.
