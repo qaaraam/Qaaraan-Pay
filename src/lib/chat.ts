@@ -26,9 +26,18 @@ function conversation(me: string, withId: string | null) {
 }
 
 function tidy(text: string) {
+  const body = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!body) throw new GroupError("Write a message first.");
+  if (body.length > MAX_MESSAGE) throw new GroupError(`A message can be at most ${MAX_MESSAGE} characters.`);
+  return body;
+}
+
+/** `to` is a member's id for a private message, or null for the whole group. */
+export async function postMessage(viewer: Viewer, groupId: string, text: string, to: string | null = null, replyTo: string | null = null) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded) throw new GroupError("You are not in this group.");
   const body = tidy(text);
   if (to !== null && !canMessage(loaded, to)) throw new GroupError("Choose someone who is in the group now.");
-  if (body.length > MAX_MESSAGE) throw new GroupError(`A message can be at most ${MAX_MESSAGE} characters.`);
   const recent = await db.message.count({
     where: { membershipId: loaded.me.membershipId, createdAt: { gte: new Date(Date.now() - 60_000) } },
   });
@@ -91,10 +100,9 @@ export async function readChat(loaded: LoadedGroup, withId: string | null = null
   const odayga = loaded.members.find((m) => m.role === "ODAYGA")?.membershipId;
   const quotedIds = rows.flatMap((m) => (m.replyToId ? [m.replyToId] : []));
   const quoted = new Map(
-    (quotedIds.length ? await db.message.findMany({ where: { id: { in: quotedIds }, groupId: loaded.group.id, ...which } }) : []).map((q) => [
-      q.id,
-      { who: names.get(q.membershipId) ?? "Former member", text: q.deletedAt ? null : loaded.cipher.dec("message", q.bodyEnc) },
-    ]),
+    (await db.message.findMany({ where: { id: { in: quotedIds }, groupId: loaded.group.id, ...which } })).map(
+      (q) => [q.id, { who: names.get(q.membershipId) ?? "Former member", text: q.deletedAt ? null : loaded.cipher.dec("message", q.bodyEnc) }] as const,
+    ),
   );
   const editableSince = Date.now() - EDIT_MINUTES * 60_000;
   return rows.reverse().map((m) => ({
