@@ -1,16 +1,14 @@
-/** The Qaaraan Pay mark: five people whose shoulders make one circle. */
+/** The Qaaraan Pay mark: two hands holding money together. */
+const HAND = "M4.5 18C4.5 16.2 7.7 16.2 7.7 18L7.9 24.5C8 26 9.2 26.6 10.5 27.2L12.2 25C12 23.2 13.6 22.4 14.8 23.6L17.6 26.6C18.7 27.8 19.3 29.2 19.3 30.8V35H12V33.4L6.8 29.6C5.2 28.4 4.6 26.8 4.6 25Z";
+
 export function Logo({ size = 36, x, y }: { size?: number; x?: number; y?: number }) {
   return (
     <svg x={x} y={y} width={size} height={size} viewBox="0 0 40 40" aria-hidden focusable="false" style={{ flexShrink: 0 }}>
       <rect width="40" height="40" rx="11" fill="#ffd666" />
-      <g fill="#0a0a0c">
-        <circle cx="20.00" cy="6.60" r="2.9" />
-        <circle cx="32.74" cy="15.86" r="2.9" />
-        <circle cx="27.88" cy="30.84" r="2.9" />
-        <circle cx="12.12" cy="30.84" r="2.9" />
-        <circle cx="7.26" cy="15.86" r="2.9" />
-      </g>
-      <path d="M16.28 12.69 A8.2 8.2 0 0 1 23.72 12.69 M25.80 14.20 A8.2 8.2 0 0 1 28.10 21.28 M27.31 23.72 A8.2 8.2 0 0 1 21.28 28.10 M18.72 28.10 A8.2 8.2 0 0 1 12.69 23.72 M11.90 21.28 A8.2 8.2 0 0 1 14.20 14.20" fill="none" stroke="#0a0a0c" strokeWidth="3.6" strokeLinecap="round" />
+      <path d={HAND} fill="#0a0a0c" />
+      <path d={HAND} fill="#0a0a0c" transform="matrix(-1 0 0 1 40 0)" />
+      <circle cx="20" cy="13.5" r="8.5" fill="#0a0a0c" />
+      <path d="M23 10.6C22 8.6 18.2 9 18.2 12.2V17.6M16 14H21.6M16 17.8H24" fill="none" stroke="#ffd666" strokeWidth="1.9" strokeLinecap="round" />
     </svg>
   );
 }

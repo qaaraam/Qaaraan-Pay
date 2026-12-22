@@ -82,7 +82,7 @@ export function Shell({
         </button>
         <Link href="/" className="flex items-center gap-2 text-xl font-bold">
           <Logo size={32} />
-          Qaaraan Pay
+          <span className="max-[439px]:sr-only">Qaaraan Pay</span>
         </Link>
         <div className="flex items-center gap-2">
           <LangSwitch />

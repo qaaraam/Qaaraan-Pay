@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 22 Dec 2026: Logo is now two hands holding money. Dahir's contact details are in `legal.ts` (address, 07751 558462, support@ and info@qaaraan-pay.com) and the footer. **The domain qaaraan-pay.com is not bought yet, so those emails do not work**; ICO number still empty.
 - 22 Dec 2026: New logo (`logo.tsx`, `app/icon.svg`: five people forming one circle, no letter) in every header; hero picture redrawn as the app's group screen with a payment card and "Bixi Qaaraanka".
 - 22 Dec 2026: New hero drawing: phone with the Qaaraan Pay logo, "Bixi Qaaraanka" (Dahir's wording), a payment card, pound notes and coins.
 - 22 Dec 2026: Signed-in logo and a "Website home page" sidebar link lead to `/`; signed-in visitors see "My account" on the home page buttons; hero drawing uses only black, gold, white and grey. `nav.website` is English in `so.ts` until approved.

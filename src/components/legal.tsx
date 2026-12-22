@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LEGAL_UPDATED, legalDetailsReady } from "@/lib/legal";
+import { LEGAL_UPDATED, OPERATOR, legalDetailsReady } from "@/lib/legal";
 import { LangSwitch } from "@/components/lang-switch";
 import { getT } from "@/i18n/server";
 import { Logo } from "@/components/logo";
@@ -36,21 +36,41 @@ export async function LegalPage({ title, children }: { title: string; children: 
 
 export async function SiteFooter() {
   const t = await getT();
+  const link = "inline-flex min-h-11 items-center underline break-all";
   return (
-    <footer className="border-t border-line bg-white px-4 py-2 text-sm text-mute">
-      <nav className="flex flex-wrap items-center justify-center gap-x-6" aria-label="Legal">
-        {(
-          [
-            ["/about", t("footer.about")],
-            ["/privacy", t("footer.privacy")],
-            ["/terms", t("footer.terms")],
-          ] as const
-        ).map(([href, label]) => (
-          <Link key={href} href={href} className="inline-flex min-h-11 items-center underline">
-            {label}
-          </Link>
-        ))}
-      </nav>
+    <footer className="border-t border-white/15 bg-deep px-4 py-8 text-white">
+      <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-[1.2fr_1fr_auto]">
+        <div className="grid content-start gap-3">
+          <p className="flex items-center gap-2 text-xl font-bold">
+            <Logo size={32} />
+            Qaaraan Pay
+          </p>
+          <address className="text-white/75 not-italic">{OPERATOR.address}</address>
+        </div>
+        <div className="grid content-start">
+          <a href={`tel:${OPERATOR.phoneLink}`} className={link}>
+            {OPERATOR.phone}
+          </a>
+          {[OPERATOR.email, OPERATOR.infoEmail].map((email) => (
+            <a key={email} href={`mailto:${email}`} className={link}>
+              {email}
+            </a>
+          ))}
+        </div>
+        <nav className="flex flex-wrap content-start gap-x-6 sm:grid" aria-label="Legal">
+          {(
+            [
+              ["/about", t("footer.about")],
+              ["/privacy", t("footer.privacy")],
+              ["/terms", t("footer.terms")],
+            ] as const
+          ).map(([href, label]) => (
+            <Link key={href} href={href} className={link}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
     </footer>
   );
 }
