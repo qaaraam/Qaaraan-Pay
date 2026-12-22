@@ -2,11 +2,13 @@ import Link from "next/link";
 import { HeroArt } from "@/components/hero-art";
 import { PublicHeader } from "@/components/public-nav";
 import { billingOn } from "@/lib/billing";
+import { getViewer } from "@/lib/dal";
 import { getT } from "@/i18n/server";
 import "./landing.css";
 
 export default async function Home() {
-  const t = await getT();
+  const [t, viewer] = await Promise.all([getT(), getViewer()]);
+  const start = viewer ? { href: "/account", label: t("nav.myAccount") } : { href: "/sign-up", label: t("common.createAccount") };
   const features = [
     ["£", "land.f1Title", "land.f1Text"],
     ["✓", "land.f2Title", "land.f2Text"],
@@ -42,8 +44,8 @@ export default async function Home() {
               <h1>{t("home.title")}</h1>
               <p className="lp-lead">{t("home.lead")}</p>
               <div className="lp-cta">
-                <Link href="/sign-up" className="lp-btn lp-gold">
-                  {t("common.createAccount")}
+                <Link href={start.href} className="lp-btn lp-gold">
+                  {start.label}
                 </Link>
                 <a href="#how" className="lp-btn lp-ghost">
                   {t("land.how")}
@@ -149,8 +151,8 @@ export default async function Home() {
               <h2>{t("home.ctaTitle")}</h2>
               <p>{t("home.ctaText")}</p>
               <div className="lp-cta">
-                <Link href="/sign-up" className="lp-btn lp-black">
-                  {t("common.createAccount")}
+                <Link href={start.href} className="lp-btn lp-black">
+                  {start.label}
                 </Link>
                 <Link href="/about" className="lp-btn lp-outline">
                   {t("home.learnMore")}

@@ -6,6 +6,7 @@ export const en = {
   // Header, footer, banner
   "nav.menu": "Menu",
   "nav.closeMenu": "Close menu",
+  "nav.website": "Website home page",
   "dash.start": "Get your group started",
   "dash.paidCount": "{month}: {n} of {total} paid",
   "dash.paid": "Paid",

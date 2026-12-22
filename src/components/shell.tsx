@@ -79,7 +79,7 @@ export function Shell({
         <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-label={t("nav.menu")} className="grid size-11 place-items-center rounded-lg text-3xl">
           ☰
         </button>
-        <Link href="/account" className="text-xl font-bold">
+        <Link href="/" className="text-xl font-bold">
           Qaaraan Pay
         </Link>
         <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export function Shell({
         className={`${open ? "fixed inset-y-0 left-0 z-40 flex w-4/5 max-w-xs" : "hidden"} flex-col gap-5 overflow-y-auto bg-deep p-4 text-white lg:sticky lg:top-0 lg:z-auto lg:flex lg:h-screen lg:w-72 lg:max-w-none lg:shrink-0`}
       >
         <div className="flex items-center justify-between">
-          <Link href="/account" onClick={() => setOpen(false)} className="px-3 text-2xl font-bold">
+          <Link href="/" onClick={() => setOpen(false)} className="px-3 text-2xl font-bold">
             Qaaraan Pay
           </Link>
           <button type="button" onClick={() => setOpen(false)} aria-label={t("nav.closeMenu")} className="grid size-11 place-items-center rounded-lg text-2xl lg:hidden">
@@ -120,6 +120,7 @@ export function Shell({
         )}
         <nav className="mt-auto grid gap-1 border-t border-white/20 pt-3">
           {groups.length > 1 && groups.map((g) => item(`/groups/${g.id}`, g.name, false))}
+          {item("/", t("nav.website"), false)}
           {item("/account", t("nav.account"), path === "/account")}
           {item("/account/security", t("nav.security"), path === "/account/security")}
           {staff && item("/staff", t("nav.staff"), path.startsWith("/staff"))}
