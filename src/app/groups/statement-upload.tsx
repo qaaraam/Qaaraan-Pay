@@ -48,6 +48,8 @@ export function StatementUpload({ groupId }: { groupId: string }) {
     if (files.some((f) => f.size > MAX_FILE_BYTES)) return setError(t("st.errBig"));
     const isCsv = (f: File) => /\.csv$/i.test(f.name) || f.type === "text/csv";
     if (files.some(isCsv)) return files.length === 1 ? send(files[0]!) : setError(t("st.errMixed"));
+    // Each PDF is its own statement, so its dates stay separate. Photos together are the pages of one statement.
+    if (files.length > 1 && files.some((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name))) return setError(t("st.errOnePdf"));
     setReading(t("st.reading"));
     try {
       const draft = await readStatementFiles(files, today(), (page, pages) => setReading(t("st.readingPage", { page, pages })));

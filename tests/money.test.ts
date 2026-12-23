@@ -15,6 +15,7 @@ import {
   submitProof,
   uploadStatement,
 } from "@/lib/money";
+import { bankStatements } from "@/lib/statements";
 
 const run = `m${Date.now()}`;
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
@@ -277,5 +278,28 @@ describe("the balance from the bank", () => {
     await add("a.csv", "01/12/2026,FPI AMINA,20.00,120.00", "01/12/2026,FPI MUSA,20.00,140.00");
     expect(await add("a.pdf", "01/12/2026,Amina Ali,20.00,120.00", "01/12/2026,Musa,20.00,140.00", "02/12/2026,New,5.00,145.00")).toMatchObject({ skipped: 2, added: 1 });
     expect(await money()).toMatchObject({ balance: 14500, bank: { differs: false } });
+  });
+});
+
+describe("each statement on its own", () => {
+  it("keeps its own dates, payments and balances, also when dates overlap or it is added again", async () => {
+    const who = await person("Apart");
+    const id = await createGroup(who, { name: "Apart fund", purpose: "", goal: "" });
+    const add = (file: string, ...rows: string[]) => uploadStatement(who, id, { name: file, text: ["Date,Description,Amount,Balance", ...rows].join("\n") });
+    const list = async () => {
+      const loaded = (await loadGroup(who, id))!;
+      return bankStatements(loaded, (await groupMoney(loaded)).entries);
+    };
+    const oct = ["01/10/2026,A,50.00,150.00", "31/10/2026,B,-20.00,130.00"];
+    await add("oct.csv", ...oct);
+    await add("nov.csv", "31/10/2026,B,-20.00,130.00", "31/10/2026,C,5.00,135.00", "30/11/2026,D,10.00,145.00");
+    await add("oct.csv", ...oct);
+    const day = (d: Date) => d.toISOString().slice(0, 10);
+    const all = await list();
+    expect(all.map((x) => [day(x.from), day(x.to), x.opening, x.totalIn, x.totalOut, x.closing, x.differs])).toEqual([
+      ["2026-10-31", "2026-11-30", 15000, 1500, 2000, 14500, false],
+      ["2026-10-01", "2026-10-31", 10000, 5000, 2000, 13000, false],
+    ]);
+    expect(all[1]!.entries.map((e) => [e.description, e.balanceAfter])).toEqual([["B", 13000], ["A", 15000]]);
   });
 });

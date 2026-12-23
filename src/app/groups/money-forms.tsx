@@ -140,13 +140,44 @@ export function MoneyOutForm({ groupId }: { groupId: string }) {
   );
 }
 
-export function AskForm({ groupId }: { groupId: string }) {
+export function AskForm({ groupId, members }: { groupId: string; members: { membershipId: string; name: string }[] }) {
   const t = useT();
+  const [some, setSome] = useState(false);
   const [state, action, pending] = useActionState(askToPayAction, null);
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="groupId" value={groupId} />
       <p className="rounded-2xl bg-soft p-3 text-sm text-mute">{t("ask.hint")}</p>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1.5 font-semibold">{t("ask.who")}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {[false, true].map((choose) => (
+            <label key={String(choose)} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-3 text-center text-sm font-bold text-deep has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+              <input type="radio" name="who" value={choose ? "some" : "everyone"} checked={some === choose} onChange={() => setSome(choose)} className="sr-only" />
+              {t(choose ? "ask.some" : "ask.everyone")}
+            </label>
+          ))}
+        </div>
+        {some && (
+          <>
+            {members.length === 0 ? (
+              <p className="text-sm text-mute">{t("ask.noMembers")}</p>
+            ) : (
+              <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-white">
+                {members.map((m) => (
+                  <li key={m.membershipId}>
+                    <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4">
+                      <input type="checkbox" name="to" value={m.membershipId} className="size-5 shrink-0 accent-brand" />
+                      <span className="min-w-0 break-words">{m.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-sm text-mute">{t("ask.someHint")}</p>
+          </>
+        )}
+      </fieldset>
       <Field label={`${t("ask.amount")} (£)`} name="amount" id="ask-amount" inputMode="decimal" required placeholder="0.00" />
       <Field label={t("ask.what")} name="what" id="ask-what" required minLength={2} maxLength={140} hint={t("ask.whatHint")} />
       <Field label={t("ask.due")} name="dueOn" id="ask-due" type="date" min={today()} />

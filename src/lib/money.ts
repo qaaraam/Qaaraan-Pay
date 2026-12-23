@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { audit } from "@/lib/audit";
-import { balancesOf, readBankCsv } from "@/lib/bank-csv";
+import { balancesOf, oldestFirst, readBankCsv } from "@/lib/bank-csv";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { GroupError, loadGroup, type LoadedGroup } from "@/lib/groups";
@@ -251,6 +251,7 @@ async function knownFromOtherKinds(loaded: LoadedGroup, fileName: string, hashes
   return rows
     .filter((e) => e.statement && fileKind(c.dec("file-name", e.statement.fileNameEnc)) !== kind)
     .map((e) => ({
+      id: e.id,
       on: e.bookedOn.getTime(),
       // A proof or money out keeps the date the person typed, so it may be a few days from the bank's.
       slack: e.source === "STATEMENT" ? 0 : MATCH_DAYS * dayMs,
@@ -287,15 +288,15 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
 
   // Lines already in the app (from an earlier upload) are skipped by their fingerprint.
   const seen = new Map<string, number>();
-  const lines = csv.lines.map((l) => {
+  const lines = oldestFirst(csv).map((l) => {
     const key = `${l.date}|${l.amount}|${l.description.toLowerCase()}`;
     const nth = (seen.get(key) ?? 0) + 1;
     seen.set(key, nth);
     return { ...l, hash: lineHash(groupId, l.date, l.amount, l.description, nth) };
   });
-  const existing = new Set(
-    (await db.entry.findMany({ where: { groupId, bankLineHash: { in: lines.map((l) => l.hash) } }, select: { bankLineHash: true } })).map(
-      (e) => e.bankLineHash,
+  const existing = new Map(
+    (await db.entry.findMany({ where: { groupId, bankLineHash: { in: lines.map((l) => l.hash) } }, select: { id: true, bankLineHash: true } })).map(
+      (e) => [e.bankLineHash!, e.id],
     ),
   );
 
@@ -329,6 +330,8 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
         skipped: 0,
         closingBalanceEnc: c.enc("closing-balance", closing === null ? "" : String(closing)),
         lastDate: lastDate ? new Date(`${lastDate}T00:00:00Z`) : null,
+        firstDate: firstDate ? new Date(`${firstDate}T00:00:00Z`) : null,
+        openingBalanceEnc: c.enc("closing-balance", opening === null ? "" : String(opening)),
       },
     });
 
@@ -352,8 +355,12 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
       });
     }
 
+    // Every payment on this statement, new or already in the app, so it can be opened on its own.
+    const onThis: string[] = [];
     for (const line of lines) {
-      if (existing.has(line.hash)) {
+      const same = existing.get(line.hash);
+      if (same) {
+        onThis.push(same);
         skipped++;
         continue;
       }
@@ -361,17 +368,20 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
       const already = known.find((k) => !k.used && k.amount === line.amount && Math.abs(k.on - on) <= k.slack);
       if (already) {
         already.used = true;
+        onThis.push(already.id);
         skipped++;
         continue;
       }
       const expected = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
       if (expected) {
         expected.used = true;
+        onThis.push(expected.id);
         await tx.entry.update({ where: { id: expected.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
         matched++;
         continue;
       }
-      await tx.entry.create({
+      const made = await tx.entry.create({
+        select: { id: true },
         data: {
           groupId,
           membershipId: line.amount > 0 ? payerFromReference(line.description, loaded.members) : null,
@@ -384,14 +394,16 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
           bankLineHash: line.hash,
         },
       });
+      onThis.push(made.id);
       added++;
     }
+    await tx.statementLine.createMany({ data: onThis.map((entryId) => ({ statementId: statement.id, entryId })), skipDuplicates: true });
     await tx.statement.update({ where: { id: statement.id }, data: { added, matched, skipped } });
     return statement.id;
   });
 
   await audit({ action: "statement.uploaded", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { lines: lines.length, added, matched, skipped } });
-  return { statementId, lines: lines.length, added, matched, skipped, problems: csv.problems, hasBalance: closing !== null };
+  return { statementId, firstDate: firstDate!, lastDate: lastDate!, lines: lines.length, added, matched, skipped, problems: csv.problems, hasBalance: closing !== null };
 }
 
 // ---------- money out, written down by the odayga ----------

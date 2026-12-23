@@ -90,10 +90,11 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       {asks.map((a) => (
         <section key={a.id} className="grid gap-2 rounded-2xl border-2 border-brand bg-white p-4 shadow-sm">
           <h2 className="text-lg font-extrabold break-words text-deep">
-            {t("ask.each", { amount: formatPounds(a.amount) })}
+            {t(a.everyone || isOdayga ? "ask.each" : "ask.you", { amount: formatPounds(a.amount) })}
             {a.dueOn && ` ${t("ask.by", { date: day(a.dueOn) })}`}
           </h2>
           <p className="text-sm break-words text-mute">{a.what}</p>
+          {isOdayga && <p className="text-sm break-words">{a.everyone ? t("ask.toAll") : t("ask.toSome", { names: a.to.map(who).join(", ") })}</p>}
           {isOdayga ? (
             <div>
               <CloseAsk groupId={group.id} askId={a.id} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatPounds, type LoadedGroup } from "@/lib/groups";
 import { entryHistory, groupMoney, listProofs, memberReference } from "@/lib/money";
+import { bankStatements } from "@/lib/statements";
 import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
@@ -11,7 +12,7 @@ const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p
 
 export type MoneyView = "proofs" | "upload" | "pay" | "statement" | "out";
 
-export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; loaded: LoadedGroup; view: MoneyView }) {
+export async function MoneySection({ viewer, loaded, view, show }: { viewer: Viewer; loaded: LoadedGroup; view: MoneyView; show?: string }) {
   const t = await getT();
   // Bank and proof dates are stored at midnight UTC.
   const day = (d: Date) => formatDay(d, t.lang, { tz: "UTC" });
@@ -34,11 +35,118 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
   const waiting = proofs.filter((p) => p.status === "PENDING");
   const decided = proofs.filter((p) => p.status !== "PENDING");
 
+  type Line = Omit<(typeof money.entries)[number], "balanceAfter"> & { balanceAfter: number | null };
+  const listOf = (lines: Line[]) => (
+    <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+      {lines.map((e) => (
+        <li key={e.id}>
+          <details className="px-3 py-2.5">
+            <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ${e.direction === "IN" ? "bg-lime text-deep" : "bg-bad-soft text-bad"}`}>
+                {e.direction === "IN" ? "↓" : "↑"}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[0.9375rem] font-bold">{e.who ? who(e.who) : e.description}</span>
+                <span className="block truncate text-xs text-mute">
+                  {day(e.date)}
+                  {e.who && ` · ${e.description}`}
+                  {e.corrections > 0 && ` · ${t("money.corrected")}`}
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className={`block text-[0.9375rem] font-bold ${e.direction === "IN" ? "text-good" : "text-bad"}`}>
+                  {e.direction === "IN" ? "+" : "−"}
+                  {formatPounds(e.amount)}
+                </span>
+                <span className="block text-xs text-mute">{e.balanceAfter === null ? "" : signed(e.balanceAfter)}</span>
+              </span>
+            </summary>
+            <div className="mt-3 grid gap-2 text-sm">
+              <p>
+                {t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}
+              </p>
+              {(histories.get(e.id) ?? []).map((h, i) => (
+                <p key={i} className="text-mute">
+                  {t("money.change", { when: when(h.at), by: who(h.by), field: field(h.field), old: changed(h.old), now: changed(h.now) })}
+                </p>
+              ))}
+              {!e.who && <p className="break-words">{e.description}</p>}
+              {isOdayga && e.source === "MANUAL" && !e.onBankStatement && e.amount > 0 && <CancelMoneyOut groupId={group.id} entryId={e.id} />}
+              {isOdayga && e.source !== "OPENING_BALANCE" && (
+                <CorrectEntry
+                  groupId={group.id}
+                  entryId={e.id}
+                  description={e.description}
+                  membershipId={e.membershipId}
+                  members={members.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
+                  canChangePayer={e.direction === "IN" && e.source === "STATEMENT"}
+                />
+              )}
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+  /** One box for each month, newest open, with the month's closing balance on it. */
+  const byMonth = (lines: Line[]) => {
+    const months: Line[][] = [];
+    for (const e of lines) {
+      const last = months[months.length - 1];
+      if (last && monthOf(last[0]!.date) === monthOf(e.date)) last.push(e);
+      else months.push([e]);
+    }
+    return months.map((month, i) => (
+      <details key={monthOf(month[0]!.date)} open={i === 0} className="group/month grid">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl bg-soft px-3 py-2 text-sm font-bold text-deep [&::-webkit-details-marker]:hidden">
+          <span>
+            {month[0]!.balanceAfter === null
+              ? monthName(month[0]!.date)
+              : t("money.monthEnd", { month: monthName(month[0]!.date), amount: signed(month[0]!.balanceAfter) })}
+          </span>
+          <span aria-hidden className="text-lg leading-none group-open/month:rotate-90">›</span>
+        </summary>
+        <div className="mt-2">{listOf(month)}</div>
+      </details>
+    ));
+  };
+  const statements = view === "statement" ? await bankStatements(loaded, money.entries) : [];
+  const opened = statements.find((x) => x.id === show);
+  const showAll = !opened && show === "all";
+  const waitingLines = money.entries.filter((e) => !e.onBankStatement);
+  const period = (x: { from: Date; to: Date }) => t("stmt.period", { from: day(x.from), to: day(x.to) });
+
   return (
     <>
-      {view === "statement" && (
+      {opened && (
+        <>
+          <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
+            <h2 className="text-center text-lg font-extrabold text-deep">{period(opened)}</h2>
+            <dl className="grid grid-cols-2 gap-2 text-center">
+              {[
+                { label: t("stmt.start"), value: opened.opening === null ? "–" : signed(opened.opening), look: "text-deep" },
+                { label: t("stmt.end"), value: opened.closing === null ? "–" : signed(opened.closing), look: "text-deep" },
+                { label: t("money.in"), value: formatPounds(opened.totalIn), look: "text-good" },
+                { label: t("money.out"), value: formatPounds(opened.totalOut), look: "text-bad" },
+              ].map((x) => (
+                <div key={x.label} className="min-w-0 rounded-2xl bg-soft p-2">
+                  <dt className="text-xs text-mute">{x.label}</dt>
+                  <dd className={`text-lg font-extrabold break-words ${x.look}`}>{x.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-center text-sm">
+              {t("money.net")}: <strong>{signed(opened.totalIn - opened.totalOut)}</strong>
+            </p>
+            {opened.differs && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad">{t("stmt.differs")}</p>}
+          </section>
+          {new Set(opened.entries.map((e) => monthOf(e.date))).size > 1 ? byMonth(opened.entries) : listOf(opened.entries)}
+        </>
+      )}
+
+      {view === "statement" && !opened && !showAll && (
         <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
-          <h2 className="sr-only">{t("money.title")}</h2>
+          <h2 className={statements.length > 1 ? "text-center text-sm font-bold text-deep" : "sr-only"}>{t(statements.length > 1 ? "stmt.all" : "money.title")}</h2>
           <dl className="grid grid-cols-2 items-end gap-2 text-center">
             <div className="min-w-0">
               <dt className="text-xs text-mute">{t("money.net")}</dt>
@@ -92,7 +200,7 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
         </section>
       )}
 
-      {view === "statement" && isOdayga && (
+      {view === "statement" && !opened && !showAll && isOdayga && (
         <div className="grid grid-cols-2 gap-3">
           <Link href={`/groups/${group.id}?view=add`} className="flex min-h-12 items-center justify-center rounded-full bg-brand px-3 text-center text-sm font-bold text-white">
             {t("money.add")}
@@ -176,68 +284,68 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
       </section>
       )}
 
-      {view === "statement" && (
-      <section className="grid gap-2">
-        <h2 className="text-lg font-extrabold text-deep">{t("money.statement")}</h2>
-        {money.entries.length === 0 ? (
-          <p className="text-mute">{t("money.empty")}</p>
-        ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-            {money.entries.map((e, i) => (
-              <li key={e.id}>
-                {/* Newest first, so a month's first line here holds its closing balance. */}
-                {(i === 0 || monthOf(money.entries[i - 1]!.date) !== monthOf(e.date)) && (
-                  <p className="bg-soft px-3 py-2 text-sm font-bold text-deep">{t("money.monthEnd", { month: monthName(e.date), amount: signed(e.balanceAfter) })}</p>
-                )}
-                <details className="px-3 py-2.5">
-                  <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-                    <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ${e.direction === "IN" ? "bg-lime text-deep" : "bg-bad-soft text-bad"}`}>
-                      {e.direction === "IN" ? "↓" : "↑"}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.9375rem] font-bold">{e.who ? who(e.who) : e.description}</span>
-                      <span className="block truncate text-xs text-mute">
-                        {day(e.date)}
-                        {e.who && ` · ${e.description}`}
-                        {e.corrections > 0 && ` · ${t("money.corrected")}`}
+      {showAll && (
+        <section className="grid gap-2">
+          <h2 className="text-lg font-extrabold text-deep">{t("stmt.all")}</h2>
+          {byMonth(money.entries)}
+        </section>
+      )}
+
+      {view === "statement" && !opened && !showAll && (
+        <>
+          {statements.length > 0 && (
+            <section className="grid gap-2">
+              <h2 className="text-lg font-extrabold text-deep">{t("stmt.list")}</h2>
+              <p className="text-sm text-mute">{t("stmt.listText")}</p>
+              <ul className="grid gap-2">
+                {statements.map((x) => (
+                  <li key={x.id}>
+                    <Link href={`/groups/${group.id}?view=statement&s=${x.id}`} className="grid gap-2 rounded-2xl border border-line bg-white p-3 shadow-sm hover:shadow-lg">
+                      <span className="flex items-center justify-between gap-3 font-bold text-deep">
+                        <span className="min-w-0">{period(x)}</span>
+                        <span aria-hidden className="text-xl leading-none">›</span>
                       </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className={`block text-[0.9375rem] font-bold ${e.direction === "IN" ? "text-good" : "text-bad"}`}>
-                        {e.direction === "IN" ? "+" : "−"}
-                        {formatPounds(e.amount)}
+                      <span className="grid grid-cols-3 gap-2 text-sm">
+                        <span>
+                          <span className="block text-xs text-mute">{t("money.in")}</span>
+                          <span className="font-bold text-good">{formatPounds(x.totalIn)}</span>
+                        </span>
+                        <span>
+                          <span className="block text-xs text-mute">{t("money.out")}</span>
+                          <span className="font-bold text-bad">{formatPounds(x.totalOut)}</span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block text-xs text-mute">{t("money.balance")}</span>
+                          <span className="font-bold text-deep">{x.closing === null ? "–" : signed(x.closing)}</span>
+                        </span>
                       </span>
-                      <span className="block text-xs text-mute">{signed(e.balanceAfter)}</span>
-                    </span>
-                  </summary>
-                  <div className="mt-3 grid gap-2 text-sm">
-                    <p>
-                      {t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}
-                    </p>
-                    {(histories.get(e.id) ?? []).map((h, i) => (
-                      <p key={i} className="text-mute">
-                        {t("money.change", { when: when(h.at), by: who(h.by), field: field(h.field), old: changed(h.old), now: changed(h.now) })}
-                      </p>
-                    ))}
-                    {!e.who && <p className="break-words">{e.description}</p>}
-                    {isOdayga && e.source === "MANUAL" && !e.onBankStatement && e.amount > 0 && <CancelMoneyOut groupId={group.id} entryId={e.id} />}
-                    {isOdayga && e.source !== "OPENING_BALANCE" && (
-                      <CorrectEntry
-                        groupId={group.id}
-                        entryId={e.id}
-                        description={e.description}
-                        membershipId={e.membershipId}
-                        members={members.map((m) => ({ membershipId: m.membershipId, name: m.name }))}
-                        canChangePayer={e.direction === "IN" && e.source === "STATEMENT"}
-                      />
-                    )}
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`/groups/${group.id}?view=statement&s=all`} className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-soft px-3 py-2 text-sm font-bold text-deep">
+                <span>
+                  {t("stmt.all")}
+                  <span className="block text-xs font-normal text-mute">{t("stmt.allText")}</span>
+                </span>
+                <span aria-hidden className="text-xl leading-none">›</span>
+              </Link>
+            </section>
+          )}
+          {(statements.length === 0 || waitingLines.length > 0) && (
+            <section className="grid gap-2">
+              <h2 className="text-lg font-extrabold text-deep">{t(statements.length ? "stmt.waiting" : "money.statement")}</h2>
+              {statements.length ? (
+                // The running balance belongs to the full list, so it is left out here.
+                listOf(waitingLines.map((e) => ({ ...e, balanceAfter: null })))
+              ) : money.entries.length === 0 ? (
+                <p className="text-mute">{t("money.empty")}</p>
+              ) : (
+                listOf(money.entries)
+              )}
+            </section>
+          )}
+        </>
       )}
     </>
   );

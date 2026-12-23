@@ -6,6 +6,7 @@ import { askToPay, closeAsk } from "@/lib/asks";
 import { GroupError } from "@/lib/groups";
 import { MAX_PROOF_BYTES, cancelMoneyOut, correctEntry, decideProof, recordMoneyOut, submitProof, uploadStatement } from "@/lib/money";
 import type { FormState } from "./actions";
+import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 
 // Every action checks the signed-in person and their role on the server again.
@@ -64,8 +65,10 @@ export async function uploadStatementAction(_prev: FormState, form: FormData): P
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("msg.chooseCsv") };
   if (file.size > MAX_CSV_BYTES) return { ok: false, message: t("msg.csvBig") };
   return run(groupId, async () => {
+    const day = (d: string) => formatDay(new Date(`${d}T00:00:00Z`), t.lang, { tz: "UTC" });
     const r = await uploadStatement(viewer, groupId, { name: file.name, text: await file.text() });
     const parts = [
+      t("msg.stPeriod", { from: day(r.firstDate), to: day(r.lastDate) }),
       t("msg.stLines", { n: r.lines }),
       t("msg.stAdded", { n: r.added }),
       r.matched ? t("msg.stMatched", { n: r.matched }) : "",
@@ -128,8 +131,9 @@ export async function askToPayAction(_prev: FormState, form: FormData): Promise<
       amount: String(form.get("amount") ?? ""),
       what: String(form.get("what") ?? "").slice(0, 1000),
       dueOn: String(form.get("dueOn") ?? ""),
+      to: form.get("who") === "some" ? form.getAll("to").map(String) : "everyone",
     });
-    return t("ask.sent");
+    return t(form.get("who") === "some" ? "ask.sentSome" : "ask.sent");
   });
 }
 

@@ -290,7 +290,13 @@ model Statement {
   /// The bank's balance after the last line, encrypted. Empty if the file had no balance column.
   closingBalanceEnc String
   lastDate          DateTime? @db.Date
+  firstDate         DateTime? @db.Date
+  /// The bank's balance before the first line, encrypted. Empty when the file does not show it.
+  openingBalanceEnc String?
+  /// The entries this statement brought in for the first time.
   entries           Entry[]
+  /// Every payment on this statement, including ones already in the app.
+  statementLines    StatementLine[]
 
   @@index([groupId])
   @@map("statement")
@@ -315,10 +321,23 @@ model Entry {
   /// Set when a bank statement line confirms this entry. Unique per group, so a line is never counted twice.
   bankLineHash   String?
   changes        EntryChange[]
+  statementLines StatementLine[]
 
   @@unique([groupId, bankLineHash])
   @@index([groupId, bookedOn])
   @@map("entry")
+}
+
+/// Which payments are on which bank statement. One payment can be on two when their dates overlap.
+model StatementLine {
+  statementId String
+  statement   Statement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  entryId     String
+  entry       Entry     @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@id([statementId, entryId])
+  @@index([entryId])
+  @@map("statement_line")
 }
 
 /// Every correction, shown to the whole group. Dates and amounts can never be corrected.
@@ -347,6 +366,8 @@ model PaymentAsk {
   amountEnc   String
   whatEnc     String
   dueOn       DateTime? @db.Date
+  /// Only these members are asked, and only they and the odayga see it. Empty means everyone.
+  toMembershipIds String[] @default([])
   /// When the odayga took it off the group's Home.
   closedAt    DateTime?
 
