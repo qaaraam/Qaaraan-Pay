@@ -6,11 +6,12 @@ import type { NextConfig } from "next";
 // Content Security Policy: scripts, styles, images and connections only from this site.
 // Next.js puts small inline scripts in each page, so 'unsafe-inline' stays for scripts for now
 // (a nonce-based policy would make every page slower to build). Development also needs 'unsafe-eval'.
+// 'wasm-unsafe-eval' lets the photo reader (public/reader) run; it does not allow eval of text.
 // Forms may only go to this site and to Stripe's own pages (Chrome checks redirects after a form too).
 const dev = process.env.NODE_ENV !== "production";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",

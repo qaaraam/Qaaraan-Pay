@@ -197,7 +197,14 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 ## Feedback
 None yet.
 
+## Logic Claude decided for statements and asking to pay, 23 Dec 2026 (change any of these)
+- PDF and photo statements are read in the browser (`statement-reader.ts`, `src/lib/bank-text.ts`; pdf.js and Tesseract copied to `public/reader` by `scripts/copy-reader.mjs`). No AI, no cost, and the file itself is never sent or stored. The odayga checks and can correct the lines, then they go in as CSV lines.
+- The same date and amount from a different kind of file (CSV, PDF, photo) counts as the same payment.
+- Money in and Money out leave out the opening balance. The opening balance is set by the first file that shows a balance, and moves back if an earlier statement is added later.
+- "Ask members to pay" (`src/lib/asks.ts`, table `payment_ask`): same amount for each member, optional date, needs two-step login. A request only, never counted as money. No email is sent. It does not track who has paid it.
+
 ## Change log
+- 23 Dec 2026: Dahir: Statement page shows "Balance" (the bank's closing balance and its date) beside money in minus money out, and the balance at the end of each month in the list. Statements can be PDF, photo or CSV. New "Ask members to pay" button for the odayga, shown to everyone on Home. Fixed: the opening balance was missed when the first line had no balance; money out confirmed by the bank could be recorded again. New lines are English in `so.ts`, and one drafted Somali server line ("Choose today or a later date."), all need Dahir's approval. 120 tests pass (run with `QP_SKIP_EMAIL_VERIFICATION` empty). Not yet tried with a real bank's PDF.
 - 22 Dec 2026: Dahir reported pages failing on and off with a server error. Cause not confirmed (no log access). Hardened `src/lib/db.ts`: pooled Prisma Postgres host, small pool, short idle timeout. Added `app/error.tsx` with a retry button and the error code.
 - 22 Dec 2026: Statement page: clean white summary card (no "no bank statement" line); buttons are Add money and Record money out.
 - 22 Dec 2026: Dahir: Home has one "Add money" button for the odayga (`?view=add`) with two choices: one payment, or a whole month from the bank's CSV. "Add a bank statement" is no longer its own Home button.

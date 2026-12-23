@@ -41,3 +41,6 @@ node_modules/
 /.dev-mail/
 /src/generated/
 !.env.example
+
+# PDF and photo reading tools, copied from node_modules by scripts/copy-reader.mjs
+/public/reader/

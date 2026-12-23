@@ -10,6 +10,8 @@ export const SO_MESSAGES: Record<string, string> = {
   "Choose a member of this group.": "Dooro xubin kooxdan ka mid ah.",
   "Choose a photo (JPG or PNG).": "Dooro sawir (JPG ama PNG).",
   "Choose someone who is in the group now.": "Dooro qof hadda kooxda ku jira.",
+  // Drafted 23 Dec 2026, waiting for approval.
+  "Choose today or a later date.": "Dooro maanta ama taariikh ka dambeysa.",
   "Choose the date you paid.": "Dooro taariikhda aad bixisay.",
   "Hand the group over to another member before you leave.": "Ka hor intaadan bixin, kooxda u wareeji xubin kale.",
   "Nothing was changed.": "Waxba lama beddelin.",

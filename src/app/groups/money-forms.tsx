@@ -5,7 +5,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { FormState } from "./actions";
-import { cancelMoneyOutAction, correctEntryAction, decideProofAction, moneyOutAction, submitProofAction, uploadStatementAction } from "./money-actions";
+import { askToPayAction, cancelMoneyOutAction, closeAskAction, correctEntryAction, decideProofAction, moneyOutAction, submitProofAction } from "./money-actions";
 
 function Message({ state }: { state: FormState }) {
   if (!state?.message) return null;
@@ -140,6 +140,52 @@ export function MoneyOutForm({ groupId }: { groupId: string }) {
   );
 }
 
+export function AskForm({ groupId }: { groupId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(askToPayAction, null);
+  return (
+    <form action={action} className="grid gap-4">
+      <input type="hidden" name="groupId" value={groupId} />
+      <p className="rounded-2xl bg-soft p-3 text-sm text-mute">{t("ask.hint")}</p>
+      <Field label={`${t("ask.amount")} (£)`} name="amount" id="ask-amount" inputMode="decimal" required placeholder="0.00" />
+      <Field label={t("ask.what")} name="what" id="ask-what" required minLength={2} maxLength={140} hint={t("ask.whatHint")} />
+      <Field label={t("ask.due")} name="dueOn" id="ask-due" type="date" min={today()} />
+      <Message state={state} />
+      <Button type="submit" disabled={pending}>
+        {pending ? t("common.saving") : t("ask.send")}
+      </Button>
+    </form>
+  );
+}
+
+export function CloseAsk({ groupId, askId }: { groupId: string; askId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(closeAskAction, null);
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setAsking(true)} className="min-h-11 text-sm font-semibold text-mute underline">
+        {t("ask.remove")}
+      </button>
+      {asking && (
+        <Sheet title={t("ask.removeSure")} onClose={() => setAsking(false)}>
+          <Message state={state} />
+          <form action={action} className="grid">
+            <input type="hidden" name="groupId" value={groupId} />
+            <input type="hidden" name="askId" value={askId} />
+            <button type="submit" disabled={pending} className="min-h-12 rounded-2xl bg-bad px-4 font-bold text-white">
+              {pending ? t("common.saving") : t("st.remove")}
+            </button>
+          </form>
+          <button type="button" onClick={() => setAsking(false)} className="min-h-12 rounded-2xl border border-line px-4 font-bold text-deep">
+            {t("common.cancel")}
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId: string }) {
   const t = useT();
   const [state, action, pending] = useActionState(cancelMoneyOutAction, null);
@@ -212,26 +258,6 @@ export function DecideProof({ groupId, proofId }: { groupId: string; proofId: st
       )}
       <Message state={state} />
     </div>
-  );
-}
-
-export function StatementUpload({ groupId }: { groupId: string }) {
-  const t = useT();
-  const [state, action, pending] = useActionState(uploadStatementAction, null);
-  return (
-    <form action={action} className="grid gap-4">
-      <input type="hidden" name="groupId" value={groupId} />
-      <label className="block font-semibold">
-        {t("st.file")}
-        <input name="file" type="file" accept=".csv,text/csv" required className={input} />
-        <span className="mt-1 block text-sm font-normal text-mute">{t("st.hint")}</span>
-      </label>
-      <p className="rounded-2xl bg-soft p-3 text-sm text-mute">{t("st.columns")}</p>
-      <Message state={state} />
-      <Button type="submit" disabled={pending}>
-        {pending ? t("st.reading") : t("st.button")}
-      </Button>
-    </form>
   );
 }
 
