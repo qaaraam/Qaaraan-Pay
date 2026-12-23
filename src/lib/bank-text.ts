@@ -183,14 +183,19 @@ const NOT_A_PAYMENT = /^(sub ?)?totals?\b|^(total )?(paid|money|payments?) (in|o
 /**
  * A photo can lose the small point in an amount: "192.20" is read as "19220", and "2,848.45" as "2.84845".
  * In a column where other amounts end, such a number is an amount, and its last two digits are the pence.
+ * There, letters that look like digits are read as digits too: "$4.20" is 84.20, or £4.20 when `dollar` is "£".
  */
-function mendAmounts(rows: Row[]): Row[] {
+const LOOKS_LIKE: Record<string, string> = { O: "0", o: "0", Q: "0", D: "0", l: "1", I: "1", i: "1", "|": "1", Z: "2", z: "2", S: "5", s: "5", B: "8" };
+
+function mendAmounts(rows: Row[], dollar: "8" | "£"): Row[] {
   const ends = rows.flatMap((r) => r.words.filter((w) => moneyOf(w.text)).map((w) => ({ page: r.page, x1: w.x1 })));
+  // The end of a money column's title counts as well, for a column with only one or two amounts.
+  for (const r of rows) for (const head of Object.values(headingOf(r) ?? {})) ends.push({ page: r.page, x1: head.x1 }, { page: r.page, x1: head.x1 });
   return rows.map((row) => ({
     ...row,
     words: row.words.map((w) => {
-      if (moneyOf(w.text) || !/^£?\d[\d.,]*\d$/.test(w.text)) return w;
-      const digits = w.text.replace(/\D/g, "");
+      if (moneyOf(w.text) || !/^[£$]?[\dOoQDlIi|ZzSsB$][\dOoQDlIi|ZzSsB$.,]*$/.test(w.text) || !/\d/.test(w.text)) return w;
+      const digits = w.text.replace(/\$/g, dollar).replace(/[A-Za-z|]/g, (c) => LOOKS_LIKE[c] ?? c).replace(/\D/g, "");
       const lined = ends.filter((e) => e.page === row.page && Math.abs(e.x1 - w.x1) <= row.h * 0.6).length >= 2;
       if (!lined || digits.length < 3 || digits.length > 9) return w;
       return { ...w, text: `${digits.slice(0, -2)}.${digits.slice(-2)}`, mended: true };
@@ -199,7 +204,13 @@ function mendAmounts(rows: Row[]): Row[] {
 }
 
 export function readBankWords(pages: Word[][], today: string): Draft {
-  const rows = mendAmounts(rowsOf(pages).map((r) => ({ ...r, words: joinMarks(r.words) })));
+  const first = readRows(pages, today, "8");
+  // A photo's "$" can be an 8 or a £. The bank's own balance shows which one it was.
+  return pages.some((p) => p.some((w) => w.text.includes("$"))) ? bestOf([first, readRows(pages, today, "£")]) : first;
+}
+
+function readRows(pages: Word[][], today: string, dollar: "8" | "£"): Draft {
+  const rows = mendAmounts(rowsOf(pages).map((r) => ({ ...r, words: joinMarks(r.words) })), dollar);
   const latest = newestDate(rows, today);
   const headings = rows.map(headingOf);
   const hasTable = headings.some(Boolean);
@@ -382,4 +393,105 @@ export function draftToCsv({ lines, opening, closing }: Draft): string {
     return [l.date, `"${l.description.replace(/"/g, '""')}"`, pounds(l.amount), pounds(balance)].join(",");
   });
   return ["Date,Description,Amount,Balance", ...rows].join("\n");
+}
+
+type Step = { to: number; date: string; lines: DraftLine[] };
+
+/** The stretches of a reading between one bank balance and the next, and whether each adds up. */
+function stretches({ lines, opening, closing }: Draft) {
+  const out: { from: number | null; to: number | null; lines: DraftLine[]; good: boolean }[] = [];
+  let from = opening;
+  let group: DraftLine[] = [];
+  const end = (to: number | null) => {
+    if (group.length || (from !== null && to !== null && from !== to)) {
+      out.push({ from, to, lines: group, good: from !== null && to !== null && from + group.reduce((s, l) => s + l.amount, 0) === to });
+    }
+    from = to;
+    group = [];
+  };
+  for (const l of lines) {
+    group.push(l);
+    if (l.balance !== null) end(l.balance);
+  }
+  if (closing !== null || group.length) end(closing);
+  return out;
+}
+
+/**
+ * A photo is read several times, cleaned in different ways, and each reading can miss something different.
+ * This keeps the best reading, and where its lines do not add up between two of the bank's balances, it uses
+ * lines from another reading that do. Nothing is made up: every line was read, and the sums must match.
+ */
+export function bestOf(drafts: Draft[]): Draft {
+  const marks = (d: Draft) => {
+    const c = checkDraft(d);
+    const parts = stretches(d);
+    return (c.agrees ? 1000 : 0) + parts.filter((p) => p.good).length * 3 - parts.filter((p) => !p.good).length + d.lines.length / 100;
+  };
+  const best = drafts.reduce((a, b) => (marks(b) > marks(a) ? b : a));
+  if (checkDraft(best).agrees) return best;
+
+  const next = new Map<number, Step[]>();
+  for (const d of drafts) {
+    for (const p of stretches(d)) {
+      if (!p.good || !p.lines.length) continue;
+      const known = next.get(p.from!) ?? [];
+      if (!known.some((s) => s.to === p.to && s.date === p.lines[0]!.date)) next.set(p.from!, [...known, { to: p.to!, date: p.lines[0]!.date, lines: p.lines }]);
+    }
+  }
+  const route = (from: number, to: number, notBefore: string, notAfter: string): DraftLine[] | null => {
+    let ways: { at: number; date: string; lines: DraftLine[] }[] = [{ at: from, date: notBefore, lines: [] }];
+    const seen = new Set<string>();
+    for (let step = 0; step < 200 && ways.length; step++) {
+      const further: typeof ways = [];
+      for (const way of ways) {
+        for (const s of next.get(way.at) ?? []) {
+          const last = s.lines[s.lines.length - 1]!.date;
+          const key = `${s.to} ${last}`;
+          if (s.date < way.date || last > notAfter || seen.has(key)) continue;
+          seen.add(key);
+          const lines = [...way.lines, ...s.lines];
+          if (s.to === to) return lines;
+          further.push({ at: s.to, date: last, lines });
+        }
+      }
+      ways = further;
+    }
+    return null;
+  };
+
+  const opening = best.opening ?? drafts.find((d) => d.opening !== null)?.opening ?? null;
+  const closings = drafts.map((d) => d.closing).filter((c) => c !== null);
+  if (opening !== null) {
+    for (const closing of new Set(closings)) {
+      const lines = route(opening, closing, "", "9999");
+      if (lines) return { lines, opening, closing };
+    }
+  }
+
+  const parts = stretches({ ...best, opening });
+  const lines: DraftLine[] = [];
+  let i = 0;
+  while (i < parts.length) {
+    const p = parts[i]!;
+    let used = 1;
+    let put = p.lines;
+    if (!p.good && p.from !== null) {
+      // A wrongly read balance spoils the stretch before and after it, so later ends are tried too.
+      for (let j = i; j < Math.min(parts.length, i + 6); j++) {
+        const end = parts[j]!;
+        if (end.to === null) continue;
+        const after = parts.slice(j + 1).find((x) => x.lines.length)?.lines[0]?.date ?? "9999";
+        const found = route(p.from, end.to, lines[lines.length - 1]?.date ?? "", after);
+        if (found) {
+          put = found;
+          used = j - i + 1;
+          break;
+        }
+      }
+    }
+    lines.push(...put);
+    i += used;
+  }
+  return { lines, opening, closing: best.closing };
 }
