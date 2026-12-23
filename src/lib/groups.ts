@@ -141,7 +141,6 @@ function cleanText(value: string, [min, max]: readonly [number, number], label: 
 }
 
 export async function createGroup(viewer: Viewer, input: { name: string; purpose: string; goal: string }) {
-  if (!viewer.twoFactorEnabled) throw new GroupError("Switch on two-step login before you open a group.");
   const name = cleanText(input.name, LIMITS.name, "The group name");
   const purpose = cleanText(input.purpose, LIMITS.purpose, "The purpose");
   const goal = parsePounds(input.goal);
@@ -190,9 +189,6 @@ export async function createGroup(viewer: Viewer, input: { name: string; purpose
 async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
-  // Two-step login is required to run a group, checked fresh each time (not from the session).
-  const user = await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } });
-  if (!user?.twoFactorEnabled) throw new GroupError("Switch on two-step login under Security to manage your group.");
   return loaded;
 }
 
@@ -320,8 +316,6 @@ export async function handOver(viewer: Viewer, groupId: string, membershipId: st
   const { members } = await requireOdayga(viewer, groupId);
   const target = members.find((m) => m.membershipId === membershipId && m.role === "MEMBER");
   if (!target) throw new GroupError("Choose a member of this group.");
-  const user = await db.user.findUnique({ where: { id: target.userId }, select: { twoFactorEnabled: true } });
-  if (!user?.twoFactorEnabled) throw new GroupError("That member must switch on two-step login first.");
   if (await isOdaygaSomewhere(target.userId)) throw new GroupError("That member already runs another group.");
   const mine = members.find((m) => m.userId === viewer.id)!;
 

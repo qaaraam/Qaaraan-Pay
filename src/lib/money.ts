@@ -329,12 +329,9 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
 
 // ---------- money out, written down by the odayga ----------
 
-/** The same two-step login rule as for running the group, checked fresh each time. */
+/** Kept as its own name so the two money-out actions below read clearly; two-step login is optional, not required. */
 async function requireOdaygaWithTwoStep(viewer: Viewer, groupId: string) {
-  const loaded = await requireOdayga(viewer, groupId);
-  const user = await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } });
-  if (!user?.twoFactorEnabled) throw new GroupError("Switch on two-step login under Security to manage your group.");
-  return loaded;
+  return requireOdayga(viewer, groupId);
 }
 
 /**

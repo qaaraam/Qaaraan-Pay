@@ -65,8 +65,8 @@ export default async function AccountPage() {
       </nav>
 
       {!viewer.twoFactorEnabled && (
-        <Alert tone={isStaff(viewer.role) ? "bad" : "info"}>
-          {isStaff(viewer.role) ? t("account.staffNeed2fa") : t("account.protect")}{" "}
+        <Alert tone="info">
+          {t("account.protect")}{" "}
           <a href="/account/security" className="font-semibold underline">
             {t("account.switchItOn")}
           </a>
@@ -137,7 +137,7 @@ export default async function AccountPage() {
       {/* Phones have no side menu, so sign out lives here. Computers have it in the sidebar. */}
       <SignOutButton className="flex min-h-12 items-center justify-center rounded-full border border-line bg-white px-6 font-bold text-deep lg:hidden" />
 
-      {isStaff(viewer.role) && viewer.twoFactorEnabled && (
+      {isStaff(viewer.role) && (
         <ButtonLink href="/staff" className="justify-self-start">
           {t("account.staff")}
         </ButtonLink>

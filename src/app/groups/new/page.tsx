@@ -1,6 +1,5 @@
 import { billingOn } from "@/lib/billing";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
 import { requireViewer } from "@/lib/dal";
@@ -23,19 +22,8 @@ export default async function NewGroupPage() {
         <h1 className="text-3xl leading-tight font-bold">{t("newGroup.title")}</h1>
         <p className="mt-2 text-mute">{t("newGroup.text")}</p>
       </div>
-      {!viewer.twoFactorEnabled ? (
-        <Alert>
-          {t("newGroup.need2fa")}{" "}
-          <Link href="/account/security" className="font-semibold underline">
-            {t("newGroup.switchFirst")}
-          </Link>
-        </Alert>
-      ) : (
-        <>
-          <Alert tone="info">{billingOn() ? t("newGroup.payNext") : t("newGroup.testFree")}</Alert>
-          <GroupDetailsForm />
-        </>
-      )}
+      <Alert tone="info">{billingOn() ? t("newGroup.payNext") : t("newGroup.testFree")}</Alert>
+      <GroupDetailsForm />
     </div>
   );
 }
