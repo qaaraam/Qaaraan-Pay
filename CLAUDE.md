@@ -27,14 +27,14 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Next.js 16 (App Router, TypeScript, Tailwind), PostgreSQL 17 via Prisma 7, Better Auth 1.7.
 - Sign-up with email confirmation; sign-in; forgot and reset password (30-minute link, signs out everywhere); change password.
 - Passwords: 10 to 128 characters, checked against known leaked passwords (only 5 characters of a hash leave the server).
-- Two-step login with an authenticator app (QR code or typed key), 10 backup codes, lockout after 5 wrong codes for 15 minutes. Required for staff.
+- Two-step login with an authenticator app (QR code or typed key), 10 backup codes, lockout after 5 wrong codes for 15 minutes. Optional for everyone (not required for staff or for running a group, since 23 Dec 2026).
 - Roles: Super admin, Admin, Support, User (`src/lib/roles.ts`). Group roles (odayga, member) come in phase 2.
 - Staff screens: accounts (email, joined, email confirmed, two-step, role, locked) and the access log. No group data. No "log in as" (impersonation), on purpose.
 - Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
 - Rate limits on sign-in, sign-up, reset and codes. Security headers. Locked accounts cannot get a session.
 
 ## Phase 2: what is built
-- Open a group (`/groups/new`): name, purpose, optional goal. Needs two-step login. One group per odayga (the database refuses a second). The £10 is not charged yet (phase 4).
+- Open a group (`/groups/new`): name, purpose, optional goal. One group per odayga (the database refuses a second). The £10 is not charged yet (phase 4).
 - Group page (`/groups/<id>`): goal, members, free-until date (one month from opening); the odayga edits details, makes or switches off the invite link, removes members with a reason, hands the group over.
 - Invite link (`/join/<token>`): 14 days; a new link stops the old one; shows the group name and the odayga's name; carries people through sign-up or sign-in and back; they must tick that the group may see their name and payments.
 - Encryption (`src/lib/crypto.ts`): each group has its own AES-256-GCM key, locked by `QP_MASTER_KEY` (server setting, never in the database). Name, purpose, goal, members' names, removal reasons and invite links are stored encrypted. Only a hash of each invite link is used to look it up.
@@ -129,14 +129,14 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Money out has no payer; a payment that came with a proof keeps its payer.
 
 ## Logic Claude decided in phase 2 (change any of these)
-- The new odayga in a hand-over must use two-step login and must not run another group.
+- The new odayga in a hand-over must not run another group (two-step login is no longer required for this, since 23 Dec 2026).
 - A removed member cannot rejoin with a link. A member who left can.
 - The odayga cannot leave; they hand the group over first.
 - The invite page shows the group name and the odayga's name before joining, so people know what they join.
 - Members can be in several groups; the account page lists them.
 
 ## Logic Claude decided in phase 1 (change any of these)
-- Staff open the staff screens only with two-step login on.
+- Staff open the staff screens; two-step login is optional, not required (since 23 Dec 2026).
 - Admins lock users; only the super admin locks staff or changes roles; nobody changes their own role or locks themselves; the super admin role is given only by the command-line script.
 - Locking needs a written reason (kept in the access log) and signs the person out everywhere. A role change also signs them out.
 - Support can see accounts but cannot lock or read the access log.
@@ -198,6 +198,7 @@ No real accounts, shared data, AI or bank connection. Everything resets on reloa
 None yet.
 
 ## Change log
+- 23 Dec 2026: Dahir: remove the two-step login requirement, sign in with email and password only. Two-step login is now optional everywhere: staff screens (`requireStaff`), opening a group, running a group (invites, editing, recording money in or out, removing members), and hand-over (the new odayga no longer needs it either). The feature itself still exists under Account → Security for anyone who wants it; existing accounts that already switched it on will still be asked for a code at sign-in until they turn it off there themselves. Removed the now-misleading "switch on two-step" banners and the staff-link gate on the Account page (the Staff button used to stay hidden without two-step login even though reaching `/staff` itself no longer needs it). Updated `tests/groups.test.ts` and `tests/security.test.ts`, which tested the old requirement, to test the new one instead.
 - 22 Dec 2026: Dahir reported pages failing on and off with a server error. Cause not confirmed (no log access). Hardened `src/lib/db.ts`: pooled Prisma Postgres host, small pool, short idle timeout. Added `app/error.tsx` with a retry button and the error code.
 - 22 Dec 2026: Statement page: clean white summary card (no "no bank statement" line); buttons are Add money and Record money out.
 - 22 Dec 2026: Dahir: Home has one "Add money" button for the odayga (`?view=add`) with two choices: one payment, or a whole month from the bank's CSV. "Add a bank statement" is no longer its own Home button.

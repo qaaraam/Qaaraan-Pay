@@ -53,8 +53,9 @@ describe("money", () => {
 });
 
 describe("opening a group", () => {
-  it("needs two-step login", async () => {
-    await expect(createGroup(musa, { name: "Musa fund", purpose: "", goal: "" })).rejects.toThrow("two-step");
+  it("does not need two-step login", async () => {
+    const id = await createGroup(musa, { name: "Musa fund", purpose: "", goal: "" });
+    expect(await loadGroup(musa, id)).not.toBeNull();
   });
 
   it("opens a group and makes the creator its odayga", async () => {
@@ -145,10 +146,11 @@ describe("leaving, removing and handing over", () => {
     await expect(leaveGroup(odayga, groupId)).rejects.toThrow("Hand the group over");
   });
 
-  it("hand-over needs the new odayga to use two-step login", async () => {
+  it("hand-over fails if the new odayga already runs another group", async () => {
+    // Musa already opened "Musa fund" in the earlier test, so he already runs a group.
     const loaded = await loadGroup(odayga, groupId);
     const m = loaded!.members.find((x) => x.name === "Musa")!;
-    await expect(handOver(odayga, groupId, m.membershipId)).rejects.toThrow("two-step");
+    await expect(handOver(odayga, groupId, m.membershipId)).rejects.toThrow("already runs another group");
   });
 
   it("removing needs a reason, and a removed member cannot rejoin by link", async () => {
