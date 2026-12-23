@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireViewer } from "@/lib/dal";
 import { askToPay, closeAsk } from "@/lib/asks";
 import { GroupError } from "@/lib/groups";
+import { removeStatement } from "@/lib/statements";
 import { MAX_PROOF_BYTES, cancelMoneyOut, correctEntry, decideProof, recordMoneyOut, submitProof, uploadStatement } from "@/lib/money";
 import type { FormState } from "./actions";
 import { formatDay } from "@/i18n/format";
@@ -118,6 +119,17 @@ export async function cancelMoneyOutAction(_prev: FormState, form: FormData): Pr
   const t = await getT();
   return run(groupId, async () => {
     await cancelMoneyOut(viewer, groupId, entryId);
+    return t("common.done");
+  });
+}
+
+export async function removeStatementAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const statementId = id.parse(form.get("statementId"));
+  const t = await getT();
+  return run(groupId, async () => {
+    await removeStatement(viewer, groupId, statementId);
     return t("common.done");
   });
 }

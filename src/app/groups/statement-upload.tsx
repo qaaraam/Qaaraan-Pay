@@ -141,6 +141,9 @@ function ReviewLines({
     [rows, opening, closing],
   );
   const check = checkDraft(draft);
+  // Lines that disagree with the bank are easy to save by accident, so that needs its own tick.
+  const [anyway, setAnyway] = useState(false);
+  const stop = check.compared && !check.agrees;
   const broken = rows.some((r) => !r.date || r.date > today() || penceOf(r) === null);
   const total = (out: boolean) => draft.lines.reduce((s, l) => s + (l.amount < 0 === out ? Math.abs(l.amount) : 0), 0);
   const end = closing ?? draft.lines.findLast((l) => l.balance !== null)?.balance ?? null;
@@ -198,7 +201,13 @@ function ReviewLines({
         })}
       </ul>
       {state && !state.ok && state.message && <Alert>{state.message}</Alert>}
-      <Button type="button" disabled={pending || broken || !rows.length} onClick={() => onSave(draft)}>
+      {stop && (
+        <label className="flex items-start gap-3 rounded-2xl border border-bad bg-bad-soft p-3 text-sm font-semibold">
+          <input type="checkbox" checked={anyway} onChange={(e) => setAnyway(e.target.checked)} className="mt-0.5 size-5 shrink-0" />
+          {t("st.anyway")}
+        </label>
+      )}
+      <Button type="button" disabled={pending || broken || !rows.length || (stop && !anyway)} onClick={() => onSave(draft)}>
         {pending ? t("common.saving") : t("st.save", { n: rows.length })}
       </Button>
       <Button type="button" variant="plain" disabled={pending} onClick={onCancel}>

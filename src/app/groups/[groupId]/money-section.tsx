@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { formatPounds, type LoadedGroup } from "@/lib/groups";
 import { entryHistory, groupMoney, listProofs, memberReference } from "@/lib/money";
-import { bankStatements } from "@/lib/statements";
+import { bankStatements, removedStatements } from "@/lib/statements";
 import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
-import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm } from "../money-forms";
+import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm, RemoveStatement } from "../money-forms";
+import { BankWarning } from "./bank-warning";
 import { ShareReport } from "../share-report";
 import { StatementUpload } from "../statement-upload";
 
@@ -101,12 +102,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
   );
   /** One box for each month, newest open, with the month's closing balance on it. */
   const byMonth = (lines: Line[]) => {
-    const months: Line[][] = [];
-    for (const e of lines) {
-      const last = months[months.length - 1];
-      if (last && monthOf(last[0]!.date) === monthOf(e.date)) last.push(e);
-      else months.push([e]);
-    }
+    const months = [...new Set(lines.map((e) => monthOf(e.date)))].map((key) => lines.filter((e) => monthOf(e.date) === key));
     // Money that was there before the first statement did not come in that month.
     const total = (month: Line[], direction: Line["direction"]) =>
       month.reduce((sum, e) => sum + (e.direction === direction && e.source !== "OPENING_BALANCE" ? e.amount : 0), 0);
@@ -141,6 +137,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
     ));
   };
   const statements = view === "statement" ? await bankStatements(loaded, money.entries) : [];
+  const removed = view === "statement" ? await removedStatements(loaded) : [];
   const opened = statements.find((x) => x.id === show);
   const showAll = !opened && show === "all";
   const waitingLines = money.entries.filter((e) => !e.onBankStatement);
@@ -172,6 +169,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
             <ShareReport href={`/groups/${group.id}/report/${opened.id}`} name={`report-${opened.to.toISOString().slice(0, 10)}.pdf`} label={period(opened)} />
           </section>
           {new Set(opened.entries.map((e) => monthOf(e.date))).size > 1 ? byMonth(opened.entries) : listOf(opened.entries)}
+          {isOdayga && <RemoveStatement groupId={group.id} statementId={opened.id} />}
         </>
       )}
 
@@ -209,13 +207,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
             </div>
           )}
           {money.bank?.differs ? (
-            <div role="alert" className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-sm text-red-900">
-              <p className="font-bold">{t("money.disagree")}</p>
-              <p className="mt-1">
-                {t("money.disagreeText", { bank: signed(money.bank.balance!), date: day(money.bank.upTo!), app: signed(money.bank.confirmed) })}{" "}
-                {isOdayga ? t("money.disagreeOdayga") : t("money.disagreeMember")}
-              </p>
-            </div>
+            <BankWarning loaded={loaded} money={money} />
           ) : (
             // Nothing to say until a bank statement has been added.
             money.bank && (
@@ -367,6 +359,11 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
               </Link>
             </section>
           )}
+          {removed.map((r) => (
+            <p key={r.id} className="text-xs text-mute">
+              {t("rs.removed", { from: day(r.from), to: day(r.to), date: formatDay(r.at, t.lang) })}
+            </p>
+          ))}
           {(statements.length === 0 || waitingLines.length > 0) && (
             <section className="grid gap-2">
               <h2 className="text-lg font-extrabold text-deep">{t(statements.length ? "stmt.waiting" : "money.statement")}</h2>

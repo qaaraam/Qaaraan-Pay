@@ -7,7 +7,7 @@ import { parseMoney, parseUkDate } from "@/lib/bank-csv";
  */
 
 /** One word and where it is. y grows down the page. */
-export type Word = { text: string; x0: number; x1: number; y: number; h: number };
+export type Word = { text: string; x0: number; x1: number; y: number; h: number; /** Its decimal point was put back, so it needs checking. */ mended?: boolean };
 
 export type DraftLine = {
   /** YYYY-MM-DD */
@@ -130,10 +130,17 @@ function dateAtStart(words: Word[], latest: string): { date: string; used: numbe
 
 const HEADINGS: [Column, RegExp][] = [
   ["in", /\b(paid in|money in|credits?|receipts?|deposits?|in)\b/],
-  ["out", /\b(paid out|money out|debits?|withdrawn|withdrawals?|payments?|out)\b/],
+  ["out", /\b(paid out|money out|debits?|withdrawn|withdrawals?|payments|out)\b/],
   ["balance", /\bbalance\b/],
   ["amount", /\b(amount|value)\b/],
 ];
+
+/** Some banks print their titles with wide gaps: "P a i d o u t". This puts the letters back together. */
+function closeUp(text: string) {
+  const parts = text.split(" ");
+  if (parts.length < 4 || parts.filter((p) => p.length === 1).length < parts.length * 0.8) return text;
+  return parts.join("").replace(/(paid|money)(in|out)/i, "$1 $2").replace(/^£/, "£ ");
+}
 
 /** Where each money column is, if this row is the table's heading. */
 function headingOf(row: Row): Partial<Record<Column, Word>> | null {
@@ -145,6 +152,7 @@ function headingOf(row: Row): Partial<Record<Column, Word>> | null {
     if (last && w.x0 - last.x1 < row.h * 0.8) cells[cells.length - 1] = { ...last, text: `${last.text} ${w.text}`, x1: w.x1 };
     else cells.push(w);
   }
+  cells.forEach((c, i) => (cells[i] = { ...c, text: closeUp(c.text) }));
   const found: Partial<Record<Column, Word>> = {};
   for (const cell of cells) {
     const text = cell.text.toLowerCase();
@@ -153,7 +161,7 @@ function headingOf(row: Row): Partial<Record<Column, Word>> | null {
     if (kind && text.length < 26) found[kind] = cell;
   }
   const hasMoney = (found.in && found.out) || found.amount;
-  const named = cells.some((c) => /\b(date|description|details|transaction|type)\b/i.test(c.text));
+  const named = cells.some((c) => /\b(date|description|transaction|type)\b|details/i.test(c.text));
   return (hasMoney && (named || found.balance)) || (found.balance && named && (found.in || found.out)) ? found : null;
 }
 
@@ -172,8 +180,26 @@ const OPENING = /brought forward|opening balance|start(ing)? balance|previous ba
 const CLOSING = /carried forward|closing balance|end(ing)? balance|balance c\/?f(wd)?\b|balance at end/i;
 const NOT_A_PAYMENT = /^(sub ?)?totals?\b|^(total )?(paid|money|payments?) (in|out)\b|overdraft limit|^page \d|available balance|current balance|^balance\b/i;
 
+/**
+ * A photo can lose the small point in an amount: "192.20" is read as "19220", and "2,848.45" as "2.84845".
+ * In a column where other amounts end, such a number is an amount, and its last two digits are the pence.
+ */
+function mendAmounts(rows: Row[]): Row[] {
+  const ends = rows.flatMap((r) => r.words.filter((w) => moneyOf(w.text)).map((w) => ({ page: r.page, x1: w.x1 })));
+  return rows.map((row) => ({
+    ...row,
+    words: row.words.map((w) => {
+      if (moneyOf(w.text) || !/^£?\d[\d.,]*\d$/.test(w.text)) return w;
+      const digits = w.text.replace(/\D/g, "");
+      const lined = ends.filter((e) => e.page === row.page && Math.abs(e.x1 - w.x1) <= row.h * 0.6).length >= 2;
+      if (!lined || digits.length < 3 || digits.length > 9) return w;
+      return { ...w, text: `${digits.slice(0, -2)}.${digits.slice(-2)}`, mended: true };
+    }),
+  }));
+}
+
 export function readBankWords(pages: Word[][], today: string): Draft {
-  const rows = rowsOf(pages).map((r) => ({ ...r, words: joinMarks(r.words) }));
+  const rows = mendAmounts(rowsOf(pages).map((r) => ({ ...r, words: joinMarks(r.words) })));
   const latest = newestDate(rows, today);
   const headings = rows.map(headingOf);
   const hasTable = headings.some(Boolean);
@@ -261,6 +287,7 @@ export function readBankWords(pages: Word[][], today: string): Draft {
       unsure = !first.signed;
       if (money.length > 1) balance = last.pence;
     }
+    if (money.some((m) => m.word.mended)) unsure = true;
     if (amount === null || amount === 0) {
       // A balance on its own row belongs to the payment above it.
       if (balance !== null && lines.length && lines[lines.length - 1]!.balance === null) lines[lines.length - 1]!.balance = balance;

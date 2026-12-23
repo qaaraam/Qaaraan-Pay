@@ -488,7 +488,7 @@ export async function groupMoney(loaded: LoadedGroup) {
       orderBy: [{ bookedOn: "asc" }, { createdAt: "asc" }],
       include: { _count: { select: { changes: true } } },
     }),
-    db.statement.findFirst({ where: { groupId: loaded.group.id }, orderBy: [{ lastDate: "desc" }, { uploadedAt: "desc" }] }),
+    db.statement.findFirst({ where: { groupId: loaded.group.id, removedAt: null }, orderBy: [{ lastDate: "desc" }, { uploadedAt: "desc" }] }),
     db.proof.count({ where: { groupId: loaded.group.id, status: "PENDING" } }),
     namesOf(loaded),
   ]);
