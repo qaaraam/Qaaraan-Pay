@@ -53,8 +53,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     <div className="mx-auto grid w-full max-w-2xl gap-4">
       {view !== "home" && (
         <div>
-          <Link href={`/groups/${group.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
-            ← {group.name}
+          <Link href={view === "statement" && query.s ? `/groups/${group.id}?view=statement` : `/groups/${group.id}`} className="inline-flex min-h-11 items-center font-semibold underline">
+            ← {view === "statement" && query.s ? t("stmt.back") : group.name}
           </Link>
         </div>
       )}
@@ -71,13 +71,13 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       )}
 
       {(view === "statement" || view === "pay" || view === "upload" || view === "out" || view === "proofs") && (
-        <MoneySection viewer={viewer} loaded={loaded} view={view} />
+        <MoneySection viewer={viewer} loaded={loaded} view={view} show={typeof query.s === "string" ? query.s : undefined} />
       )}
 
       {view === "ask" && (
         <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
           <h2 className="text-lg font-extrabold text-deep">{t("ask.button")}</h2>
-          <AskForm groupId={group.id} />
+          <AskForm groupId={group.id} members={members.filter((m) => m.userId !== viewer.id).map((m) => ({ membershipId: m.membershipId, name: m.name }))} />
         </section>
       )}
 

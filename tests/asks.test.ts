@@ -29,13 +29,13 @@ afterAll(async () => {
 
 describe("asking members to pay", () => {
   it("is only for the odayga, and checks the amount and date", async () => {
-    await expect(askToPay(amina, groupId, { amount: "20", what: "January", dueOn: "" })).rejects.toThrow("Only the odayga");
-    await expect(askToPay(odayga, groupId, { amount: "x", what: "January", dueOn: "" })).rejects.toThrow("pounds");
-    await expect(askToPay(odayga, groupId, { amount: "20", what: "January", dueOn: "2020-01-01" })).rejects.toThrow("later date");
+    await expect(askToPay(amina, groupId, { amount: "20", what: "January", dueOn: "", to: "everyone" })).rejects.toThrow("Only the odayga");
+    await expect(askToPay(odayga, groupId, { amount: "x", what: "January", dueOn: "", to: "everyone" })).rejects.toThrow("pounds");
+    await expect(askToPay(odayga, groupId, { amount: "20", what: "January", dueOn: "2020-01-01", to: "everyone" })).rejects.toThrow("later date");
   });
 
   it("shows to every member at once, encrypted in the database, without touching the balance", async () => {
-    const id = await askToPay(odayga, groupId, { amount: "20", what: "January payment", dueOn: "2999-01-31" });
+    const id = await askToPay(odayga, groupId, { amount: "20", what: "January payment", dueOn: "2999-01-31", to: "everyone" });
     expect(await openAsks(await load(amina))).toMatchObject([{ id, amount: 2000, what: "January payment" }]);
     const raw = await db.paymentAsk.findUniqueOrThrow({ where: { id } });
     expect(raw.whatEnc).not.toContain("January");
@@ -43,5 +43,18 @@ describe("asking members to pay", () => {
     await expect(closeAsk(amina, groupId, id)).rejects.toThrow("Only the odayga");
     await closeAsk(odayga, groupId, id);
     expect(await openAsks(await load(amina))).toEqual([]);
+  });
+
+  it("can go to chosen members only, and nobody else sees it", async () => {
+    const musa = await person("Musa");
+    await joinGroup(musa, await createInvite(odayga, groupId), true);
+    const id = async (v: Viewer) => (await load(v)).me.membershipId;
+    const ask = (to: string[]) => askToPay(odayga, groupId, { amount: "35", what: "Late payment", dueOn: "", to });
+    await expect(ask([])).rejects.toThrow("Choose a member");
+    await expect(ask(["someone-else"])).rejects.toThrow("Choose a member");
+    await ask([await id(amina)]);
+    expect(await openAsks(await load(amina))).toMatchObject([{ amount: 3500, everyone: false, to: [] }]);
+    expect(await openAsks(await load(musa))).toEqual([]);
+    expect(await openAsks(await load(odayga))).toMatchObject([{ to: ["Amina"] }]);
   });
 });
