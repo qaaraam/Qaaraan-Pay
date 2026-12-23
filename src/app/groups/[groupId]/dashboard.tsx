@@ -49,6 +49,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
           { href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: money.pendingProofs > 0, inBar: true },
         ]
       : []),
+    { href: `${base}?view=report`, icon: "▤", label: t("report.title") },
     { href: `${base}?view=members`, icon: "◎", label: isOdayga ? t("group.jumpInvite") : t("group.members"), inBar: true },
     { href: `${base}/chat`, icon: "✉", label: unread ? `${t("group.chat")} (${t("group.newCount", { n: unread })})` : t("group.chat"), inBar: true },
   ];
@@ -130,7 +131,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         </div>
       )}
 
-      <nav className={`grid grid-cols-2 gap-2 ${isOdayga ? "" : "max-lg:hidden"}`}>
+      <nav className="grid grid-cols-2 gap-2">
         {actions.map((a) => (
           <Link key={a.href} href={a.href} className={`${"inBar" in a && a.inBar ? "hidden lg:flex" : "flex"} min-h-12 items-center gap-2 rounded-2xl border p-2 text-sm font-bold shadow-sm transition-shadow hover:shadow-lg ${"alert" in a && a.alert ? "border-bad bg-bad-soft text-bad" : "border-line bg-white text-deep"}`}>
             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-deep text-base text-lime">{a.icon}</span>

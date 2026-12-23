@@ -52,12 +52,14 @@ export function Shell({
     ? [
         item(here, t("nav.home"), at(null)),
         item(`${here}?view=statement`, t("money.statement"), at("statement")),
+        item(`${here}?view=report`, t("report.title"), at("report")),
         item(`${here}?view=pay`, t("money.iPaid"), at("pay")),
         item(`${here}?view=members`, t("group.members"), at("members")),
         item(`${here}/chat`, t("group.chat"), path === `${here}/chat`),
         ...(current.odayga
           ? [
-              item(`${here}?view=proofs`, t("money.proofsTitle", { n: current.proofs }), at("proofs")),
+              // Only when a member is waiting for an answer: "(0)" is just clutter.
+              ...(current.proofs > 0 ? [item(`${here}?view=proofs`, t("money.proofsTitle", { n: current.proofs }), at("proofs"))] : []),
               item(`${here}?view=out`, t("money.recordOut"), at("out")),
               item(`${here}?view=upload`, t("money.addStatement"), at("upload")),
             ]

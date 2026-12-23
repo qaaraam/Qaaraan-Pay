@@ -6,9 +6,20 @@ import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm } from "../money-forms";
+import { ShareReport } from "../share-report";
 import { StatementUpload } from "../statement-upload";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
+
+/** Money in minus money out, always with its plus or minus: green when more came in, red when more went out. */
+function Difference({ pence }: { pence: number }) {
+  return (
+    <span className={`font-bold ${pence > 0 ? "text-good" : pence < 0 ? "text-bad" : "text-deep"}`}>
+      {pence > 0 ? "+" : ""}
+      {signed(pence)}
+    </span>
+  );
+}
 
 export type MoneyView = "proofs" | "upload" | "pay" | "statement" | "out";
 
@@ -96,13 +107,32 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
       if (last && monthOf(last[0]!.date) === monthOf(e.date)) last.push(e);
       else months.push([e]);
     }
+    // Money that was there before the first statement did not come in that month.
+    const total = (month: Line[], direction: Line["direction"]) =>
+      month.reduce((sum, e) => sum + (e.direction === direction && e.source !== "OPENING_BALANCE" ? e.amount : 0), 0);
     return months.map((month, i) => (
       <details key={monthOf(month[0]!.date)} open={i === 0} className="group/month grid">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl bg-soft px-3 py-2 text-sm font-bold text-deep [&::-webkit-details-marker]:hidden">
-          <span>
-            {month[0]!.balanceAfter === null
-              ? monthName(month[0]!.date)
-              : t("money.monthEnd", { month: monthName(month[0]!.date), amount: signed(month[0]!.balanceAfter) })}
+          <span className="grid min-w-0 flex-1 gap-2">
+            <span>
+              {month[0]!.balanceAfter === null
+                ? monthName(month[0]!.date)
+                : t("money.monthEnd", { month: monthName(month[0]!.date), amount: signed(month[0]!.balanceAfter) })}
+            </span>
+            <span className="grid grid-cols-3 gap-2">
+              <span>
+                <span className="block text-xs font-normal text-mute">{t("money.in")}</span>
+                <span className="text-good">{formatPounds(total(month, "IN"))}</span>
+              </span>
+              <span>
+                <span className="block text-xs font-normal text-mute">{t("money.out")}</span>
+                <span className="text-bad">{formatPounds(total(month, "OUT"))}</span>
+              </span>
+              <span>
+                <span className="block text-xs font-normal text-mute">{t("money.difference")}</span>
+                <Difference pence={total(month, "IN") - total(month, "OUT")} />
+              </span>
+            </span>
           </span>
           <span aria-hidden className="text-lg leading-none group-open/month:rotate-90">›</span>
         </summary>
@@ -136,9 +166,10 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
               ))}
             </dl>
             <p className="text-center text-sm">
-              {t("money.net")}: <strong>{signed(opened.totalIn - opened.totalOut)}</strong>
+              {t("money.difference")}: <Difference pence={opened.totalIn - opened.totalOut} />
             </p>
             {opened.differs && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad">{t("stmt.differs")}</p>}
+            <ShareReport href={`/groups/${group.id}/report/${opened.id}`} name={`report-${opened.to.toISOString().slice(0, 10)}.pdf`} label={period(opened)} />
           </section>
           {new Set(opened.entries.map((e) => monthOf(e.date))).size > 1 ? byMonth(opened.entries) : listOf(opened.entries)}
         </>
@@ -305,7 +336,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
                         <span className="min-w-0">{period(x)}</span>
                         <span aria-hidden className="text-xl leading-none">›</span>
                       </span>
-                      <span className="grid grid-cols-3 gap-2 text-sm">
+                      <span className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                         <span>
                           <span className="block text-xs text-mute">{t("money.in")}</span>
                           <span className="font-bold text-good">{formatPounds(x.totalIn)}</span>
@@ -314,7 +345,11 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
                           <span className="block text-xs text-mute">{t("money.out")}</span>
                           <span className="font-bold text-bad">{formatPounds(x.totalOut)}</span>
                         </span>
-                        <span className="text-right">
+                        <span>
+                          <span className="block text-xs text-mute">{t("money.difference")}</span>
+                          <Difference pence={x.totalIn - x.totalOut} />
+                        </span>
+                        <span>
                           <span className="block text-xs text-mute">{t("money.balance")}</span>
                           <span className="font-bold text-deep">{x.closing === null ? "–" : signed(x.closing)}</span>
                         </span>
