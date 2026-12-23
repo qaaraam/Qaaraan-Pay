@@ -43,6 +43,8 @@ export type AuditAction =
   | "entry.money_out"
   | "entry.money_out_cancelled"
   | "entry.corrected"
+  | "ask.sent"
+  | "ask.closed"
   | "billing.fee_paid"
   | "billing.member_status"
   | "chat.deleted_own"

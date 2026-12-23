@@ -1,0 +1,47 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import type { Viewer } from "@/lib/dal";
+import { askToPay, closeAsk, openAsks } from "@/lib/asks";
+import { createGroup, createInvite, joinGroup, loadGroup } from "@/lib/groups";
+import { groupMoney } from "@/lib/money";
+
+const run = `k${Date.now()}`;
+async function person(name: string): Promise<Viewer> {
+  const user = await db.user.create({
+    data: { id: `${name}-${run}`, name, email: `${name}-${run}@example.test`, emailVerified: true, twoFactorEnabled: true },
+  });
+  return { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: true };
+}
+
+let odayga: Viewer, amina: Viewer;
+let groupId: string;
+const load = async (v: Viewer) => (await loadGroup(v, groupId))!;
+
+beforeAll(async () => {
+  odayga = await person("Hodan");
+  amina = await person("Amina");
+  groupId = await createGroup(odayga, { name: "Ask fund", purpose: "", goal: "" });
+  await joinGroup(amina, await createInvite(odayga, groupId), true);
+});
+afterAll(async () => {
+  await db.$disconnect();
+});
+
+describe("asking members to pay", () => {
+  it("is only for the odayga, and checks the amount and date", async () => {
+    await expect(askToPay(amina, groupId, { amount: "20", what: "January", dueOn: "" })).rejects.toThrow("Only the odayga");
+    await expect(askToPay(odayga, groupId, { amount: "x", what: "January", dueOn: "" })).rejects.toThrow("pounds");
+    await expect(askToPay(odayga, groupId, { amount: "20", what: "January", dueOn: "2020-01-01" })).rejects.toThrow("later date");
+  });
+
+  it("shows to every member at once, encrypted in the database, without touching the balance", async () => {
+    const id = await askToPay(odayga, groupId, { amount: "20", what: "January payment", dueOn: "2999-01-31" });
+    expect(await openAsks(await load(amina))).toMatchObject([{ id, amount: 2000, what: "January payment" }]);
+    const raw = await db.paymentAsk.findUniqueOrThrow({ where: { id } });
+    expect(raw.whatEnc).not.toContain("January");
+    expect((await groupMoney(await load(amina))).balance).toBe(0);
+    await expect(closeAsk(amina, groupId, id)).rejects.toThrow("Only the odayga");
+    await closeAsk(odayga, groupId, id);
+    expect(await openAsks(await load(amina))).toEqual([]);
+  });
+});

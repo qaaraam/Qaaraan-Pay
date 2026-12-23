@@ -161,22 +161,39 @@ export function readBankCsv(text: string): BankCsv {
   return { lines, problems, newestFirst };
 }
 
-/** The bank's balance after the newest line, and before the oldest line, when the file has balances. */
-export function balancesOf(csv: BankCsv) {
-  if (!csv.lines.length) return { closing: null, opening: null, firstDate: null, lastDate: null };
-  // Oldest to newest by date; lines on the same day keep the bank's own order.
-  const ordered = (csv.newestFirst ? [...csv.lines].reverse() : [...csv.lines]).map((l, i) => ({ l, i }));
-  ordered.sort((a, b) => (a.l.date < b.l.date ? -1 : a.l.date > b.l.date ? 1 : a.i - b.i));
-  return endsOf(ordered.map((x) => x.l));
+/** How many lines follow on from the balance before them, oldest first. */
+function followsOn(lines: BankLine[]) {
+  return lines.filter((l, i) => i > 0 && l.balance !== null && lines[i - 1]!.balance !== null && lines[i - 1]!.balance! + l.amount === l.balance).length;
 }
 
-function endsOf(ordered: BankLine[]) {
-  const oldest = ordered[0]!;
-  const newest = ordered[ordered.length - 1]!;
+/** Oldest to newest by date; lines on the same day keep the bank's own order. */
+export function oldestFirst(csv: BankCsv): BankLine[] {
+  const down = [...csv.lines];
+  const up = [...csv.lines].reverse();
+  const oneDay = down.every((l) => l.date === down[0]!.date);
+  // When every line has the same date, only the balances can tell which way the list runs.
+  const reversed = oneDay ? followsOn(up) > followsOn(down) : csv.newestFirst;
+  return (reversed ? up : down)
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => (a.l.date < b.l.date ? -1 : a.l.date > b.l.date ? 1 : a.i - b.i))
+    .map((x) => x.l);
+}
+
+/**
+ * The bank's balance after the newest line, and before the oldest line, when the file has balances.
+ * Many banks print the balance only on the last line of each day, so any line with a balance is enough:
+ * the amounts between it and the start or end are counted back or forward.
+ */
+export function balancesOf(csv: BankCsv) {
+  if (!csv.lines.length) return { closing: null, opening: null, firstDate: null, lastDate: null };
+  const lines = oldestFirst(csv);
+  const sum = (part: BankLine[]) => part.reduce((total, l) => total + l.amount, 0);
+  const first = lines.findIndex((l) => l.balance !== null);
+  const last = lines.findLastIndex((l) => l.balance !== null);
   return {
-    closing: newest.balance,
-    opening: oldest.balance === null ? null : oldest.balance - oldest.amount,
-    firstDate: oldest.date,
-    lastDate: newest.date,
+    opening: first < 0 ? null : lines[first]!.balance! - sum(lines.slice(0, first + 1)),
+    closing: last < 0 ? null : lines[last]!.balance! + sum(lines.slice(last + 1)),
+    firstDate: lines[0]!.date,
+    lastDate: lines[lines.length - 1]!.date,
   };
 }

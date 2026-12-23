@@ -4,7 +4,8 @@ import { entryHistory, groupMoney, listProofs, memberReference } from "@/lib/mon
 import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
-import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm, StatementUpload } from "../money-forms";
+import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm } from "../money-forms";
+import { StatementUpload } from "../statement-upload";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
 
@@ -25,6 +26,11 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
     await Promise.all(money.entries.filter((e) => e.corrections > 0).map(async (e) => [e.id, await entryHistory(loaded, e.id)] as const)),
   );
   const pct = group.goalPence ? Math.max(0, Math.min(100, Math.round((money.balance / group.goalPence) * 100))) : null;
+  // The bank's own closing balance when a statement shows one; otherwise what the app has counted.
+  const endBalance = money.bank?.balance ?? money.balance;
+  const bankDate = money.bank && money.bank.balance !== null ? money.bank.upTo : null;
+  const monthOf = (d: Date) => d.toISOString().slice(0, 7);
+  const monthName = (d: Date) => new Intl.DateTimeFormat(t.lang === "so" ? "so" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
   const waiting = proofs.filter((p) => p.status === "PENDING");
   const decided = proofs.filter((p) => p.status !== "PENDING");
 
@@ -32,10 +38,19 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
     <>
       {view === "statement" && (
         <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
-          <div className="text-center">
-            <h2 className="text-xs text-mute">{t("money.title")}</h2>
-            <p className="text-3xl leading-tight font-extrabold tracking-tight break-words text-deep">{signed(money.balance)}</p>
-          </div>
+          <h2 className="sr-only">{t("money.title")}</h2>
+          <dl className="grid grid-cols-2 items-end gap-2 text-center">
+            <div className="min-w-0">
+              <dt className="text-xs text-mute">{t("money.net")}</dt>
+              <dd className="text-xl leading-tight font-extrabold tracking-tight break-words text-deep sm:text-3xl">{signed(money.totalIn - money.totalOut)}</dd>
+              {bankDate && <dd aria-hidden className="text-xs">&nbsp;</dd>}
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-bold text-deep">{t("money.balance")}</dt>
+              <dd className="text-xl leading-tight font-extrabold tracking-tight break-words text-deep sm:text-3xl">{signed(endBalance)}</dd>
+              {bankDate && <dd className="text-xs text-mute">{t("money.balanceOn", { date: day(bankDate) })}</dd>}
+            </div>
+          </dl>
           <dl className="grid grid-cols-2 divide-x divide-line rounded-2xl bg-soft py-2 text-center">
             <div>
               <dt className="text-xs text-mute">{t("money.in")}</dt>
@@ -168,8 +183,12 @@ export async function MoneySection({ viewer, loaded, view }: { viewer: Viewer; l
           <p className="text-mute">{t("money.empty")}</p>
         ) : (
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-            {money.entries.map((e) => (
+            {money.entries.map((e, i) => (
               <li key={e.id}>
+                {/* Newest first, so a month's first line here holds its closing balance. */}
+                {(i === 0 || monthOf(money.entries[i - 1]!.date) !== monthOf(e.date)) && (
+                  <p className="bg-soft px-3 py-2 text-sm font-bold text-deep">{t("money.monthEnd", { month: monthName(e.date), amount: signed(e.balanceAfter) })}</p>
+                )}
                 <details className="px-3 py-2.5">
                   <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
                     <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full font-bold ${e.direction === "IN" ? "bg-lime text-deep" : "bg-bad-soft text-bad"}`}>

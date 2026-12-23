@@ -182,6 +182,7 @@ model Group {
   statements  Statement[]
   entries     Entry[]
   messages    Message[]
+  asks        PaymentAsk[]
 
   @@map("group")
 }
@@ -333,6 +334,24 @@ model EntryChange {
 
   @@index([entryId])
   @@map("entry_change")
+}
+
+/// The odayga asks every member to pay an amount. A request only: never counted as money.
+model PaymentAsk {
+  id          String    @id @default(uuid())
+  groupId     String
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdById String
+  createdAt   DateTime  @default(now())
+  /// Pence for each member, encrypted.
+  amountEnc   String
+  whatEnc     String
+  dueOn       DateTime? @db.Date
+  /// When the odayga took it off the group's Home.
+  closedAt    DateTime?
+
+  @@index([groupId, closedAt])
+  @@map("payment_ask")
 }
 
 /// Stripe events already handled, so a repeated event changes nothing.

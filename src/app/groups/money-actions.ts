@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireViewer } from "@/lib/dal";
+import { askToPay, closeAsk } from "@/lib/asks";
 import { GroupError } from "@/lib/groups";
 import { MAX_PROOF_BYTES, cancelMoneyOut, correctEntry, decideProof, recordMoneyOut, submitProof, uploadStatement } from "@/lib/money";
 import type { FormState } from "./actions";
@@ -116,4 +117,25 @@ export async function cancelMoneyOutAction(_prev: FormState, form: FormData): Pr
     await cancelMoneyOut(viewer, groupId, entryId);
     return t("common.done");
   });
+}
+
+export async function askToPayAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const t = await getT();
+  return run(groupId, async () => {
+    await askToPay(viewer, groupId, {
+      amount: String(form.get("amount") ?? ""),
+      what: String(form.get("what") ?? "").slice(0, 1000),
+      dueOn: String(form.get("dueOn") ?? ""),
+    });
+    return t("ask.sent");
+  });
+}
+
+export async function closeAskAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const askId = id.parse(form.get("askId"));
+  return run(groupId, () => closeAsk(viewer, groupId, askId));
 }

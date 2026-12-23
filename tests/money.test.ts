@@ -237,3 +237,45 @@ describe("bank files out of order", () => {
     expect(balancesOf(csv)).toMatchObject({ closing: 15500, lastDate: "2026-12-13", firstDate: "2026-12-02", opening: 5000 });
   });
 });
+
+describe("the balance from the bank", () => {
+  const start = async (name: string) => {
+    const who = await person(name);
+    const id = await createGroup(who, { name: `${name} fund`, purpose: "", goal: "" });
+    const add = (file: string, ...rows: string[]) => uploadStatement(who, id, { name: file, text: ["Date,Description,Amount,Balance", ...rows].join("\n") });
+    return { add, money: async () => groupMoney((await loadGroup(who, id))!) };
+  };
+
+  it("finds the money that was there before, when the first line has no balance", async () => {
+    const { add, money } = await start("Blank");
+    await add("a.csv", "01/12/2026,A,100.00,", "01/12/2026,B,-40.00,1060.00", "14/12/2026,C,50.00,1110.00");
+    const m = await money();
+    // Money in minus money out leaves out what was already there; the balance includes it.
+    expect(m).toMatchObject({ balance: 111000, totalIn: 15000, totalOut: 4000 });
+    expect(m.bank).toMatchObject({ balance: 111000, differs: false });
+  });
+
+  it("is put right by a later upload when the first file had no balance", async () => {
+    const { add, money } = await start("Later");
+    await add("a.csv", "01/12/2026,A,100.00,", "02/12/2026,B,-40.00,");
+    expect((await money()).balance).toBe(6000);
+    await add("a.csv", "01/12/2026,A,100.00,", "02/12/2026,B,-40.00,1060.00");
+    expect(await money()).toMatchObject({ balance: 106000, totalIn: 10000, bank: { differs: false } });
+  });
+
+  it("stays right when an earlier month is added afterwards, and still warns about a gap", async () => {
+    const { add, money } = await start("Back");
+    await add("nov.csv", "05/11/2026,N,10.00,210.00");
+    await add("oct.csv", "05/10/2026,O,50.00,200.00");
+    expect(await money()).toMatchObject({ balance: 21000, bank: { balance: 21000, differs: false } });
+    await add("aug.csv", "05/08/2026,G,1.00,100.00");
+    expect((await money()).bank).toMatchObject({ differs: true });
+  });
+
+  it("does not count a payment again when the same statement comes as CSV and then PDF", async () => {
+    const { add, money } = await start("Kinds");
+    await add("a.csv", "01/12/2026,FPI AMINA,20.00,120.00", "01/12/2026,FPI MUSA,20.00,140.00");
+    expect(await add("a.pdf", "01/12/2026,Amina Ali,20.00,120.00", "01/12/2026,Musa,20.00,140.00", "02/12/2026,New,5.00,145.00")).toMatchObject({ skipped: 2, added: 1 });
+    expect(await money()).toMatchObject({ balance: 14500, bank: { differs: false } });
+  });
+});

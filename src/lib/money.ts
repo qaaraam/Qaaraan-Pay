@@ -61,7 +61,7 @@ function payerFromReference(description: string, members: { membershipId: string
   return found.length === 1 ? found[0]!.membershipId : null;
 }
 
-async function requireOdayga(viewer: Viewer, groupId: string) {
+export async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
   return loaded;
@@ -224,6 +224,60 @@ function lineHash(groupId: string, date: string, amount: number, description: st
   return createHash("sha256").update([groupId, date, amount, description.toLowerCase(), nth].join("|")).digest("hex");
 }
 
+/** What a statement was read from. A photo or PDF is read on the odayga's own device and arrives here as CSV lines. */
+function fileKind(name: string) {
+  return /\.pdf$/i.test(name) ? "pdf" : /\.(jpe?g|png|heic|heif|webp)$/i.test(name) ? "photo" : "csv";
+}
+
+/**
+ * The same bank line is worded differently in a CSV, a PDF and a photo, so its fingerprint differs too.
+ * This finds lines already in the app from another kind of file: same date and amount, each used once.
+ */
+async function knownFromOtherKinds(loaded: LoadedGroup, fileName: string, hashes: string[], days: string[]) {
+  const c = loaded.cipher;
+  const kind = fileKind(fileName);
+  const rows = await db.entry.findMany({
+    where: {
+      groupId: loaded.group.id,
+      source: { not: "OPENING_BALANCE" },
+      bankLineHash: { not: null, notIn: hashes },
+      bookedOn: {
+        gte: new Date(new Date(`${days[0]}T00:00:00Z`).getTime() - MATCH_DAYS * dayMs),
+        lte: new Date(new Date(`${days[days.length - 1]}T00:00:00Z`).getTime() + MATCH_DAYS * dayMs),
+      },
+    },
+    include: { statement: { select: { fileNameEnc: true } } },
+  });
+  return rows
+    .filter((e) => e.statement && fileKind(c.dec("file-name", e.statement.fileNameEnc)) !== kind)
+    .map((e) => ({
+      on: e.bookedOn.getTime(),
+      // A proof or money out keeps the date the person typed, so it may be a few days from the bank's.
+      slack: e.source === "STATEMENT" ? 0 : MATCH_DAYS * dayMs,
+      amount: (e.direction === "IN" ? 1 : -1) * Number(c.dec("amount", e.amountEnc)),
+      used: false,
+    }));
+}
+
+/**
+ * Money that was in the account before the earliest statement. It is set by the first statement that shows a
+ * balance, and moves back when an earlier statement is added later. Null means leave it as it is.
+ */
+async function newOpening(loaded: LoadedGroup, opening: number | null, firstDate: string | null, hashes: string[]) {
+  if (opening === null || !firstDate) return null;
+  const c = loaded.cipher;
+  const from = new Date(`${firstDate}T00:00:00Z`);
+  const current = await db.entry.findFirst({ where: { groupId: loaded.group.id, source: "OPENING_BALANCE" } });
+  if (current && current.bookedOn <= from) return null;
+  // Lines from before this statement (from files without a balance) are already counted on their own.
+  const earlier = await db.entry.findMany({
+    where: { groupId: loaded.group.id, source: { not: "OPENING_BALANCE" }, bankLineHash: { not: null, notIn: hashes }, bookedOn: { lt: from } },
+  });
+  const counted = earlier.reduce((sum, e) => sum + (e.direction === "IN" ? 1 : -1) * Number(c.dec("amount", e.amountEnc)), 0);
+  const on = earlier.reduce((first, e) => (e.bookedOn < first ? e.bookedOn : first), from);
+  return { on, amount: opening - counted };
+}
+
 export async function uploadStatement(viewer: Viewer, groupId: string, file: { name: string; text: string }) {
   const loaded = await requireOdayga(viewer, groupId);
   const c = loaded.cipher;
@@ -256,7 +310,9 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
     used: false,
   }));
 
-  const isFirstStatement = (await db.statement.count({ where: { groupId } })) === 0;
+  const days = lines.map((l) => l.date).sort();
+  const known = await knownFromOtherKinds(loaded, file.name, lines.map((l) => l.hash), days);
+  const start = await newOpening(loaded, opening, firstDate, lines.map((l) => l.hash));
   let added = 0;
   let matched = 0;
   let skipped = 0;
@@ -276,16 +332,21 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
       },
     });
 
-    if (isFirstStatement && opening !== null && opening !== 0 && firstDate) {
-      await tx.entry.create({
-        data: {
+    if (start) {
+      const data = {
+        bookedOn: start.on,
+        direction: start.amount >= 0 ? ("IN" as const) : ("OUT" as const),
+        amountEnc: c.enc("amount", String(Math.abs(start.amount))),
+        statementId: statement.id,
+      };
+      await tx.entry.upsert({
+        where: { groupId_bankLineHash: { groupId, bankLineHash: `opening:${groupId}` } },
+        update: data,
+        create: {
+          ...data,
           groupId,
-          bookedOn: new Date(`${firstDate}T00:00:00Z`),
-          direction: opening > 0 ? "IN" : "OUT",
           source: "OPENING_BALANCE",
-          amountEnc: c.enc("amount", String(Math.abs(opening))),
           descriptionEnc: c.enc("description", "Money already in the account before the first statement"),
-          statementId: statement.id,
           bankLineHash: `opening:${groupId}`,
         },
       });
@@ -297,10 +358,16 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
         continue;
       }
       const on = new Date(`${line.date}T00:00:00Z`).getTime();
-      const known = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
-      if (known) {
-        known.used = true;
-        await tx.entry.update({ where: { id: known.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
+      const already = known.find((k) => !k.used && k.amount === line.amount && Math.abs(k.on - on) <= k.slack);
+      if (already) {
+        already.used = true;
+        skipped++;
+        continue;
+      }
+      const expected = waiting.find((w) => !w.used && w.amount === line.amount && Math.abs(w.on - on) <= MATCH_DAYS * dayMs);
+      if (expected) {
+        expected.used = true;
+        await tx.entry.update({ where: { id: expected.id }, data: { bankLineHash: line.hash, statementId: statement.id } });
         matched++;
         continue;
       }
@@ -351,7 +418,9 @@ export async function recordMoneyOut(viewer: Viewer, groupId: string, input: { a
     where: {
       groupId,
       direction: "OUT",
-      source: "STATEMENT",
+      // Any line the bank has shown, including money out written down here first and confirmed later.
+      bankLineHash: { not: null },
+      source: { not: "OPENING_BALANCE" },
       bookedOn: { gte: new Date(on.getTime() - MATCH_DAYS * dayMs), lte: new Date(on.getTime() + MATCH_DAYS * dayMs) },
     },
   });
@@ -418,6 +487,19 @@ export async function groupMoney(loaded: LoadedGroup) {
   let totalOut = 0;
   let notOnStatement = 0;
   let outNotOnStatement = 0;
+  const row = (e: (typeof entries)[number], amount: number) => ({
+    id: e.id,
+    date: e.bookedOn,
+    direction: e.direction,
+    source: e.source,
+    amount,
+    description: c.dec("description", e.descriptionEnc),
+    who: e.membershipId ? (names.get(e.membershipId) ?? "Former member") : null,
+    membershipId: e.membershipId,
+    onBankStatement: !!e.bankLineHash,
+    corrections: e._count.changes,
+    balanceAfter: balance,
+  });
   const rows = entries.map((e) => {
     const amount = Number(c.dec("amount", e.amountEnc));
     const signed = e.direction === "IN" ? amount : -amount;
@@ -425,27 +507,18 @@ export async function groupMoney(loaded: LoadedGroup) {
     if (e.bankLineHash) confirmed += signed;
     else if (e.source === "MANUAL") outNotOnStatement += amount;
     else notOnStatement += signed;
+    // Money that was there before the first statement did not come in or go out.
+    if (e.source === "OPENING_BALANCE") return row(e, amount);
     if (e.direction === "IN") totalIn += amount;
     else totalOut += amount;
-    return {
-      id: e.id,
-      date: e.bookedOn,
-      direction: e.direction,
-      source: e.source,
-      amount,
-      description: c.dec("description", e.descriptionEnc),
-      who: e.membershipId ? (names.get(e.membershipId) ?? "Former member") : null,
-      membershipId: e.membershipId,
-      onBankStatement: !!e.bankLineHash,
-      corrections: e._count.changes,
-      balanceAfter: balance,
-    };
+    return row(e, amount);
   });
 
   const bankText = latest ? c.dec("closing-balance", latest.closingBalanceEnc) : "";
   const bankBalance = bankText ? Number(bankText) : null;
   return {
-    entries: rows.reverse(),
+    // An account that started at £0.00 keeps that on record, but there is nothing to show.
+    entries: rows.filter((e) => e.source !== "OPENING_BALANCE" || e.amount > 0).reverse(),
     balance,
     totalIn,
     totalOut,

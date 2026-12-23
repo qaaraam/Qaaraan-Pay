@@ -30,7 +30,7 @@ First the website, which works well on phones and can be added to the home scree
 | A member stops paying | 7 days' grace with a reminder, then their account is paused (they can't see the group) until they pay. Their records are kept. |
 | Proof format | Photo (JPG or PNG) or PDF, up to 10 MB. |
 | Can a member change an accepted payment? | No. Only the odayga can correct it, and corrections are shown to everyone. |
-| Statement format | CSV from the bank at first. PDF statements later. |
+| Statement format | CSV, PDF or photo. |
 | Amounts already in the app | A statement line that matches an accepted proof is linked to it, not added twice. |
 | Balance check | If the app's balance differs from the bank's, the whole group sees a warning. |
 | Login safety | Email and password. Two-step login (an authenticator-app code) is required for the odayga and all staff, and optional for members. |
@@ -78,7 +78,7 @@ Each phase ends with something Dahir can try on his phone before the next starts
 | 6. Launch | Somali text checked, security check, privacy policy and terms, real Stripe account, first real group | A real group uses it |
 | 7. Phone apps | iPhone and Android apps, with app store accounts | Install from the stores |
 
-**Later, not in version 1:** AI weekly summaries, a live bank connection (needs FCA approval), PDF statements, mobile money (EVC Plus and Zaad).
+**Later, not in version 1:** AI weekly summaries, a live bank connection (needs FCA approval), mobile money (EVC Plus and Zaad).
 
 ## Costs (check live prices before each sign-up)
 | Item | Price | Tag |

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui";
+import { openAsks } from "@/lib/asks";
 import { unreadCount } from "@/lib/chat";
 import type { Viewer } from "@/lib/dal";
 import { formatPounds, type LoadedGroup } from "@/lib/groups";
@@ -7,6 +8,7 @@ import { groupMoney, listProofs } from "@/lib/money";
 import { monthly } from "@/lib/monthly";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
+import { CloseAsk } from "../money-forms";
 import { MoneyChart } from "./money-chart";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
@@ -17,7 +19,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
   const t = await getT();
   const { group, members, me } = loaded;
   const isOdayga = me.role === "ODAYGA";
-  const [money, proofs, unread] = await Promise.all([groupMoney(loaded), listProofs(viewer, loaded), unreadCount(loaded)]);
+  const [money, proofs, unread, asks] = await Promise.all([groupMoney(loaded), listProofs(viewer, loaded), unreadCount(loaded), openAsks(loaded)]);
   const myProofs = proofs.filter((p) => p.mine);
   const waitingMine = myProofs.filter((p) => p.status === "PENDING").length;
   const rejectedMine = myProofs.filter((p) => p.status === "REJECTED").length;
@@ -42,6 +44,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
     { href: `${base}?view=${isOdayga ? "add" : "pay"}`, icon: "+", label: isOdayga ? t("money.add") : t("money.iPaid"), inBar: !isOdayga },
     ...(isOdayga
       ? [
+          { href: `${base}?view=ask`, icon: "£", label: t("ask.button") },
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
           { href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: money.pendingProofs > 0, inBar: true },
         ]
@@ -83,6 +86,25 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
           {t("group.freeUntil")}: {formatDay(group.freeUntil, t.lang)}
         </p>
       </section>
+
+      {asks.map((a) => (
+        <section key={a.id} className="grid gap-2 rounded-2xl border-2 border-brand bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-extrabold break-words text-deep">
+            {t("ask.each", { amount: formatPounds(a.amount) })}
+            {a.dueOn && ` ${t("ask.by", { date: day(a.dueOn) })}`}
+          </h2>
+          <p className="text-sm break-words text-mute">{a.what}</p>
+          {isOdayga ? (
+            <div>
+              <CloseAsk groupId={group.id} askId={a.id} />
+            </div>
+          ) : (
+            <Link href={`${base}?view=pay`} className="flex min-h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-white">
+              {t("money.iPaid")}
+            </Link>
+          )}
+        </section>
+      ))}
 
       <dl className="grid grid-cols-2 gap-2">
         {[
