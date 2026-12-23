@@ -5,7 +5,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { FormState } from "./actions";
-import { askToPayAction, cancelMoneyOutAction, closeAskAction, correctEntryAction, decideProofAction, moneyOutAction, submitProofAction } from "./money-actions";
+import { askToPayAction, cancelMoneyOutAction, closeAskAction, correctEntryAction, decideProofAction, moneyOutAction, removeStatementAction, submitProofAction } from "./money-actions";
 
 function Message({ state }: { state: FormState }) {
   if (!state?.message) return null;
@@ -237,6 +237,38 @@ export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId:
           <Message state={state} />
           <button type="button" disabled={pending} onClick={confirmCancel} className="min-h-12 rounded-2xl bg-bad px-4 font-bold text-white">
             {pending ? t("common.saving") : t("mo.cancel")}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className="min-h-12 rounded-2xl border border-line px-4 font-bold text-deep">
+            {t("common.cancel")}
+          </button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+/** For a statement that was read wrongly or came from another account. */
+export function RemoveStatement({ groupId, statementId }: { groupId: string; statementId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(removeStatementAction, null);
+  const [asking, setAsking] = useState(false);
+  const confirmRemove = () => {
+    const data = new FormData();
+    data.set("groupId", groupId);
+    data.set("statementId", statementId);
+    startTransition(() => action(data));
+  };
+  return (
+    <div className="text-center">
+      <button type="button" onClick={() => setAsking(true)} className="min-h-11 font-semibold text-bad underline">
+        {t("rs.button")}
+      </button>
+      {asking && (
+        <Sheet title={t("rs.title")} onClose={() => setAsking(false)}>
+          <p className="text-sm text-mute">{t("rs.text")}</p>
+          <Message state={state} />
+          <button type="button" disabled={pending} onClick={confirmRemove} className="min-h-12 rounded-2xl bg-bad px-4 font-bold text-white">
+            {pending ? t("common.saving") : t("rs.button")}
           </button>
           <button type="button" onClick={() => setAsking(false)} className="min-h-12 rounded-2xl border border-line px-4 font-bold text-deep">
             {t("common.cancel")}

@@ -13,9 +13,10 @@ import {
   openProofFile,
   sniffFileType,
   submitProof,
+  recordMoneyOut,
   uploadStatement,
 } from "@/lib/money";
-import { bankStatements } from "@/lib/statements";
+import { bankStatements, removedStatements, removeStatement, statementGaps } from "@/lib/statements";
 
 const run = `m${Date.now()}`;
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
@@ -301,5 +302,59 @@ describe("each statement on its own", () => {
       ["2026-10-01", "2026-10-31", 10000, 5000, 2000, 13000, false],
     ]);
     expect(all[1]!.entries.map((e) => [e.description, e.balanceAfter])).toEqual([["B", 13000], ["A", 15000]]);
+  });
+
+  it("names the gap between two statements, and nothing when they carry on", async () => {
+    const who = await person("Gap");
+    const id = await createGroup(who, { name: "Gap fund", purpose: "", goal: "" });
+    const add = (file: string, row: string) => uploadStatement(who, id, { name: file, text: `Date,Description,Amount,Balance\n${row}` });
+    const gaps = async () => {
+      const loaded = (await loadGroup(who, id))!;
+      return statementGaps(await bankStatements(loaded, (await groupMoney(loaded)).entries)).map((g) => [g.closing, g.opening]);
+    };
+    await add("may.csv", "14/05/2025,A,100.00,500.00");
+    await add("jun.csv", "10/06/2025,B,-50.00,450.00");
+    expect(await gaps()).toEqual([]);
+    await add("sep.csv", "17/09/2026,C,-10.00,20.00");
+    expect(await gaps()).toEqual([[45000, 3000]]);
+  });
+
+  it("can be removed by the odayga, and the totals go back to what they were", async () => {
+    const who = await person("Undo");
+    const amina = await person("Seer");
+    const id = await createGroup(who, { name: "Undo fund", purpose: "", goal: "" });
+    await joinGroup(amina, await createInvite(who, id), true);
+    const add = (file: string, ...rows: string[]) => uploadStatement(who, id, { name: file, text: ["Date,Description,Amount,Balance", ...rows].join("\n") });
+    const load = async (v = who) => (await loadGroup(v, id))!;
+    const money = async () => groupMoney(await load());
+    const list = async () => bankStatements(await load(), (await money()).entries);
+    await add("may.csv", "01/05/2025,A,100.00,500.00", "14/05/2025,SHARED,-20.00,480.00");
+    const right = await money();
+    await recordMoneyOut(who, id, { amount: "7", paidOn: "2026-09-16", what: "Bus" });
+
+    // Earlier and later than the right one, and sharing a payment with it.
+    await add("old.csv", "01/01/2025,OLD,1.00,9.00");
+    const wrong = ["14/05/2025,SHARED,-20.00,33.00", "17/09/2026,BUS,-7.00,26.00", "18/09/2026,X,4.00,30.00"];
+    await add("wrong.csv", ...wrong);
+    await add("wrong.csv", ...wrong);
+    expect((await money()).bank).toMatchObject({ differs: true });
+
+    const [newest, , oldest] = await list();
+    await expect(removeStatement(amina, id, newest!.id)).rejects.toThrow("Only the odayga");
+    await removeStatement(who, id, newest!.id);
+    await removeStatement(who, id, oldest!.id);
+    await expect(removeStatement(who, id, newest!.id)).rejects.toThrow("not found");
+
+    const now = await money();
+    expect(now).toMatchObject({ balance: right.balance - 700, totalIn: 10000, totalOut: 2700, outNotOnStatement: 700, bank: { balance: 48000, differs: false } });
+    expect(await list()).toHaveLength(1);
+    expect(await removedStatements(await load(amina))).toHaveLength(3);
+
+    // The right file can be added again afterwards.
+    await add("wrong.csv", "18/09/2026,X,4.00,484.00");
+    expect((await list()).length).toBe(2);
+    await removeStatement(who, id, (await list())[0]!.id);
+    await removeStatement(who, id, (await list())[0]!.id);
+    expect(await money()).toMatchObject({ balance: -700, bank: null });
   });
 });

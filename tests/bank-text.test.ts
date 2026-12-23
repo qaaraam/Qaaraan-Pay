@@ -9,6 +9,43 @@ const page = (rows: string[]): Word[] =>
 const short = (d: ReturnType<typeof readBankWords>) => d.lines.map((l) => [l.date, l.description, l.amount, l.balance]);
 
 describe("reading PDF and photo statements", () => {
+  // Made-up payments in the layout of a real bank: wide-spaced titles, and the amount on a payment's last row.
+  const spaced = (mend: (row: string) => string = (r) => r) =>
+    page(
+      [
+        "D a t e      P a y m e n t  d e t a i l s      £ P a i d o u t     £ P a i d i n     £ B a l a n c e",
+        "02 Jun 26    BALANCE BROUGHT FORWARD                                                      1,000.00",
+        "03 Jun 26    DD  GAS CO                                 31.15",
+        "             CR  CLIENT",
+        "                 Flat B                                                  870.20           1,839.05",
+        "14 Jun 26    SO  002 CLIENT ST",
+        "                 0315                                  154.30",
+        "             BP  A SCHOOL                              600.00                             1,084.75",
+        "22 Jun 26    DD  PHONE PLAN                              6.45                             1,078.30",
+        "             BALANCE CARRIED FORWARD                                                      1,078.30",
+      ].map(mend),
+    );
+  const right = [
+    ["2026-06-03", "DD GAS CO", -3115, null],
+    ["2026-06-03", "CR CLIENT Flat B", 87020, 183905],
+    ["2026-06-14", "SO 002 CLIENT ST 0315", -15430, null],
+    ["2026-06-14", "BP A SCHOOL", -60000, 108475],
+    ["2026-06-22", "DD PHONE PLAN", -645, 107830],
+  ];
+
+  it("reads column titles printed with wide gaps between the letters", () => {
+    const d = readBankWords([spaced()], TODAY);
+    expect(short(d)).toEqual(right);
+    expect(checkDraft(d)).toMatchObject({ agrees: true, compared: true });
+  });
+
+  it("puts back a decimal point the photo lost, but leaves other numbers alone", () => {
+    const lost = (r: string) => r.replace("154.30", " 15430").replace("6.45 ", " 645 ").replace("1,839.05", "1.83905");
+    const d = readBankWords([spaced(lost)], TODAY);
+    expect(short(d)).toEqual(right);
+    expect(checkDraft(d)).toMatchObject({ agrees: true });
+  });
+
   it("reads paid in and paid out columns, with the balance only at the end of each day", () => {
     const d = readBankWords(
       [

@@ -293,6 +293,9 @@ model Statement {
   firstDate         DateTime? @db.Date
   /// The bank's balance before the first line, encrypted. Empty when the file does not show it.
   openingBalanceEnc String?
+  /// Taken out by the odayga. The row stays so everyone can see that it happened.
+  removedAt         DateTime?
+  removedById       String?
   /// The entries this statement brought in for the first time.
   entries           Entry[]
   /// Every payment on this statement, including ones already in the app.

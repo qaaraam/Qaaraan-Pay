@@ -40,6 +40,7 @@ export type AuditAction =
   | "proof.rejected"
   | "proof.file_opened"
   | "statement.uploaded"
+  | "statement.removed"
   | "entry.money_out"
   | "entry.money_out_cancelled"
   | "entry.corrected"

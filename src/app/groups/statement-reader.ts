@@ -54,7 +54,7 @@ async function photoToCanvas(file: File) {
   });
   // Small screenshots read better when made larger; very large photos would run the phone out of memory.
   const side = Math.max(bitmap.width, bitmap.height);
-  const scale = Math.min(MAX_SIDE / side, bitmap.width < 1500 ? 2 : 1);
+  const scale = Math.min(MAX_SIDE / side, bitmap.width < 1000 ? 3 : bitmap.width < 1500 ? 2 : 1);
   const { canvas, context } = newCanvas(bitmap.width * scale, bitmap.height * scale);
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();

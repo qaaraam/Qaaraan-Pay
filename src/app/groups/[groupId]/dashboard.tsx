@@ -9,6 +9,7 @@ import { monthly } from "@/lib/monthly";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { CloseAsk } from "../money-forms";
+import { BankWarning } from "./bank-warning";
 import { MoneyChart } from "./money-chart";
 
 const signed = (p: number) => (p < 0 ? `−${formatPounds(-p)}` : formatPounds(p));
@@ -33,7 +34,9 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
     money.entries.filter((e) => e.direction === "IN" && e.membershipId && monthKey(e.date) === monthKey(now)).map((e) => e.membershipId),
   );
   const paidCount = members.filter((m) => paid.has(m.membershipId)).length;
-  const pct = group.goalPence ? Math.max(0, Math.min(100, Math.round((money.balance / group.goalPence) * 100))) : null;
+  // If statements are missing, the bank is right about what is there now, so the app follows it.
+  const balance = money.balance + (money.bank?.differs ? money.bank.balance! - money.bank.confirmed : 0);
+  const pct = group.goalPence ? Math.max(0, Math.min(100, Math.round((balance / group.goalPence) * 100))) : null;
 
   const months = monthly(money.entries, now);
   const thisMonth = months[months.length - 1]!;
@@ -46,7 +49,10 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       ? [
           { href: `${base}?view=ask`, icon: "£", label: t("ask.button") },
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
-          { href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: money.pendingProofs > 0, inBar: true },
+          // Only while a proof is waiting, as in the sidebar.
+          ...(money.pendingProofs > 0
+            ? [{ href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: true, inBar: true }]
+            : []),
         ]
       : []),
     { href: `${base}?view=report`, icon: "▤", label: t("report.title") },
@@ -65,7 +71,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs text-white/75">{t("money.title")}</p>
-            <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(money.balance)}</p>
+            <p className="text-3xl leading-tight font-extrabold tracking-tight break-words">{signed(balance)}</p>
           </div>
           <p className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${change > 0 ? "bg-white text-good" : change < 0 ? "bg-white text-bad" : "bg-white/15"}`}>
             {change > 0
@@ -121,15 +127,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
         ))}
       </dl>
 
-      {money.bank?.differs && (
-        <div role="alert" className="rounded-3xl border-2 border-bad bg-bad-soft p-4 text-bad">
-          <p className="font-bold">{t("money.disagree")}</p>
-          <p className="mt-1">
-            {t("money.disagreeText", { bank: signed(money.bank.balance!), date: day(money.bank.upTo!), app: signed(money.bank.confirmed) })}{" "}
-            {isOdayga ? t("money.disagreeOdayga") : t("money.disagreeMember")}
-          </p>
-        </div>
-      )}
+      <BankWarning loaded={loaded} money={money} />
 
       <nav className="grid grid-cols-2 gap-2">
         {actions.map((a) => (
