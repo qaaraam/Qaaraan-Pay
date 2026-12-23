@@ -224,7 +224,7 @@ function lineHash(groupId: string, date: string, amount: number, description: st
   return createHash("sha256").update([groupId, date, amount, description.toLowerCase(), nth].join("|")).digest("hex");
 }
 
-/** What a statement was read from. A photo or PDF is read on the odayga's own device and arrives here as CSV lines. */
+/** What a statement was read from. A PDF is read on the odayga's own device and arrives here as CSV lines. Photos are no longer accepted, but earlier ones are still known. */
 function fileKind(name: string) {
   return /\.pdf$/i.test(name) ? "pdf" : /\.(jpe?g|png|heic|heif|webp)$/i.test(name) ? "photo" : "csv";
 }
