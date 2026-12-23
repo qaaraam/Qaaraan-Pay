@@ -2,7 +2,7 @@ import { bestOf, checkDraft, readBankWords, type Draft, type Word } from "@/lib/
 import { evenLight, isSideways, quarterTurn, slopes, straighten, toGrey, toRgba, type Grey } from "@/lib/photo-clean";
 
 /**
- * Reads a PDF or photos of a bank statement in the browser. The file never leaves the person's device:
+ * Reads a PDF bank statement in the browser, also when its pages are only scanned pictures. The file never leaves the person's device:
  * the tools come from this site (public/reader) and only the checked lines are sent to the server.
  */
 
@@ -87,61 +87,45 @@ const WAYS: ((page: Drawing, turns: number) => HTMLCanvasElement)[] = [
   (page, turns) => cleaned(enlarge(page, 1200), turns),
 ];
 
-async function openPhoto(file: File): Promise<Drawing & { close: () => void }> {
-  const bitmap = await createImageBitmap(file).catch(() => {
-    throw new ReadError("unreadable");
-  });
-  return { width: bitmap.width, height: bitmap.height, draw: (c, w, h) => c.drawImage(bitmap, 0, 0, w, h), close: () => bitmap.close() };
-}
-
 /** Splits a piece of PDF text into words, sharing its width out by letters. */
 function wordsOf(text: string, x: number, width: number, y: number, h: number): Word[] {
   const each = width / Math.max(1, text.length);
   return [...text.matchAll(/\S+/g)].map((m) => ({ text: m[0], x0: x + m.index * each, x1: x + (m.index + m[0].length) * each, y, h }));
 }
 
-/** Reads the files in the order given, as one statement. `today` is YYYY-MM-DD. */
-export async function readStatementFiles(files: File[], today: string, onProgress: Progress): Promise<Draft> {
+/** Reads one PDF as one statement. `today` is YYYY-MM-DD. */
+export async function readStatementPdf(file: File, today: string, onProgress: Progress): Promise<Draft> {
   // Each page is either words that are certain (a PDF's own text) or a picture that has to be read.
   const pages: ({ words: Word[] } | { picture: Drawing; turns: number })[] = [];
   const closers: (() => unknown)[] = [];
   try {
-    for (const file of files) {
-      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-      if (!isPdf) {
-        const picture = await openPhoto(file);
-        closers.push(picture.close);
-        pages.push({ picture, turns: 0 });
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = `${TOOLS}/pdf.worker.min.mjs`;
+    const task = pdfjs.getDocument({ data: await file.arrayBuffer(), standardFontDataUrl: `${TOOLS}/standard_fonts/` });
+    closers.push(() => task.destroy());
+    const pdf = await task.promise.catch((error: Error) => {
+      throw new ReadError(error?.name === "PasswordException" ? "password" : "unreadable");
+    });
+    if (pdf.numPages > MAX_PAGES) throw new ReadError("pages");
+    for (let i = 1; i <= pdf.numPages; i++) {
+      onProgress(i, pdf.numPages);
+      const page = await pdf.getPage(i);
+      const view = page.getViewport({ scale: 1 });
+      const words = (await page.getTextContent()).items.flatMap((item) => {
+        if (!("str" in item) || !item.str.trim()) return [];
+        const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5]);
+        const h = item.height || Math.hypot(item.transform[2], item.transform[3]) || 10;
+        return wordsOf(item.str, x!, item.width, y! - h / 2, h);
+      });
+      if (words.length >= 5) {
+        pages.push({ words });
         continue;
       }
-      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-      pdfjs.GlobalWorkerOptions.workerSrc = `${TOOLS}/pdf.worker.min.mjs`;
-      const task = pdfjs.getDocument({ data: await file.arrayBuffer(), standardFontDataUrl: `${TOOLS}/standard_fonts/` });
-      closers.push(() => task.destroy());
-      const pdf = await task.promise.catch((error: Error) => {
-        throw new ReadError(error?.name === "PasswordException" ? "password" : "unreadable");
-      });
-      if (pdf.numPages > MAX_PAGES) throw new ReadError("pages");
-      for (let i = 1; i <= pdf.numPages; i++) {
-        onProgress(i, pdf.numPages);
-        const page = await pdf.getPage(i);
-        const view = page.getViewport({ scale: 1 });
-        const words = (await page.getTextContent()).items.flatMap((item) => {
-          if (!("str" in item) || !item.str.trim()) return [];
-          const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5]);
-          const h = item.height || Math.hypot(item.transform[2], item.transform[3]) || 10;
-          return wordsOf(item.str, x!, item.width, y! - h / 2, h);
-        });
-        if (words.length >= 5) {
-          pages.push({ words });
-          continue;
-        }
-        // No text on the page: it is a scan, so draw it once and read it like a photo.
-        const big = page.getViewport({ scale: Math.min(3, MAX_SIDE / Math.max(view.width, view.height)) });
-        const { canvas } = newCanvas(big.width, big.height);
-        await page.render({ canvas, viewport: big }).promise;
-        pages.push({ picture: { width: canvas.width, height: canvas.height, draw: (c, w, h) => c.drawImage(canvas, 0, 0, w, h) }, turns: 0 });
-      }
+      // No text on the page: it is a scan, so draw it once and read it like a photo.
+      const big = page.getViewport({ scale: Math.min(3, MAX_SIDE / Math.max(view.width, view.height)) });
+      const { canvas } = newCanvas(big.width, big.height);
+      await page.render({ canvas, viewport: big }).promise;
+      pages.push({ picture: { width: canvas.width, height: canvas.height, draw: (c, w, h) => c.drawImage(canvas, 0, 0, w, h) }, turns: 0 });
     }
 
     const pictures = pages.flatMap((p) => ("picture" in p ? [p] : []));

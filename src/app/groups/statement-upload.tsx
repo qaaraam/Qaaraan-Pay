@@ -7,9 +7,8 @@ import { checkDraft, draftToCsv, type Draft } from "@/lib/bank-text";
 import { OldExcelError, excelToCsv, hasRows } from "@/lib/excel";
 import type { FormState } from "./actions";
 import { uploadStatementAction } from "./money-actions";
-import { ReadError, readStatementFiles } from "./statement-reader";
+import { ReadError, readStatementPdf } from "./statement-reader";
 
-const MAX_FILES = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 const pounds = (p: number) => `${p < 0 ? "−" : ""}£${(Math.abs(p) / 100).toLocaleString("en-GB", { minimumFractionDigits: 2 })}`;
@@ -23,7 +22,7 @@ const penceOf = (row: Row) => {
   return pence === null || Number.isNaN(pence) || pence <= 0 ? null : row.out ? -pence : pence;
 };
 
-/** CSV and Excel files go straight in. A PDF or photo is read on this device, checked by the odayga, then saved. */
+/** CSV and Excel files go straight in. A PDF is read on this device, checked by the odayga, then saved. */
 export function StatementUpload({ groupId }: { groupId: string }) {
   const t = useT();
   const [review, setReview] = useState<Review | null>(null);
@@ -42,31 +41,27 @@ export function StatementUpload({ groupId }: { groupId: string }) {
     startTransition(() => action(form));
   };
 
-  const read = async (files: File[]) => {
+  const read = async (file: File | undefined) => {
     setError("");
-    if (!files.length) return setError(t("msg.chooseCsv"));
-    if (files.length > MAX_FILES) return setError(t("st.errMany", { n: MAX_FILES }));
-    if (files.some((f) => f.size > MAX_FILE_BYTES)) return setError(t("st.errBig"));
-    const isCsv = (f: File) => /\.csv$/i.test(f.name) || f.type === "text/csv";
-    const isExcel = (f: File) => /\.xls[xmb]?$/i.test(f.name) || /ms-excel|spreadsheetml/.test(f.type);
-    if (files.some((f) => isExcel(f) && !/\.csv$/i.test(f.name))) {
-      if (files.length > 1) return setError(t("st.errMixed"));
+    if (!file) return setError(t("msg.chooseCsv"));
+    if (file.size > MAX_FILE_BYTES) return setError(t("st.errBig"));
+    if (/\.csv$/i.test(file.name) || file.type === "text/csv") return send(file);
+    if (/\.xls[xmb]?$/i.test(file.name) || /ms-excel|spreadsheetml/.test(file.type)) {
       try {
-        const csv = await excelToCsv(new Uint8Array(await files[0]!.arrayBuffer()));
-        return hasRows(csv) ? send(new File([csv], files[0]!.name, { type: "text/csv" })) : setError(t("st.errNone"));
+        const csv = await excelToCsv(new Uint8Array(await file.arrayBuffer()));
+        return hasRows(csv) ? send(new File([csv], file.name, { type: "text/csv" })) : setError(t("st.errNone"));
       } catch (e) {
         return setError(t(e instanceof OldExcelError ? "st.errOldExcel" : "st.errRead"));
       }
     }
-    if (files.some(isCsv)) return files.length === 1 ? send(files[0]!) : setError(t("st.errMixed"));
-    // Each PDF is its own statement, so its dates stay separate. Photos together are the pages of one statement.
-    if (files.length > 1 && files.some((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name))) return setError(t("st.errOnePdf"));
+    // Pictures were taken off on 23 Dec 2026: they were not read well enough.
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return setError(t("st.errKind"));
     setReading(t("st.reading"));
     try {
-      const draft = await readStatementFiles(files, today(), (page, pages) => setReading(t("st.readingPage", { page, pages })));
+      const draft = await readStatementPdf(file, today(), (page, pages) => setReading(t("st.readingPage", { page, pages })));
       if (!draft.lines.length) return setError(t("st.errNone"));
       setReview({
-        name: files[0]!.name,
+        name: file.name,
         opening: draft.opening,
         closing: draft.closing,
         rows: draft.lines.map((l, id) => ({
@@ -104,8 +99,8 @@ export function StatementUpload({ groupId }: { groupId: string }) {
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        const files = new FormData(event.currentTarget).getAll("file");
-        void read(files.filter((f): f is File => f instanceof File && f.size > 0));
+        const file = new FormData(event.currentTarget).get("file");
+        void read(file instanceof File && file.size > 0 ? file : undefined);
       }}
     >
       <label className="block font-semibold">
@@ -113,8 +108,7 @@ export function StatementUpload({ groupId }: { groupId: string }) {
         <input
           name="file"
           type="file"
-          multiple
-          accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,.pdf,image/*"
+          accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,.pdf"
           required
           className="mt-1.5 block w-full min-w-0 rounded-2xl border-2 border-dashed border-mute/40 bg-soft p-3 text-sm font-normal file:mr-3 file:rounded-full file:border-0 file:bg-deep file:px-4 file:py-2 file:font-bold file:text-white"
         />
