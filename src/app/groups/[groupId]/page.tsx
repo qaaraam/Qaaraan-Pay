@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
-import { db } from "@/lib/db";
-import { Alert, Avatar } from "@/components/ui";
+import { Avatar } from "@/components/ui";
 import { activeInvite, loadGroup, pausedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
@@ -47,9 +46,6 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const view = open.includes(asked) ? asked : "home";
   const invite = isOdayga && view === "members" ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
-  const twoStepOn = isOdayga
-    ? !!(await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } }))?.twoFactorEnabled
-    : true;
   const roleName = (role: string) => (role === "ODAYGA" ? t("role.odayga") : t("role.member"));
   const memberName = (name: string) => (name === "Former member" ? t("common.formerMember") : name);
 
@@ -61,15 +57,6 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             ← {group.name}
           </Link>
         </div>
-      )}
-
-      {!twoStepOn && (
-        <Alert>
-          {t("group.twoStepOff")}{" "}
-          <Link href="/account/security" className="font-semibold underline">
-            {t("group.openSecurity")}
-          </Link>
-        </Alert>
       )}
 
       {view === "home" && (

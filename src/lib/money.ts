@@ -61,7 +61,7 @@ function payerFromReference(description: string, members: { membershipId: string
   return found.length === 1 ? found[0]!.membershipId : null;
 }
 
-async function requireOdayga(viewer: Viewer, groupId: string) {
+export async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
   return loaded;
@@ -396,12 +396,9 @@ export async function uploadStatement(viewer: Viewer, groupId: string, file: { n
 
 // ---------- money out, written down by the odayga ----------
 
-/** The same two-step login rule as for running the group, checked fresh each time. */
-export async function requireOdaygaWithTwoStep(viewer: Viewer, groupId: string) {
-  const loaded = await requireOdayga(viewer, groupId);
-  const user = await db.user.findUnique({ where: { id: viewer.id }, select: { twoFactorEnabled: true } });
-  if (!user?.twoFactorEnabled) throw new GroupError("Switch on two-step login under Security to manage your group.");
-  return loaded;
+/** Kept as its own name so the two money-out actions below read clearly; two-step login is optional, not required. */
+async function requireOdaygaWithTwoStep(viewer: Viewer, groupId: string) {
+  return requireOdayga(viewer, groupId);
 }
 
 /**

@@ -48,11 +48,10 @@ export async function requireViewer(): Promise<Viewer> {
 
 /**
  * Staff screens. Anyone without the permission gets a plain "not found", so the staff
- * area is not even confirmed to exist. Staff must have two-step login switched on.
+ * area is not even confirmed to exist. Two-step login is optional, not required.
  */
 export async function requireStaff(permission: Permission): Promise<Viewer> {
   const viewer = await requireViewer();
   if (!can(viewer.role, permission)) notFound();
-  if (!viewer.twoFactorEnabled) redirect("/account/security?required=staff");
   return viewer;
 }
