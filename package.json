@@ -22,6 +22,7 @@
     "@tesseract.js-data/eng": "^1.0.0",
     "better-auth": "^1.7.30",
     "next": "16.5.1",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",

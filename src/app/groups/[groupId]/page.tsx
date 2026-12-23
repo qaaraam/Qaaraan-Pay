@@ -11,6 +11,7 @@ import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { Dashboard } from "./dashboard";
 import { MoneySection } from "./money-section";
+import { ReportsSection } from "./reports-section";
 import { AskForm } from "../money-forms";
 import { GroupDetailsForm, InviteBox, LeaveGroup, MemberActions } from "../group-forms";
 
@@ -42,7 +43,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const { group, members, me, cipher } = loaded;
   const isOdayga = me.role === "ODAYGA";
   const asked = typeof query.view === "string" ? query.view : "home";
-  const open = ["statement", "members", "pay", ...(isOdayga ? ["add", "upload", "out", "ask", "proofs", "details"] : [])];
+  const open = ["statement", "members", "pay", "report", ...(isOdayga ? ["add", "upload", "out", "ask", "proofs", "details"] : [])];
   const view = open.includes(asked) ? asked : "home";
   const invite = isOdayga && view === "members" ? await activeInvite(group.id, cipher) : null;
   const base = await siteUrl();
@@ -73,6 +74,8 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       {(view === "statement" || view === "pay" || view === "upload" || view === "out" || view === "proofs") && (
         <MoneySection viewer={viewer} loaded={loaded} view={view} show={typeof query.s === "string" ? query.s : undefined} />
       )}
+
+      {view === "report" && <ReportsSection loaded={loaded} />}
 
       {view === "ask" && (
         <section className="grid gap-3 rounded-3xl border border-line bg-white p-4 shadow-sm">
