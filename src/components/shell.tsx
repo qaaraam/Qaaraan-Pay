@@ -67,8 +67,8 @@ export function Shell({
       ]
     : [];
 
-  // Phone tab bar: the five main pages. Account is the photo in the header; the rest are buttons on Home.
-  // The person who runs the group checks proofs; everyone else sends them ("I paid in").
+  // Phone tab bar: the main pages. Account is the photo in the header; the rest are buttons on Home.
+  // Members also get "I paid in". The odayga's waiting proofs are a red button on Home, only while there are any.
   const tabs = [
     { href: here || "/account", label: t("nav.home"), on: current ? at(null) : false, icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
     ...(current
@@ -76,9 +76,9 @@ export function Shell({
           { href: `${here}?view=statement`, label: t("money.statement"), on: at("statement"), icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" },
           { href: `${here}/chat`, label: t("group.chat"), on: path === `${here}/chat`, icon: "M4 5h16v11H9l-5 4z" },
           { href: `${here}?view=members`, label: t("group.members"), on: at("members"), icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2.2.6 3.5 2.4 3.5 5.2" },
-          current.odayga
-            ? { href: `${here}?view=proofs`, label: t("nav.proofs"), on: at("proofs"), count: current.proofs, icon: "M9 3h6v3H9zM9 4.5H6V21h12V4.5h-3M9 13l2 2 4-4" }
-            : { href: `${here}?view=pay`, label: t("money.iPaid"), on: at("pay"), icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8" },
+          ...(current.odayga
+            ? []
+            : [{ href: `${here}?view=pay`, label: t("money.iPaid"), on: at("pay"), icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8" }]),
         ]
       : []),
   ];
@@ -179,10 +179,7 @@ export function Shell({
             aria-current={tab.on ? "page" : undefined}
             className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold max-[359px]:text-[0.625rem] ${tab.on ? "text-brand" : "text-mute"}`}
           >
-            <span className={`relative grid h-7 w-12 place-items-center rounded-full ${tab.on ? "bg-lime" : ""}`}>
-              {"count" in tab && !!tab.count && (
-                <span className="absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[0.625rem] font-bold text-white">{tab.count}</span>
-              )}
+            <span className={`grid h-7 w-12 place-items-center rounded-full ${tab.on ? "bg-lime" : ""}`}>
               <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-none stroke-current stroke-[1.8]" strokeLinecap="round" strokeLinejoin="round">
                 <path d={tab.icon} />
               </svg>

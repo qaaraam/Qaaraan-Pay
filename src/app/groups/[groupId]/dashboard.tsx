@@ -49,9 +49,9 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       ? [
           { href: `${base}?view=ask`, icon: "£", label: t("ask.button") },
           { href: `${base}?view=out`, icon: "−", label: t("money.recordOut") },
-          // Only while a proof is waiting, as in the sidebar.
+          // Only while a proof is waiting, as in the sidebar. On phones this is the one way to it.
           ...(money.pendingProofs > 0
-            ? [{ href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: true, inBar: true }]
+            ? [{ href: `${base}?view=proofs`, icon: "✓", label: t("money.proofsTitle", { n: money.pendingProofs }), alert: true }]
             : []),
         ]
       : []),
