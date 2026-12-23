@@ -1,4 +1,5 @@
-import { readBankWords, type Draft, type Word } from "@/lib/bank-text";
+import { bestOf, checkDraft, readBankWords, type Draft, type Word } from "@/lib/bank-text";
+import { evenLight, isSideways, quarterTurn, slopes, straighten, toGrey, toRgba, type Grey } from "@/lib/photo-clean";
 
 /**
  * Reads a PDF or photos of a bank statement in the browser. The file never leaves the person's device:
@@ -48,17 +49,49 @@ function newCanvas(width: number, height: number) {
   return { canvas, context: canvas.getContext("2d")! };
 }
 
-async function photoToCanvas(file: File) {
+type Drawing = { width: number; height: number; draw: (context: CanvasRenderingContext2D, width: number, height: number) => void };
+
+/** Small screenshots read better when made larger; very large photos would run the phone out of memory. */
+function enlarge({ width, height, draw }: Drawing, wanted: number) {
+  const scale = Math.min(MAX_SIDE / Math.max(width, height), wanted / Math.min(width, height));
+  const { canvas, context } = newCanvas(width * scale, height * scale);
+  context.imageSmoothingQuality = "high";
+  draw(context, canvas.width, canvas.height);
+  return canvas;
+}
+
+function greyOf(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas;
+  return toGrey(canvas.getContext("2d")!.getImageData(0, 0, width, height).data, width, height);
+}
+
+function canvasOf(grey: Grey) {
+  const { canvas, context } = newCanvas(grey.width, grey.height);
+  context.putImageData(new ImageData(toRgba(grey), grey.width, grey.height), 0, 0);
+  return canvas;
+}
+
+/** Shadows evened out and the lines of text made level. */
+function cleaned(canvas: HTMLCanvasElement, turns: number) {
+  let grey = evenLight(greyOf(canvas));
+  for (let i = 0; i < turns; i++) grey = quarterTurn(grey);
+  return canvasOf(straighten(grey, slopes(grey)));
+}
+
+/** The same page prepared in different ways. Each way tends to miss something different. */
+const WAYS: ((page: Drawing, turns: number) => HTMLCanvasElement)[] = [
+  (page, turns) => cleaned(enlarge(page, 2000), turns),
+  (page, turns) => (turns ? cleaned(enlarge(page, 1800), turns) : enlarge(page, 2200)),
+  (page, turns) => cleaned(enlarge(page, 1500), turns),
+  (page, turns) => cleaned(enlarge(page, 2500), turns),
+  (page, turns) => cleaned(enlarge(page, 1200), turns),
+];
+
+async function openPhoto(file: File): Promise<Drawing & { close: () => void }> {
   const bitmap = await createImageBitmap(file).catch(() => {
     throw new ReadError("unreadable");
   });
-  // Small screenshots read better when made larger; very large photos would run the phone out of memory.
-  const side = Math.max(bitmap.width, bitmap.height);
-  const scale = Math.min(MAX_SIDE / side, bitmap.width < 1000 ? 3 : bitmap.width < 1500 ? 2 : 1);
-  const { canvas, context } = newCanvas(bitmap.width * scale, bitmap.height * scale);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas;
+  return { width: bitmap.width, height: bitmap.height, draw: (c, w, h) => c.drawImage(bitmap, 0, 0, w, h), close: () => bitmap.close() };
 }
 
 /** Splits a piece of PDF text into words, sharing its width out by letters. */
@@ -69,54 +102,84 @@ function wordsOf(text: string, x: number, width: number, y: number, h: number): 
 
 /** Reads the files in the order given, as one statement. `today` is YYYY-MM-DD. */
 export async function readStatementFiles(files: File[], today: string, onProgress: Progress): Promise<Draft> {
-  const pages: Word[][] = [];
-  let scanner: Scanner | null = null;
-  const scan = async (canvas: HTMLCanvasElement) => {
-    scanner ??= await startScanner();
-    return scanner.read(canvas);
-  };
+  // Each page is either words that are certain (a PDF's own text) or a picture that has to be read.
+  const pages: ({ words: Word[] } | { picture: Drawing; turns: number })[] = [];
+  const closers: (() => unknown)[] = [];
   try {
-    for (const [n, file] of files.entries()) {
+    for (const file of files) {
       const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
       if (!isPdf) {
-        onProgress(n + 1, files.length);
-        pages.push(await scan(await photoToCanvas(file)));
+        const picture = await openPhoto(file);
+        closers.push(picture.close);
+        pages.push({ picture, turns: 0 });
         continue;
       }
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = `${TOOLS}/pdf.worker.min.mjs`;
       const task = pdfjs.getDocument({ data: await file.arrayBuffer(), standardFontDataUrl: `${TOOLS}/standard_fonts/` });
-      try {
-        const pdf = await task.promise.catch((error: Error) => {
-          throw new ReadError(error?.name === "PasswordException" ? "password" : "unreadable");
+      closers.push(() => task.destroy());
+      const pdf = await task.promise.catch((error: Error) => {
+        throw new ReadError(error?.name === "PasswordException" ? "password" : "unreadable");
+      });
+      if (pdf.numPages > MAX_PAGES) throw new ReadError("pages");
+      for (let i = 1; i <= pdf.numPages; i++) {
+        onProgress(i, pdf.numPages);
+        const page = await pdf.getPage(i);
+        const view = page.getViewport({ scale: 1 });
+        const words = (await page.getTextContent()).items.flatMap((item) => {
+          if (!("str" in item) || !item.str.trim()) return [];
+          const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5]);
+          const h = item.height || Math.hypot(item.transform[2], item.transform[3]) || 10;
+          return wordsOf(item.str, x!, item.width, y! - h / 2, h);
         });
-        if (pdf.numPages > MAX_PAGES) throw new ReadError("pages");
-        for (let i = 1; i <= pdf.numPages; i++) {
-          onProgress(i, pdf.numPages);
-          const page = await pdf.getPage(i);
-          const view = page.getViewport({ scale: 1 });
-          const words = (await page.getTextContent()).items.flatMap((item) => {
-            if (!("str" in item) || !item.str.trim()) return [];
-            const [x, y] = view.convertToViewportPoint(item.transform[4], item.transform[5]);
-            const h = item.height || Math.hypot(item.transform[2], item.transform[3]) || 10;
-            return wordsOf(item.str, x!, item.width, y! - h / 2, h);
-          });
-          if (words.length >= 5) {
-            pages.push(words);
-            continue;
-          }
-          // No text on the page: it is a scan, so read it like a photo.
-          const big = page.getViewport({ scale: Math.min(2.5, MAX_SIDE / Math.max(view.width, view.height)) });
-          const { canvas } = newCanvas(big.width, big.height);
-          await page.render({ canvas, viewport: big }).promise;
-          pages.push(await scan(canvas));
+        if (words.length >= 5) {
+          pages.push({ words });
+          continue;
         }
-      } finally {
-        await task.destroy();
+        // No text on the page: it is a scan, so draw it once and read it like a photo.
+        const big = page.getViewport({ scale: Math.min(3, MAX_SIDE / Math.max(view.width, view.height)) });
+        const { canvas } = newCanvas(big.width, big.height);
+        await page.render({ canvas, viewport: big }).promise;
+        pages.push({ picture: { width: canvas.width, height: canvas.height, draw: (c, w, h) => c.drawImage(canvas, 0, 0, w, h) }, turns: 0 });
       }
     }
+
+    const pictures = pages.flatMap((p) => ("picture" in p ? [p] : []));
+    if (!pictures.length) return readBankWords(pages.map((p) => ("words" in p ? p.words : [])), today);
+
+    const scanner = await startScanner();
+    closers.push(scanner.stop);
+    for (const p of pictures) if (isSideways(evenLight(greyOf(enlarge(p.picture, 900))))) p.turns = 1;
+    const readAll = async (way: number) => {
+      const read: Word[][] = [];
+      let n = 0;
+      for (const p of pages) {
+        if ("words" in p) {
+          read.push(p.words);
+          continue;
+        }
+        onProgress(++n, pictures.length);
+        const words = await scanner.read(WAYS[way]!(p.picture, p.turns));
+        // A sideways page can be turned the wrong way round first, which reads as nonsense.
+        if (way === 0 && p.turns === 1 && !readable(words)) {
+          p.turns = 3;
+          read.push(await scanner.read(WAYS[way]!(p.picture, p.turns)));
+        } else read.push(words);
+      }
+      return readBankWords(read, today);
+    };
+    // Read again, prepared another way, until the payments add up to the bank's own balance.
+    const drafts: Draft[] = [];
+    const tries = pictures.length > 4 ? 3 : WAYS.length;
+    for (let way = 0; way < tries; way++) {
+      drafts.push(await readAll(way));
+      const best = bestOf(drafts);
+      if (checkDraft(best).agrees) return best;
+    }
+    return bestOf(drafts);
   } finally {
-    await (scanner as Scanner | null)?.stop();
+    for (const close of closers) await close();
   }
-  return readBankWords(pages, today);
 }
+
+const readable = (words: Word[]) => words.filter((w) => /^£?[\d,]+\.\d{2}$/.test(w.text)).length >= 2;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { balancesOf, readBankCsv } from "@/lib/bank-csv";
-import { checkDraft, draftToCsv, readBankWords, type Word } from "@/lib/bank-text";
+import { bestOf, checkDraft, draftToCsv, readBankWords, type Word } from "@/lib/bank-text";
 
 const TODAY = "2026-12-23";
 /** Lays text out like a page: each string is a row and each character is 6 wide. */
@@ -37,6 +37,30 @@ describe("reading PDF and photo statements", () => {
     const d = readBankWords([spaced()], TODAY);
     expect(short(d)).toEqual(right);
     expect(checkDraft(d)).toMatchObject({ agrees: true, compared: true });
+  });
+
+  it("reads letters that look like digits, and lets the balance decide what a $ was", () => {
+    const eight = (r: string) => r.replace("870.20", "$70.2O");
+    expect(short(readBankWords([spaced(eight)], TODAY))).toEqual(right);
+    const pound = (r: string) => r.replace("  6.45", " $6.45");
+    expect(short(readBankWords([spaced(pound)], TODAY))).toEqual(right);
+  });
+
+  it("puts one good reading together from two that each missed something", () => {
+    const a = readBankWords([spaced((r) => r.replace("870.20", "      "))], TODAY);
+    const b = readBankWords([spaced((r) => r.replace("600.00", "500.00"))], TODAY);
+    expect(checkDraft(a).agrees || checkDraft(b).agrees).toBe(false);
+    const both = bestOf([a, b]);
+    expect(short(both)).toEqual(right);
+    expect(checkDraft(both)).toMatchObject({ agrees: true });
+  });
+
+  it("does not invent anything when no reading adds up", () => {
+    const a = readBankWords([spaced((r) => r.replace("870.20", "870.00"))], TODAY);
+    const b = readBankWords([spaced((r) => r.replace("870.20", "810.20"))], TODAY);
+    const both = bestOf([a, b]);
+    expect(checkDraft(both).agrees).toBe(false);
+    expect([87000, 81020]).toContain(both.lines[1]!.amount);
   });
 
   it("puts back a decimal point the photo lost, but leaves other numbers alone", () => {

@@ -4,6 +4,7 @@ import { Alert, Button } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { parseMoney } from "@/lib/bank-csv";
 import { checkDraft, draftToCsv, type Draft } from "@/lib/bank-text";
+import { OldExcelError, excelToCsv, hasRows } from "@/lib/excel";
 import type { FormState } from "./actions";
 import { uploadStatementAction } from "./money-actions";
 import { ReadError, readStatementFiles } from "./statement-reader";
@@ -22,7 +23,7 @@ const penceOf = (row: Row) => {
   return pence === null || Number.isNaN(pence) || pence <= 0 ? null : row.out ? -pence : pence;
 };
 
-/** CSV files go straight in. A PDF or photo is read on this device, checked by the odayga, then saved. */
+/** CSV and Excel files go straight in. A PDF or photo is read on this device, checked by the odayga, then saved. */
 export function StatementUpload({ groupId }: { groupId: string }) {
   const t = useT();
   const [review, setReview] = useState<Review | null>(null);
@@ -47,6 +48,16 @@ export function StatementUpload({ groupId }: { groupId: string }) {
     if (files.length > MAX_FILES) return setError(t("st.errMany", { n: MAX_FILES }));
     if (files.some((f) => f.size > MAX_FILE_BYTES)) return setError(t("st.errBig"));
     const isCsv = (f: File) => /\.csv$/i.test(f.name) || f.type === "text/csv";
+    const isExcel = (f: File) => /\.xls[xmb]?$/i.test(f.name) || /ms-excel|spreadsheetml/.test(f.type);
+    if (files.some((f) => isExcel(f) && !/\.csv$/i.test(f.name))) {
+      if (files.length > 1) return setError(t("st.errMixed"));
+      try {
+        const csv = await excelToCsv(new Uint8Array(await files[0]!.arrayBuffer()));
+        return hasRows(csv) ? send(new File([csv], files[0]!.name, { type: "text/csv" })) : setError(t("st.errNone"));
+      } catch (e) {
+        return setError(t(e instanceof OldExcelError ? "st.errOldExcel" : "st.errRead"));
+      }
+    }
     if (files.some(isCsv)) return files.length === 1 ? send(files[0]!) : setError(t("st.errMixed"));
     // Each PDF is its own statement, so its dates stay separate. Photos together are the pages of one statement.
     if (files.length > 1 && files.some((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name))) return setError(t("st.errOnePdf"));
@@ -103,7 +114,7 @@ export function StatementUpload({ groupId }: { groupId: string }) {
           name="file"
           type="file"
           multiple
-          accept=".csv,text/csv,application/pdf,.pdf,image/*"
+          accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/pdf,.pdf,image/*"
           required
           className="mt-1.5 block w-full min-w-0 rounded-2xl border-2 border-dashed border-mute/40 bg-soft p-3 text-sm font-normal file:mr-3 file:rounded-full file:border-0 file:bg-deep file:px-4 file:py-2 file:font-bold file:text-white"
         />
