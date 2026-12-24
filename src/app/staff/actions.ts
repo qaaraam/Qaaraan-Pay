@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
 import { StaffError, setLocked, setRole } from "@/lib/staff";
+import { sendTestEmail } from "@/lib/email-test";
 
 // Every action checks the signed-in person again on the server. The page is never trusted.
 
@@ -43,4 +44,10 @@ export async function roleAction(_prev: ActionResult | null, form: FormData): Pr
   }
   revalidatePath("/staff");
   return { ok: true, message: "Role saved. They will need to sign in again." };
+}
+
+export async function testEmailAction(): Promise<ActionResult> {
+  const viewer = await requireStaff("staff.area");
+  const result = await sendTestEmail(viewer);
+  return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
 }

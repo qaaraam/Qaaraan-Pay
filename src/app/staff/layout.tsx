@@ -10,6 +10,9 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
         <a href="/staff" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
           Accounts
         </a>
+        <a href="/staff/email-test" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
+          Test email
+        </a>
         {can(viewer.role, "audit.view") && (
           <a href="/staff/audit" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
             Access log

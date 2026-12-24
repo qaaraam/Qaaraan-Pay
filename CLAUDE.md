@@ -212,6 +212,7 @@ None yet.
 - Excel (`src/lib/excel.ts`, package `read-excel-file`, free): turned into CSV in the browser, then goes in like a CSV with no check screen. The sheet with the most payments is used. Old `.xls` files and files with a password are refused with a message.
 
 ## Change log
+- 24 Dec 2026: Dahir: a page to test emails on the live site. `/staff/email-test` (Staff menu, "Test email"; `src/lib/email-test.ts`) shows whether RESEND_API_KEY and EMAIL_FROM are set and sends one test email. Claude decided: any staff role can use it; it sends only to the signed-in person's own address, at most once a minute, and each send is in the access log (`staff.sent_test_email`). English only, like the other staff screens.
 - 24 Dec 2026: Dahir: contact email domain changed from qaaraan-pay.com (not bought) to qaaraanpay.com (no hyphen). `src/lib/legal.ts` now has `support@qaaraanpay.com` and `info@qaaraanpay.com`. Still needed before these go live: the domain itself working and receiving mail, and (if it's also meant to send mail, e.g. as `EMAIL_FROM`) verified with Resend.
 - 23 Dec 2026: Dahir: "Proofs" taken off the phone bottom bar. The odayga's bar is Home, Statement, Group chat, Members. While a proof is waiting, a red "Proofs to check" button shows on Home, on phones too. Members keep "I paid in" on the bar.
 - 23 Dec 2026: Dahir tried pictures on the live site several times and they did not work well, so pictures were taken off the statement upload. To bring them back, see pull request 6. The reworded statement lines are English in `so.ts` until approved.

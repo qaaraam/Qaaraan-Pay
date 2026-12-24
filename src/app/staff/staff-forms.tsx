@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { lockAction, roleAction } from "./actions";
+import { lockAction, roleAction, testEmailAction } from "./actions";
 import { ASSIGNABLE_ROLES, ROLE_LABEL, type PlatformRole } from "@/lib/roles";
 
 const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
@@ -67,6 +67,18 @@ export function RoleForm({ userId, role }: { userId: string; role: PlatformRole 
         </button>
       </div>
       {state && <span className={state.ok ? "text-good" : "text-bad"}>{state.message}</span>}
+    </form>
+  );
+}
+
+export function TestEmailForm({ email, ready }: { email: string; ready: boolean }) {
+  const [state, action, pending] = useActionState(testEmailAction, null);
+  return (
+    <form action={action} className="grid gap-2">
+      <button className={`${small} bg-brand text-white disabled:opacity-50`} disabled={pending || !ready}>
+        {pending ? "Sending…" : `Send a test email to ${email}`}
+      </button>
+      {state && <p role="status" className={`break-words ${state.ok ? "text-good" : "text-bad"}`}>{state.message}</p>}
     </form>
   );
 }
