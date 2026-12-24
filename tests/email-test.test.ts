@@ -60,5 +60,9 @@ describe("staff test email", () => {
     const result = await sendTestEmail(staff);
     expect(result.ok).toBe(false);
     expect(result.message).toContain("domain not verified");
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("fetch failed");
+    });
+    expect((await sendTestEmail(staff, new Date(Date.now() + 120_000))).message).toContain("Could not reach the email service");
   });
 });

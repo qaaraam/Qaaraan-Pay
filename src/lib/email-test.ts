@@ -37,7 +37,8 @@ export async function sendTestEmail(viewer: Viewer, now = new Date()): Promise<T
       text: `This is a test email from Qaaraan Pay, sent on ${when} (UK time).\n\nIf you can read this, emails from the app are working.\n${link}`,
     });
   } catch (error) {
-    return { ok: false, message: (error as Error).message };
+    const text = (error as Error).message;
+    return { ok: false, message: text.startsWith("Email was not sent") ? text : `Could not reach the email service (${text}). Try again in a minute.` };
   }
   await audit({ action: "staff.sent_test_email", actorId: viewer.id, targetType: "user", targetId: viewer.id });
   return { ok: true, message: `Sent to ${viewer.email}. Check your inbox, and the spam folder too.` };
