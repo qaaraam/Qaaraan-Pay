@@ -11,9 +11,9 @@ export const OPERATOR = {
   name: "Qaaraan Pay" as string | null,
   address: "350/A Howard Way, Interchange Park, Newport Pagnell, MK16 9PY" as string | null,
   /** Where people write about their data or a complaint. */
-  email: "support@qaaraan-pay.com" as string | null,
+  email: "support@qaaraanpay.com" as string | null,
   /** General questions. */
-  infoEmail: "info@qaaraan-pay.com",
+  infoEmail: "info@qaaraanpay.com",
   /** UK number, with the +44 form used for the dial link. */
   phone: "07751 558462",
   phoneLink: "+447751558462",
