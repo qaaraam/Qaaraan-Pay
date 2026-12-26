@@ -13,4 +13,4 @@ node scripts/make-report-pdf.mjs docs/reports/2026-12-26/html/google-search-repo
 ```
 
 The SEO check behind the first report is in `docs/seo/2026-12-26/`.
-- `Qaaraan-Pay-how-to-use-guide.pdf`: How to use Qaaraan Pay, step by step with pictures, for group heads and members, including what everyone sees after the head adds a bank statement (from `html/how-to-use-qaaraan-pay.html`, pictures in `html/img/how-to/`). Pictures taken from a test copy with made-up names.
+- `Qaaraan-Pay-how-to-use-guide.pdf`: How to use Qaaraan Pay, step by step with pictures, for group heads and members, including what everyone sees after the head adds a bank statement, with a 5-payment example (from `html/how-to-use-qaaraan-pay.html`, pictures in `html/img/how-to/`). Pictures taken from a test copy with made-up names.
