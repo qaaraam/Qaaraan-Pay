@@ -23,7 +23,7 @@ let groupId: string, aminaId: string, roleId: string;
 beforeAll(async () => {
   [boss, admin, head, amina, helper] = [await person("Boss", "SUPER_ADMIN"), await person("Admin", "ADMIN"), await person("Hodan"), await person("Amina"), await person("Helper")];
   groupId = await createGroup(head, { name: "Well Fund", purpose: "", goal: "" });
-  await joinGroup(amina, await createInvite(head, groupId), true);
+  await joinGroup(amina, await createInvite(head, groupId, amina), true);
   aminaId = (await loadGroup(head, groupId))!.members.find((m) => m.name === "Amina")!.membershipId;
   roleId = await saveCustomRole(boss, null, { name: `Helper ${run}`, permissions: ["accounts.list"] });
   await setRole(boss, helper.id, "CUSTOM", roleId);
