@@ -270,7 +270,7 @@ None yet.
 - **Open question for Dahir:** should staff see the savings inside groups (today: no)?
 
 ## Phone app, part 2: push notifications (built 26 Dec 2026)
-- `src/lib/push.ts` (package `web-push`, free): off unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (made once with `npx web-push generate-vapid-keys`; changing them means everyone turns notifications on again). Table `push_subscription` (one row per phone, with the language it was turned on in), migration `20261226200000_push_notifications`. A phone the push service reports gone (404/410) is deleted. `/api/health` shows `pushKeysSet`.
+- `src/lib/push.ts` (package `web-push`, free): off unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (made once with `npx web-push generate-vapid-keys`; changing them means everyone turns notifications on again). Table `push_subscription` (one row per phone, with the language it was turned on in), migration `20261226190000_push_notifications`. A phone the push service reports gone (404/410) is deleted. `/api/health` shows `pushKeysSet`.
 - `public/sw.js` shows the notice and opens its link when tapped.
 - Turning on: `src/components/notifications.tsx` on the Account page ("Notifications on this phone") and a slim reminder on the group's Home (× hides it 30 days); `src/app/account/push-actions.ts` saves or removes the phone. On iPhone only in the app added to the home screen (iOS 16.4+); in Safari it says to add the app first.
 - Group head: a chat message from the odayga to Everyone notifies every other active member; a private one notifies only that member (`pushFromOdayga` in `src/lib/chat.ts`). Text: `push.headToGroup` / `push.headToYou`, in the phone's language.
