@@ -236,11 +236,11 @@ None yet.
 - New lines (`code.*`, `twoStep.*`, `group.twoStepNeed`, changed `twoStep.text`) are English in `so.ts` until approved.
 
 ## Reports and PDFs (Dahir, 26 Dec 2026)
-- **Every report or PDF made for Dahir is kept in the project**, never only in the chat: `docs/reports/<date>/`, the PDF plus the HTML it was made from (`html/`), and a short `README.md` listing them. Make PDFs from HTML with `node scripts/make-report-pdf.cjs <input.html> <output.pdf>`.
+- **Every report or PDF made for Dahir is kept in the project**, never only in the chat: `docs/reports/<date>/`, the PDF plus the HTML it was made from (`html/`), and a short `README.md` listing them. Make PDFs from HTML with `node scripts/make-report-pdf.mjs <input.html> <output.pdf>`.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
-- 26 Dec 2026: Dahir: keep every PDF and report in the project folder. Today's three PDFs and their HTML are in `docs/reports/2026-12-26/`; `scripts/make-report-pdf.cjs` remakes a PDF from its HTML.
+- 26 Dec 2026: Dahir: keep every PDF and report in the project folder. Today's three PDFs and their HTML are in `docs/reports/2026-12-26/`; `scripts/make-report-pdf.mjs` remakes a PDF from its HTML.
 - 26 Dec 2026: Dahir: two-step login by a 6-digit email code instead of an authenticator app, required for the group head only, with "Trust this phone for 30 days". `src/lib/auth.ts` (otpOptions), sign-in code page, Security page, banners on the group and new-group pages. 152 tests pass; tried the whole journey on a phone-sized screen (switch on, sign in with code, trusted phone signs in without one).
 - 26 Dec 2026: Live bug after test mode was switched off: the Account page and group pages crashed (code 674946968) for anyone in a group made in test mode, because those groups only opened while test mode was on. Fixed in `src/lib/crypto.ts` and `groups.ts`; such groups now open and are moved to the master key. The error page's Try again now asks the server again. 151 tests pass.
 - 26 Dec 2026: Dahir: SEO, AEO and GEO for qaaraanpay.com. Read-only check with the Midnimo `/seo` skill found every page set to noindex, no sitemap or robots.txt, no main address, one description for every page, no schema and no share picture. All fixed (see "Search engines"), hidden until test mode is off. 149 tests pass.
