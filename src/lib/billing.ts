@@ -90,6 +90,7 @@ async function customerFor(viewer: Viewer) {
 export async function startFeeCheckout(viewer: Viewer, groupId: string, base: string) {
   const group = await db.group.findUnique({ where: { id: groupId } });
   if (!group || group.odaygaId !== viewer.id) throw new GroupError("Only the odayga can do this.");
+  if (group.suspendedAt || group.removedAt) throw new GroupError("This group is stopped by Qaaraan Pay. Contact support.");
   if (group.feePaidAt) throw new GroupError("The £10 is already paid.");
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
@@ -112,6 +113,7 @@ export async function startFeeCheckout(viewer: Viewer, groupId: string, base: st
 export async function startMemberCheckout(viewer: Viewer, groupId: string, base: string) {
   const membership = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } }, include: { group: true } });
   if (!membership || membership.status !== "ACTIVE") throw new GroupError("You are not in this group.");
+  if (membership.suspendedAt || membership.group.suspendedAt || membership.group.removedAt) throw new GroupError("This group is stopped by Qaaraan Pay. Contact support.");
   if (membership.role === "ODAYGA") throw new GroupError("The odayga does not pay the £1 a month.");
   const access = memberAccess({ ...membership, freeUntil: membership.group.freeUntil, billing: true });
   if (access.state === "paid") throw new GroupError("You have already paid.");
@@ -173,6 +175,9 @@ export async function applyCheckoutSession(session: CheckoutLike, getSubscriptio
       where: { id: meta.groupId, feePaidAt: null },
       data: { feePaidAt: now, feeCheckoutId: session.id, freeUntil: addMonth(now) },
     });
+    if (updated.count) {
+      await db.feePayment.createMany({ data: [{ id: session.id, kind: "GROUP", pence: FEE_PENCE, groupId: meta.groupId, paidAt: now }], skipDuplicates: true });
+    }
     if (updated.count) await audit({ action: "billing.fee_paid", actorId: meta.userId ?? null, targetType: "group", targetId: meta.groupId });
     return;
   }
@@ -245,10 +250,18 @@ async function applyEvent(event: Stripe.Event) {
       break;
     }
     case "invoice.paid": {
-      const invoice = event.data.object as unknown as { amount_paid?: number; parent?: { subscription_details?: { subscription?: string } } };
+      const invoice = event.data.object as unknown as { id: string; amount_paid?: number; parent?: { subscription_details?: { subscription?: string } } };
       const id = invoice.parent?.subscription_details?.subscription;
       // A £0 invoice (the start of a free trial) is not a payment.
-      if (id) await applySubscription((await stripe().subscriptions.retrieve(id)) as unknown as SubscriptionLike, { paid: (invoice.amount_paid ?? 0) > 0 });
+      if (!id) break;
+      const pence = invoice.amount_paid ?? 0;
+      const sub = (await stripe().subscriptions.retrieve(id)) as unknown as SubscriptionLike;
+      await applySubscription(sub, { paid: pence > 0 });
+      const { groupId, membershipId } = sub.metadata ?? {};
+      if (pence > 0 && groupId) {
+        const paidAt = new Date(event.created * 1000);
+        await db.feePayment.createMany({ data: [{ id: invoice.id, kind: "MONTHLY", pence, groupId, membershipId, paidAt }], skipDuplicates: true });
+      }
       break;
     }
   }

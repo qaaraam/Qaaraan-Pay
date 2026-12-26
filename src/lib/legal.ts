@@ -3,8 +3,8 @@
  * say "to be added" and carry a draft notice. Changing the terms? Change TERMS_VERSION too:
  * new sign-ups then record that they agreed to the new version.
  */
-export const TERMS_VERSION = "2026-12-22";
-export const LEGAL_UPDATED = "22 December 2026";
+export const TERMS_VERSION = "2026-12-26";
+export const LEGAL_UPDATED = "26 December 2026";
 
 export const OPERATOR = {
   /** The business that runs Qaaraan Pay and receives the fees (Dahir decides: Midnimo or a new company). */

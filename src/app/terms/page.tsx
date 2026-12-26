@@ -82,7 +82,8 @@ export default function TermsPage() {
         <li>try to get into other people&apos;s accounts or groups, or break the app.</li>
       </ul>
       <p>
-        If you do, we may pause or close your account. Unless it would be unsafe or against the law, we will tell you why and you can reply.
+        If you do, we may pause or close your account, or suspend or remove a member or a group. We may also suspend or remove a group when our
+        fees are not paid. The group&apos;s records are kept, and we do not take the £1 a month while you cannot open the group. Unless it would be unsafe or against the law, we will tell you why and you can reply.
       </p>
 
       <h2>Your content</h2>

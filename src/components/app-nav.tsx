@@ -5,9 +5,10 @@ import { db } from "@/lib/db";
 import { myGroups } from "@/lib/groups";
 import { isStaff } from "@/lib/roles";
 
+/** Members and group heads. Staff screens have their own menu: src/app/staff/staff-shell.tsx. */
 export async function SignedInShell({ viewer, children }: { viewer: Viewer; children: React.ReactNode }) {
   const groups = await Promise.all(
-    (await myGroups(viewer)).map(async (g) => ({
+    (await myGroups(viewer)).filter((g) => !g.stopped).map(async (g) => ({
       id: g.id,
       name: g.name,
       odayga: g.role === "ODAYGA",
@@ -16,7 +17,7 @@ export async function SignedInShell({ viewer, children }: { viewer: Viewer; chil
   );
   return (
     <Suspense>
-      <Shell name={viewer.name} image={viewer.image ?? null} staff={isStaff(viewer.role)} groups={groups}>
+      <Shell name={viewer.name} image={viewer.image ?? null} staff={isStaff(viewer)} groups={groups}>
         {children}
       </Shell>
     </Suspense>

@@ -14,6 +14,12 @@ export const SO_MESSAGES: Record<string, string> = {
   "Choose today or a later date.": "Dooro maanta ama taariikh ka dambeysa.",
   "Choose the date you paid.": "Dooro taariikhda aad bixisay.",
   "Hand the group over to another member before you leave.": "Ka hor intaadan bixin, kooxda u wareeji xubin kale.",
+  // Drafted 26 Dec 2026 with the staff controls. Dahir corrects later.
+  "Qaaraan Pay removed you from this group. Contact support.": "Qaaraan Pay ayaa kaa saartay kooxdan. La xiriir taageerada.",
+  "Qaaraan Pay has suspended this member, so they cannot run the group.": "Qaaraan Pay ayaa hakisay xubintan, markaa kooxda ma maamuli karto.",
+  "This group is stopped by Qaaraan Pay. Contact support.": "Kooxdan waxaa joojisay Qaaraan Pay. La xiriir taageerada.",
+  "Qaaraan Pay has stopped the group you run. Contact support to close your account.":
+    "Qaaraan Pay ayaa joojisay kooxda aad maamusho. La xiriir taageerada si akoonkaaga loo xiro.",
   "Nothing was changed.": "Waxba lama beddelin.",
   "Only money in has a payer.": "Lacagta soo gasha oo keliya ayaa leh qof bixiyay.",
   "Only the odayga can do this.": "Odayga oo keliya ayaa tan samayn kara.",
