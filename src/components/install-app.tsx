@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { PicAdd, PicAddToHome, PicAddressBar, PicShare } from "@/components/install-pictures";
 import { Sheet } from "@/components/sheet";
 import { useT } from "@/i18n/client";
 
@@ -82,24 +83,35 @@ async function promptInstall() {
 
 function Steps({ platform, onClose }: { platform: Platform; onClose: () => void }) {
   const t = useT();
-  const steps = platform === "ios" ? [t("app.ios1"), t("app.ios2"), t("app.ios3"), t("app.ios4")] : [t("app.android1"), t("app.android2")];
+  const ios = platform === "ios";
+  const steps: [string, React.ReactNode][] = ios
+    ? [
+        [t("app.ios1"), <PicAddressBar key="1" />],
+        [t("app.ios2"), <PicShare key="2" />],
+        [t("app.ios3"), <PicAddToHome key="3" />],
+        [t("app.ios4"), <PicAdd key="4" />],
+        [t("app.ios5"), null],
+      ]
+    : [
+        [t("app.android1"), null],
+        [t("app.android2"), null],
+      ];
   return (
     <Sheet title={t("app.howTitle")} onClose={onClose}>
-      <ol className="grid gap-3 py-2">
-        {steps.map((s, i) => (
-          <li key={i} className="flex items-start gap-3 rounded-2xl bg-soft p-3 text-sm text-ink">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
-            <span className="pt-0.5">
-              {s}
-              {platform === "ios" && i === 0 && (
-                <svg viewBox="0 0 24 24" aria-hidden className="ml-1 inline size-5 fill-none stroke-brand stroke-2 align-text-bottom" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" />
-                </svg>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div className="max-h-[65vh] overflow-y-auto">
+        {ios && <p className="mb-2 rounded-2xl bg-lime px-3 py-2 text-sm font-semibold text-deep">{t("app.iosIntro")}</p>}
+        <ol className="grid gap-3 pb-2">
+          {steps.map(([text, pic], i) => (
+            <li key={i} className="rounded-2xl bg-soft p-3 text-sm text-ink">
+              <div className="flex items-start gap-3">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">{i + 1}</span>
+                <span className="pt-0.5">{text}</span>
+              </div>
+              {pic}
+            </li>
+          ))}
+        </ol>
+      </div>
       <p className="text-xs text-mute">{t("app.phoneWords")}</p>
       <button type="button" onClick={onClose} className="min-h-12 rounded-full bg-deep px-5 font-semibold text-white">
         {t("app.gotIt")}
