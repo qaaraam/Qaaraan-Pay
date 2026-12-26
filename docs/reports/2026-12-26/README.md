@@ -17,3 +17,4 @@ The SEO check behind the first report is in `docs/seo/2026-12-26/`.
 - `Qaaraan-Pay-phone-app-plan.pdf`: Qaaraan Pay on iPhone and Android: notes from the YouTube video on progressive web apps and the 3-part plan (from `html/phone-app-plan.html`).
 - `Qaaraan-Pay-put-it-on-your-phone.pdf`: Put Qaaraan Pay on your phone: iPhone (Safari) and Android (Chrome) steps, in English and Somali, to send to people (from `html/put-qaaraan-pay-on-your-phone.html`).
 - `Qaaraan-Pay-community-collections-research.pdf`: how communities collect money today (qaaraan, hagbad/ayuuto, appeals), UK rules, and a suggested list of allowed and not-allowed uses for the Qaaraan Pay use policy. First draft (from `html/community-collections-research.html`).
+- `Qaaraan-Pay-what-is-missing.pdf`: every role and page today, five things to fix before real groups join, missing permissions and pages, ideas, and a suggested order (from `html/what-is-missing.html`).
