@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay on iPhone and Android: notes from the video and the plan</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+code{font-size:9.5pt;background:#eef2f9;padding:0 3px;border-radius:3px}</style>
+</head><body>
+<h1>Qaaraan Pay on iPhone and Android</h1>
+<p class="sub">Notes from the YouTube video Dahir sent (youtube.com/watch?v=zmVdrZPaIKs) and the plan for Qaaraan Pay · 26 December 2026</p>
+
+<div class="box"><b>In short:</b> Qaaraan Pay can become an app on iPhone and Android <b>without the App Store or Google Play</b>. This is called a <b>progressive web app</b> (PWA). People add it to their home screen from the website, it gets its own icon, and it opens full screen like an app. It is free, and it is the same website, so every update reaches everyone at once.</div>
+
+<h2>What the video says</h2>
+<ul>
+<li>A full App Store app is expensive and heavy to keep: developer accounts, yearly fees, approval, and updates every time Apple or Google change something.</li>
+<li>A PWA avoids all of that. It is the website, put on the phone's home screen with an icon.</li>
+<li>It can send <b>push notifications</b> to the phone (a new message, a payment, a reminder). This is the main reason people want an app.</li>
+<li><b>iPhone:</b> there is no Install button. The site shows a short guide: tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. On iPhone the person signs in once more inside the app, with an email code.</li>
+<li><b>Android:</b> the site shows an <b>Install</b> button; one tap and it is done. Android keeps the sign-in.</li>
+<li>Push notifications on iPhone work only once the app has been added to the home screen.</li>
+<li>No extra cost: the same hosting, the same code, the same GitHub.</li>
+</ul>
+
+<h2>What fits Qaaraan Pay already</h2>
+<table><tr><th>Video</th><th>Qaaraan Pay today</th></tr>
+<tr><td>Sign in again with a 6-digit email code on iPhone</td><td class="ok">Already built (two-step login by email, 26 Dec).</td></tr>
+<tr><td>Looks like an app on the phone</td><td class="ok">Already: phone bottom bar, swipe between pages.</td></tr>
+<tr><td>Home-screen icon and full-screen app</td><td>Not yet: needs an app "manifest" and icons.</td></tr>
+<tr><td>Install guide (iPhone) and Install button (Android)</td><td>Not yet.</td></tr>
+<tr><td>Push notifications</td><td>Not yet. Today notices go by email only.</td></tr>
+</table>
+
+<h2>The plan, in three parts</h2>
+<div class="keep"><p><b>Part 1: Add to home screen (free, no new settings).</b> <span class="ok">Built 26 Dec 2026.</span></p>
+<ol>
+<li>App name, Qaaraan Pay icon (the hands logo) and blue colours, so it opens full screen.</li>
+<li>A small banner on phones: "Get the Qaaraan Pay app. It's free." with <b>Show me how</b> and <b>Not now</b>.</li>
+<li>iPhone: a picture guide (Share, Add to Home Screen, Add). Android: the Install button.</li>
+<li>In English and Somali.</li>
+</ol></div>
+<div class="keep"><p><b>Part 2: Push notifications (free; one new Vercel setting).</b></p>
+<ol>
+<li>A "Turn on notifications" switch on the Account page.</li>
+<li>The same notices as the emails: proof waiting, proof accepted or not, new chat messages, payment reminders.</li>
+<li>Like the emails, they carry <b>no group data</b> (no names or amounts), because they show on a locked phone screen.</li>
+<li>Needs one pair of keys made once and added to Vercel (I give the steps; no cost).</li>
+</ol></div>
+<div class="keep"><p><b>Part 3 (only if wanted later): App Store and Google Play.</b> The same site can be wrapped as a store app. That needs Apple and Google developer accounts with fees, and store approval. Not needed to start; decide after real groups use Part 1 and 2.</p></div>
+
+<div class="box blue"><b>What Dahir needs to do:</b> say go for Part 1. After it is live, test on an iPhone and an Android phone. Part 2 comes after, with its one Vercel setting.</div>
+</body></html>

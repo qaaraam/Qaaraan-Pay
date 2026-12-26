@@ -1,3 +1,4 @@
+import { GetAppCard } from "@/components/install-app";
 import type { Metadata } from "next";
 import { Alert, Avatar, ButtonLink } from "@/components/ui";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -63,6 +64,8 @@ export default async function AccountPage() {
           </a>
         ))}
       </nav>
+
+      <GetAppCard />
 
       {!viewer.twoFactorEnabled && (
         <Alert tone="info">
