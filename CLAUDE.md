@@ -17,7 +17,7 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 
 - **Payments still off** (no Stripe keys), so the home price section says "This is a test version. Nothing is charged now." Dahir: reword later.
 - **Somali:** every screen is now in Somali. The 230 lines that were still English were drafted and switched on 26 Dec at Dahir's word ("approve, then we correct later"); his corrections go in as they come.
 - Reports and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
-- **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), check `QP_MASTER_KEY` is backed up.
+- **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), the phone app as a progressive web app (plan in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`, waiting for Dahir's go on Part 1), check `QP_MASTER_KEY` is backed up.
 
 ## How Dahir works (read this first)
 - He talks by voice in plain English, often with a voice assistant alongside. "Qaran Bay", "Karan Bay" and similar mean Qaaraan Pay. Reply short and plain, with numbered steps and the exact button names.
@@ -257,6 +257,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir sent a YouTube video on progressive web apps (PWA) and asked how Qaaraan Pay can be on iPhone and Android. Notes and a 3-part plan (add to home screen; push notifications; App Store only later) in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`. Nothing built yet.
 - 26 Dec 2026: Dahir: "approve the Somali, we correct later". The 230 lines in `so.ts` that were still English (home page, two-step login by email, money out, statements, reports, asks, chat) are now in Somali, using the app's existing words (kashfiga, caddayn, xubin, odayga). The "English until approved" notes are gone. All 152 tests pass; Somali screens checked on a phone-sized screen. Known: two bottom-bar words are cut short on phones (older approved lines).
 - 26 Dec 2026: Dahir: keep everything in the notes so a new chat needs no explaining. Status brought up to date and a "How Dahir works" section added.
 - 26 Dec 2026: Dahir: a How to use guide for people, as a PDF with pictures (`docs/reports/2026-12-26/Qaaraan-Pay-how-to-use-guide.pdf`): the group head from sign-up, email, two-step login, opening the group and inviting; a member from the invite link to joining and "I paid in"; and what everyone sees after the head adds a bank statement (Home, Statement, monthly reports), with a made-up 5-payment example. Pictures from a test copy with made-up names. A short explainer video may come later.
