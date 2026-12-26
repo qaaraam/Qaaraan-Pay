@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-nav";
 import { CtaBand, Eyebrow } from "@/components/public-sections";
 import { billingOn } from "@/lib/billing";
 import { getViewer } from "@/lib/dal";
 import { getT } from "@/i18n/server";
+import { homeStructuredData, jsonLd, publicPageMetadata } from "@/lib/seo";
 import "./landing.css";
 
 // Line icons for the feature cards, drawn on a 24 by 24 grid.
@@ -15,6 +17,10 @@ const ICONS = {
   chat: "M4 5h16v11H9l-5 4z",
   paid: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21c0-4 3-6 6-6s6 2 6 6M16 12l2 2 4-4",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata("/");
+}
 
 export default async function Home() {
   const [t, viewer] = await Promise.all([getT(), getViewer()]);
@@ -48,10 +54,15 @@ export default async function Home() {
     ["land.q2", "land.a2"],
     ["land.q3", "land.a3"],
     ["land.q4", "land.a4"],
+    ["land.q5", "land.a5"],
+    ["land.q6", "land.a6"],
+    ["land.q7", "land.a7"],
+    ["land.q8", "land.a8"],
   ] as const;
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeStructuredData()) }} />
       <PublicHeader />
       <main className="lp">
         <section className="lp-hero">

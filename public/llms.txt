@@ -1,0 +1,19 @@
+# Qaaraan Pay
+
+> Qaaraan Pay is a group savings app for families, mosques and friends in the UK who collect money together for one goal. Everyone in the group sees the same statement: money in, money out and what is left. The money stays in the group's own bank account: Qaaraan Pay never holds or moves money.
+
+- Price: £10 once for the odayga (the person who opens the group), then £1 a month for each member after the first free month.
+- Languages: English and Somali.
+- Members pay from their own bank app into the group's own account. The odayga adds proof of payment and the bank statement (PDF, Excel or CSV), and the app shows every payment to the whole group.
+- Only the people in a group can see its records. Qaaraan Pay staff cannot open group records.
+
+## Pages
+
+- [Home](https://www.qaaraanpay.com/): what Qaaraan Pay does, features, price and common questions
+- [About](https://www.qaaraanpay.com/about): why it was built, how it works, privacy
+- [Privacy policy](https://www.qaaraanpay.com/privacy)
+- [Terms of use](https://www.qaaraanpay.com/terms)
+
+## Contact
+
+- support@qaaraanpay.com

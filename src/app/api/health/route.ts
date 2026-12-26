@@ -1,6 +1,7 @@
 import { legalDetailsReady } from "@/lib/legal";
 import { groupKeySource, masterKeyIsSet } from "@/lib/crypto";
 import { db } from "@/lib/db";
+import { searchOnBySettings } from "@/lib/seo";
 
 // A yes/no check of the server's setup. It never shows a value, only whether each setting is present.
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
       dailyJobSecretSet: !!process.env.CRON_SECRET,
       legalDetailsReady: legalDetailsReady(),
       emailOffTestMode: process.env.QP_SKIP_EMAIL_VERIFICATION === "1",
+      searchEnginesAllowed: searchOnBySettings(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
