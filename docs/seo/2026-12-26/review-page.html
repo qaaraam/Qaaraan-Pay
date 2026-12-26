@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qaaraanpay.com search check</title>
+<meta name="claude:search" content="A one-page report on how well the Qaaraan Pay website can be found on Google and by AI answer tools such as ChatGPT. It lists the problems found, in order, who fixes each one, and open questions. Dark page with large type, a short list of fixes and two tables. Also called an SEO, AEO or GEO audit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#d9cfe0;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#3a2a42;--ok:#9be3b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+h1{font:300 clamp(34px,7vw,52px)/1.05 "Inter Tight",sans-serif;margin:0 0 14px}
+h2{font:600 22px/1.2 "Inter Tight",sans-serif;margin:40px 0 12px}
+p{max-width:68ch;color:var(--soft)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.big div{border-top:2px solid var(--line);padding-top:8px}
+.big b{display:block;font:300 44px/1 "Inter Tight",sans-serif}
+.big .bad b{color:var(--rose)}
+.big span{font-size:14px;color:var(--soft)}
+.lead{font-size:18px;color:var(--ink)}
+.lead strong{color:var(--rose)}
+ol{padding-left:22px;margin:0}
+ol li{margin:0 0 12px;padding-left:4px}
+ol li strong{color:var(--ink)}
+ol li span{display:block;color:var(--soft);font-size:15px}
+ul.good{list-style:none;padding:0;margin:0}
+ul.good li{padding:6px 0 6px 26px;position:relative;color:var(--soft)}
+ul.good li::before{content:"✓";position:absolute;left:0;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dusk);font-weight:600}
+td.who{white-space:nowrap;color:var(--rose);font-weight:600}
+.q li{margin-bottom:10px}
+.note{font-size:14px;color:var(--dusk);margin-top:40px}
+@media(max-width:600px){td.who{white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<h1>Google is told not to list qaaraanpay.com</h1>
+<p class="lead">Every public page says <strong>noindex, nofollow</strong>, a setting left over from testing. Until that changes, Google and AI tools won't show the site. Nothing was changed on the site for this check.</p>
+
+<div class="big">
+<div class="bad"><b>4</b><span>serious problems</span></div>
+<div><b>6</b><span>smaller notes</span></div>
+<div><b>6</b><span>public pages read</span></div>
+<div><b>£0</b><span>cost of every fix</span></div>
+</div>
+
+<h2>Fixes, most important first</h2>
+<ol>
+<li><strong>Let Google list the public pages</strong><span>Home, About, Privacy and Terms. Groups, account, staff and invite links stay hidden.</span></li>
+<li><strong>Add sitemap.xml and robots.txt</strong><span>Both missing now. They give Google the list of pages and the rules for search and AI bots.</span></li>
+<li><strong>Send the old vercel.app address to www.qaaraanpay.com</strong><span>It shows the same site now, so Google may see a copy.</span></li>
+<li><strong>Say www.qaaraanpay.com is the main address</strong><span>A canonical tag on each page.</span></li>
+<li><strong>Give each page its own description</strong><span>All six pages share one sentence now.</span></li>
+<li><strong>Better home page title</strong><span>Now just "Qaaraan Pay". It should say what the app is.</span></li>
+<li><strong>Add business details for Google and AI (schema)</strong><span>Name, website, contact, what the app does and its price.</span></li>
+<li><strong>Add a share picture</strong><span>Links shared on WhatsApp or Facebook show no picture now.</span></li>
+<li><strong>Answer more common questions on the home page</strong><span>What qaaraan is, is it a bank, which banks, the price, a Somali app.</span></li>
+<li><strong>llms.txt</strong><span>Optional and last. Google says it doesn't use it.</span></li>
+</ol>
+
+<h2>Already good</h2>
+<ul class="good">
+<li>One clear main heading on every page, headings in order</li>
+<li>Home starts with a clear summary, then price and questions</li>
+<li>qaaraanpay.com and qaaraanpay.net both go to www.qaaraanpay.com</li>
+<li>Secure https and safety headers</li>
+<li>Same name, address and phone at the bottom of every page</li>
+</ul>
+
+<h2>Who does what</h2>
+<table>
+<thead><tr><th>Job</th><th>Who</th></tr></thead>
+<tbody>
+<tr><td>Fixes 1 to 8 and 10, in one pull request</td><td class="who">Claude</td></tr>
+<tr><td>Fix 9: new questions and answers (Somali needs your approval)</td><td class="who">Claude writes, you approve</td></tr>
+<tr><td>Google Search Console: verify through Cloudflare, send the sitemap, check the site is in Google's AI answers</td><td class="who">You click</td></tr>
+<tr><td>Bing Webmaster Tools: copy over from Google in one click (also feeds Copilot and ChatGPT search)</td><td class="who">You click</td></tr>
+<tr><td>Business name and year started, for the schema</td><td class="who">You tell me</td></tr>
+</tbody>
+</table>
+
+<h2>Questions for you</h2>
+<ol class="q">
+<li>List the site on Google now, while the orange "Test version" banner shows, or after test mode is off?</li>
+<li>English only for Google for now? Somali uses the same addresses, so Google sees the English.</li>
+<li>Which business name goes in the schema (Qaaraan Pay, Midnimo or a new company), and what year did it start?</li>
+<li>Which Somali words do people type when they look for a group collection?</li>
+</ol>
+
+<p class="note">Checked 26 December 2026 with the Midnimo /seo skill and by reading every public page. Not checked: speed, and mentions on other websites.</p>
+</main>
+</body>
+</html>

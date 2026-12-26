@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: Google Search Console set-up</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+code{font-size:9.5pt;background:#eef2f9;padding:0 3px;border-radius:3px}</style></head><body>
+<h1>Qaaraan Pay: Google Search Console set-up</h1>
+<p class="sub">A step-by-step guide for the person who runs Google Search Console · 26 December 2026 · www.qaaraanpay.com</p>
+
+<div class="box"><b>In short:</b> the website is ready for Google. These steps tell Google the site is ours, give it the list of pages, and ask it to visit them. It is free and takes about 20 minutes, plus waiting time.</div>
+
+<h2>What you need</h2>
+<ul>
+<li>A Google account that will own the Search Console (a shared business account is best, not a personal one).</li>
+<li>Access to <b>Cloudflare</b> for the domain <b>qaaraanpay.com</b> (the DNS is there), or someone who can add one record for you.</li>
+</ul>
+
+<h2>Facts about the site</h2>
+<table><tr><th>What</th><th>Value</th></tr>
+<tr><td class="w">Main address</td><td>https://www.qaaraanpay.com (qaaraanpay.com and qaaraanpay.net forward to it)</td></tr>
+<tr><td class="w">Sitemap</td><td>https://www.qaaraanpay.com/sitemap.xml (4 pages: home, about, privacy, terms)</td></tr>
+<tr><td class="w">Robots rules</td><td>https://www.qaaraanpay.com/robots.txt (public pages allowed; account, groups, staff, invite links and sign-in pages blocked)</td></tr>
+<tr><td class="w">Do not add</td><td><b>qaaraan-pay.vercel.app</b>. It is the old address and is hidden from Google on purpose.</td></tr>
+<tr><td class="w">Checked 26 Dec</td><td class="ok">All 4 public pages say "index, follow". Search engines allowed: yes.</td></tr>
+</table>
+
+<div class="keep"><h2>Part 1: Add the site and prove it is ours</h2>
+<ol>
+<li>Open <b>search.google.com/search-console</b> and sign in.</li>
+<li>Tap <b>Add property</b>. Choose the left box, <b>Domain</b> (not "URL prefix").</li>
+<li>Type <b>qaaraanpay.com</b> (no www, no https) and tap <b>Continue</b>.</li>
+<li>Google shows a <b>TXT record</b> starting with <code>google-site-verification=</code>. Tap <b>Copy</b>. Leave this page open.</li>
+<li>In a new tab, open <b>Cloudflare</b>, choose <b>qaaraanpay.com</b>, then <b>DNS</b>, then <b>Records</b>, then <b>Add record</b>:
+<ul><li><b>Type:</b> TXT</li><li><b>Name:</b> @</li><li><b>Content:</b> paste the record from Google</li><li><b>TTL:</b> Auto. Tap <b>Save</b>.</li></ul></li>
+<li>Back in Google, tap <b>Verify</b>. If it says "not found", wait 10 minutes and tap Verify again. It can take up to a day.</li>
+</ol>
+<p><small>Don't delete or change the other records in Cloudflare (the website, email and Resend need them). Keep the TXT record for good: Google checks it again.</small></p></div>
+
+<div class="keep"><h2>Part 2: Send the sitemap</h2>
+<ol>
+<li>In Search Console, on the left, tap <b>Sitemaps</b>.</li>
+<li>Under "Add a new sitemap", type the whole address: <b>https://www.qaaraanpay.com/sitemap.xml</b></li>
+<li>Tap <b>Submit</b>. The status should say <b>Success</b> and "Discovered pages: 4". It can first say "Couldn't fetch": that is normal for a few hours.</li>
+</ol></div>
+
+<div class="keep"><h2>Part 3: Ask Google to visit the pages now</h2>
+<ol>
+<li>At the top, in <b>Inspect any URL</b>, paste <b>https://www.qaaraanpay.com/</b> and press Enter.</li>
+<li>If it says "URL is not on Google", tap <b>Request indexing</b>. Wait for "Indexing requested".</li>
+<li>Do the same for <b>https://www.qaaraanpay.com/about</b>, <b>/privacy</b> and <b>/terms</b>.</li>
+</ol>
+<p><small>Google allows a few requests a day. The home page matters most.</small></p></div>
+
+<div class="keep"><h2>Part 4: Bing (also feeds Copilot and partly ChatGPT search)</h2>
+<ol>
+<li>Open <b>bing.com/webmasters</b> and sign in.</li>
+<li>Choose <b>Import from Google Search Console</b>, allow access, and pick qaaraanpay.com. The sitemap comes across too.</li>
+</ol></div>
+
+<div class="keep"><h2>What to expect, and what is normal</h2>
+<table><tr><th>You see</th><th>Meaning</th></tr>
+<tr><td>Pages "Discovered, currently not indexed"</td><td>Normal in the first days or weeks. Google will come back.</td></tr>
+<tr><td>"Excluded by noindex" or "Blocked by robots.txt" for /account, /groups, /sign-in, /join and similar</td><td><b>Correct.</b> Those pages are private on purpose. Don't "fix" them.</td></tr>
+<tr><td>"Alternate page with proper canonical tag" for qaaraanpay.com or vercel.app</td><td><b>Correct.</b> Google is told www.qaaraanpay.com is the main address.</td></tr>
+<tr><td>Home page shows in Google</td><td>Usually within 1 to 4 weeks. Search <b>site:qaaraanpay.com</b> to check.</td></tr>
+<tr><td>Errors on a public page (home, about, privacy, terms)</td><td>Send a screenshot to Dahir, so the developer can look.</td></tr>
+</table></div>
+
+<div class="box blue"><b>Google's AI answers</b> (AI Overviews and AI Mode) use the same index. There is nothing extra to switch on: once the pages are indexed, they can appear there.</div>
+
+<h2>After 2 to 4 weeks</h2>
+<ul>
+<li><b>Performance:</b> which searches show the site, how many people see it and click.</li>
+<li><b>Pages:</b> check all 4 public pages are "Indexed".</li>
+<li>Share the top searches with Dahir, so the website can use the same words, in English and Somali.</li>
+</ul>
+<p><small>Everything in this guide is free. Never share the Search Console owner login; add people under Settings, Users and permissions instead.</small></p>
+</body></html>

@@ -1,0 +1,15 @@
+# Reports, 26 December 2026
+
+| PDF | Made from | What it is |
+|---|---|---|
+| `Qaaraan-Pay-Google-search-report.pdf` | `html/google-search-report.html` | Google and AI search (SEO, AEO, GEO): what was fixed, where it stands, what is still missing. |
+| `Qaaraan-Pay-sign-in-and-admin-report.pdf` | `html/sign-in-and-admin-report.html` | The main admin (super admin), email codes for group heads, and what is still missing. |
+| `Qaaraan-Pay-Google-Search-Console-guide.pdf` | `html/google-search-console-guide.html` | Step-by-step Google Search Console and Bing set-up, for the colleague who runs it. |
+
+To update one: change its HTML, then run
+
+```bash
+node scripts/make-report-pdf.mjs docs/reports/2026-12-26/html/google-search-report.html docs/reports/2026-12-26/Qaaraan-Pay-Google-search-report.pdf
+```
+
+The SEO check behind the first report is in `docs/seo/2026-12-26/`.

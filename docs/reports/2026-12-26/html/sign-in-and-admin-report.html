@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: sign-in and the main admin</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+code{font-size:9.5pt;background:#eef2f9;padding:0 3px;border-radius:3px}</style></head><body>
+<h1>Qaaraan Pay: sign-in and the main admin</h1>
+<p class="sub">What was done and what is still missing · 26 December 2026 · www.qaaraanpay.com</p>
+
+<div class="box"><b>In short:</b> Dahir is now the <b>main admin (super admin)</b> on the live site, with two-step login on. Group heads now sign in with an easy <b>6-digit code sent by email</b>, and can trust their phone for 30 days. Members sign in with email and password only. Everything below is live.</div>
+
+<h2>1. The main admin (super admin)</h2>
+<p>The super admin runs the whole app, not one group. Being head of a group is a separate role.</p>
+<table><tr><th>Role</th><th>Can do</th></tr>
+<tr><td class="w">Super admin</td><td>Everything staff can do, plus lock staff and change people's roles. Given only by a command, never in the app.</td></tr>
+<tr><td class="w">Admin</td><td>See accounts, read the access log, lock and unlock users (with a written reason).</td></tr>
+<tr><td class="w">Support</td><td>See accounts only. Cannot lock anyone or read the access log.</td></tr>
+<tr><td class="w">User</td><td>Normal account: group heads and members.</td></tr>
+</table>
+<ul>
+<li><b>Done on 26 Dec:</b> Dahir's account was made super admin on the live site, from his laptop with the <code>make-super-admin</code> command. The <b>Staff</b> button now shows on his Account page.</li>
+<li><b>Staff screens:</b> accounts list, access log, and <b>Test email</b> (sends one test email to your own address).</li>
+<li><b>Privacy:</b> staff never see group names, members, money, proofs or chat. There is no "log in as someone else", on purpose.</li>
+<li><b>Safety:</b> the super admin has two-step login on. The live database address used for the command is a secret: keep it in Vercel only, never in a chat or email.</li>
+</ul>
+
+<h2>2. Sign-in: what changed today</h2>
+<table><tr><th>Change</th><th>What it means</th></tr>
+<tr><td><b>Crash fixed</b><br><small>Pull request 12</small></td><td>After test mode was turned off, the Account page and group pages crashed for groups made during testing. They open again now, with nothing lost.</td></tr>
+<tr><td><b>Email codes</b><br><small>Pull request 13</small></td><td>Two-step login now sends a <b>6-digit code by email</b>. No authenticator app is needed, though it is still offered.</td></tr>
+<tr><td><b>Group head only</b><br><small>Pull request 13</small></td><td>The <b>group head must</b> have two-step login on to open or manage a group. Without it they can still see the group, and a red message links to Security. <b>Members and staff:</b> optional.</td></tr>
+<tr><td><b>Trust this phone</b><br><small>Pull request 13</small></td><td>A box at sign-in, ticked already. That phone then needs no code for <b>30 days</b>, so a head types a code about once a month.</td></tr>
+<tr><td><b>Continue waits for 6 numbers</b><br><small>Pull request 14</small></td><td>The Continue button stays grey until all 6 numbers are typed.</td></tr>
+<tr><td><b>Test mode off</b></td><td>New people must confirm their email before they can sign in. The orange "Test version" banner is gone.</td></tr>
+</table>
+
+<div class="keep"><h2>3. How it works for a group head</h2>
+<ol>
+<li>Open <b>Account</b>, then <b>Security</b>, and tap <b>Send codes to my email (easiest)</b>.</li>
+<li>Type the 6-digit code from the email, then tap <b>Switch on</b>.</li>
+<li>Next time they sign in, a code is emailed after the password. They type it and leave <b>Trust this phone for 30 days</b> ticked.</li>
+<li>On a new phone, or after 30 days, they get a new code.</li>
+</ol>
+<p><b>The code email:</b> subject "Your Qaaraan Pay code", works for 10 minutes, 5 tries. It says nothing about the group. If it doesn't arrive, check spam, then tap <b>Send a new code</b> (at most 5 emails in 10 minutes).</p></div>
+
+<div class="box blue"><b>Checked:</b> 152 automatic tests pass. The whole journey was tried on a phone-sized screen (switch on, sign in with a code, trusted phone signs in without one), and Dahir switched it on for himself on the live site.</div>
+
+<h2>4. Still missing or to decide</h2>
+<table><tr><th></th><th>What</th><th>Why it matters</th></tr>
+<tr><td class="n">1</td><td><b>Lost email access:</b> if a head can't get into their email, nobody can switch two-step login off for them in the app.</td><td>Decide: a staff button to reset it (with a written reason in the access log), or handle it by hand.</td></tr>
+<tr><td class="n">2</td><td><b>Text message or WhatsApp codes:</b> not built.</td><td>They cost money per message and need an account (Twilio or WhatsApp Business). Prices to be checked before any decision.</td></tr>
+<tr><td class="n">3</td><td><b>Somali wording</b> for the new sign-in lines.</td><td>Somali screens show them in English until Dahir approves.</td></tr>
+<tr><td class="n">4</td><td><b>Test a new sign-up</b> with a second email address.</td><td>Confirms the "confirm your email" message arrives, so new people can join.</td></tr>
+<tr><td class="n">5</td><td><b>support@ and info@ receiving mail</b> (Cloudflare, Email, Email Routing).</td><td>The addresses are on every page.</td></tr>
+<tr><td class="n">6</td><td><b>QP_MASTER_KEY backed up</b> in a password manager.</td><td>If it is lost, every group's data is lost.</td></tr>
+<tr><td class="n">7</td><td><b>Card payments (Stripe)</b> are still off.</td><td>Needed before the £10 and £1 fees can be taken.</td></tr>
+<tr><td class="n">8</td><td><b>ICO number and business name.</b></td><td>The privacy page still shows "to be added".</td></tr>
+</table>
+<p><small>Nothing in this report cost money. Pull requests: qaaraam/Qaaraan-Pay#12, #13 and #14, all merged and published by Vercel.</small></p>
+</body></html>
