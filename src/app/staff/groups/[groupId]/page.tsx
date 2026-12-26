@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/dal";
 import { allowed } from "@/lib/roles";
 import { staffGroup, type GroupState } from "@/lib/staff-groups";
 import { Card, day, Pill, StatePill } from "../../parts";
-import { MoveForm } from "../../staff-forms";
+import { HeadChangeButtons, MoveForm, NewHeadForm } from "../../staff-forms";
 
 export const metadata: Metadata = { title: "Group" };
 
@@ -16,6 +16,7 @@ export default async function StaffGroupPage({ params }: PageProps<"/staff/group
   if (!group) notFound();
   const canSuspend = allowed(viewer, "groups.suspend");
   const canRemove = allowed(viewer, "groups.remove");
+  const canHead = allowed(viewer, "groups.head");
   const buttons = (state: GroupState) => ({
     suspend: canSuspend && state === "open",
     remove: canRemove && state !== "removed",
@@ -43,6 +44,13 @@ export default async function StaffGroupPage({ params }: PageProps<"/staff/group
           ))}
         </dl>
         {group.since && <p className="rounded-xl bg-bad-soft p-3 text-bad">{group.state === "removed" ? "Removed" : "Suspended"} on {day(group.since)}. Reason: {group.reason}</p>}
+        {group.headChange && (
+          <div className="grid gap-3 rounded-xl border-2 border-brand bg-soft p-4">
+            <p className="font-bold">New group head: {group.headChange.member}</p>
+            <p>{group.headChange.ready ? "The 7 days are over and the head did not answer." : `The head has until ${day(group.headChange.from)} to answer.`}</p>
+            {canHead && <HeadChangeButtons groupId={group.id} ready={group.headChange.ready} />}
+          </div>
+        )}
         {(canSuspend || canRemove) && <MoveForm groupId={group.id} what="group" can={buttons(group.state)} />}
       </Card>
 
@@ -61,6 +69,7 @@ export default async function StaffGroupPage({ params }: PageProps<"/staff/group
               </div>
               {m.state !== "open" && <p className="text-sm text-bad lg:col-start-1">Reason: {m.reason}</p>}
               {!m.head && group.state !== "removed" && (canSuspend || canRemove) && <MoveForm groupId={group.id} membershipId={m.id} what="member" can={buttons(m.state)} />}
+              {!m.head && m.state === "open" && group.state === "open" && !group.headChange && canHead && <div className="grid lg:col-span-2"><NewHeadForm groupId={group.id} membershipId={m.id} member={m.reference} /></div>}
             </li>
           ))}
         </ul>

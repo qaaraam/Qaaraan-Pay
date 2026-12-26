@@ -3,9 +3,10 @@ import { audit } from "@/lib/audit";
 import { billingOn, FEE_PENCE, memberAccess, MONTHLY_PENCE, stripe } from "@/lib/billing";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
-import { groupCode } from "@/lib/groups";
+import { GroupError } from "@/lib/errors";
+import { groupCode, isOdaygaSomewhere, switchHead } from "@/lib/groups";
 import { memberReference } from "@/lib/money";
-import { noticeStaffAction } from "@/lib/notices";
+import { noticeNewHead, noticeStaffAction } from "@/lib/notices";
 import { allowed } from "@/lib/roles";
 import { StaffError } from "@/lib/staff";
 
@@ -39,6 +40,8 @@ const GROUP_FIELDS = {
   suspendedAt: true,
   removedAt: true,
   staffReason: true,
+  newHeadId: true,
+  newHeadFrom: true,
   memberships: { select: MEMBER_FIELDS, orderBy: { joinedAt: "asc" } },
 } as const;
 
@@ -161,6 +164,7 @@ export async function staffGroup(viewer: Viewer, groupId: string) {
   return {
     ...summary(g),
     headEmail: head?.email ?? "",
+    headChange: g.newHeadId && g.newHeadFrom ? { member: memberReference(g.newHeadId), from: g.newHeadFrom, ready: g.newHeadFrom <= new Date() } : null,
     members: g.memberships
       .filter((m) => m.status === "ACTIVE" || m.staffRemovedAt)
       .map((m) => ({
@@ -195,8 +199,9 @@ type Sub = { id: string; subscriptionId: string | null; subscriptionStatus: stri
 const LIVE_SUB = new Set(["active", "trialing", "past_due"]);
 
 /**
- * Nobody is charged £1 for a group they cannot open. Suspended: Stripe stops collecting.
- * Removed: the £1 a month is cancelled. Runs before our own change, and is safe to run twice,
+ * A whole group suspended: Stripe stops collecting its members' £1, as they did nothing wrong.
+ * One member suspended: their £1 a month carries on until they are removed (Dahir, 26 Dec 2026), so
+ * moveMember calls this only to remove. Removed: the £1 a month is cancelled. Runs before our own change, and is safe to run twice,
  * so if Stripe fails nothing is half done and staff can press the button again.
  */
 async function moveSubscriptions(members: Sub[], move: StaffMove) {
@@ -228,8 +233,7 @@ export async function moveGroup(viewer: Viewer, groupId: string, move: StaffMove
   const g = await db.group.findUnique({ where: { id: groupId }, select: { odaygaId: true, suspendedAt: true, removedAt: true } });
   if (!g || !allowed(viewer, "groups.view")) throw new StaffError("That group was not found.");
   const text = checkMove(viewer, move, g.removedAt ? "removed" : g.suspendedAt ? "suspended" : "open", reason);
-  // A member suspended on their own stays as they are when the group comes back.
-  const members = await db.membership.findMany({ where: { groupId, status: "ACTIVE", ...(move === "restore" ? { suspendedAt: null } : {}) }, select: SUB_FIELDS });
+  const members = await db.membership.findMany({ where: { groupId, status: "ACTIVE" }, select: SUB_FIELDS });
   await moveSubscriptions(members, move);
   const now = new Date();
   await db.group.update({
@@ -247,13 +251,13 @@ export async function moveGroup(viewer: Viewer, groupId: string, move: StaffMove
 export async function moveMember(viewer: Viewer, groupId: string, membershipId: string, move: StaffMove, reason: string) {
   const m = await db.membership.findUnique({
     where: { id: membershipId },
-    select: { ...SUB_FIELDS, groupId: true, userId: true, role: true, status: true, suspendedAt: true, staffRemovedAt: true, group: { select: { suspendedAt: true, removedAt: true } } },
+    select: { ...SUB_FIELDS, groupId: true, userId: true, role: true, status: true, suspendedAt: true, staffRemovedAt: true },
   });
   // Someone who left, or whom the odayga removed, is not ours to bring back.
   if (!m || m.groupId !== groupId || !allowed(viewer, "groups.view") || (m.status !== "ACTIVE" && !m.staffRemovedAt)) throw new StaffError("That member was not found.");
   if (m.role === "ODAYGA") throw new StaffError("This is the group head. Suspend or remove the whole group instead.");
   const text = checkMove(viewer, move, m.staffRemovedAt ? "removed" : m.suspendedAt ? "suspended" : "open", reason);
-  if (!(move === "restore" && (m.group.suspendedAt || m.group.removedAt))) await moveSubscriptions([m], move);
+  if (move === "remove") await moveSubscriptions([m], move);
   const now = new Date();
   await db.membership.update({
     where: { id: membershipId },
@@ -267,4 +271,65 @@ export async function moveMember(viewer: Viewer, groupId: string, membershipId: 
   const action = ({ suspend: "staff.member_suspended", remove: "staff.member_removed", restore: "staff.member_restored" } as const)[move];
   await audit({ action, actorId: viewer.id, targetType: "group", targetId: groupId, detail: { group: groupCode(groupId), member: memberReference(membershipId), ...(text ? { reason: text } : {}) } });
   await noticeStaffAction(m.userId, groupId, "member", move);
+}
+
+// ---------- a new head, when the group head cannot be reached ----------
+
+export const HEAD_WAIT_DAYS = 7;
+
+const HEAD_FIELDS = { odaygaId: true, suspendedAt: true, removedAt: true, newHeadId: true, newHeadFrom: true } as const;
+
+async function headGroup(viewer: Viewer, groupId: string) {
+  if (!allowed(viewer, "groups.head")) throw new StaffError("Your role cannot do this.");
+  const g = await db.group.findUnique({ where: { id: groupId }, select: HEAD_FIELDS });
+  if (!g) throw new StaffError("That group was not found.");
+  return g;
+}
+
+/** The member who takes over: in the group, not stopped or locked, not the head of another group, and never the staff member doing it. */
+async function readyToLead(viewer: Viewer, groupId: string, membershipId: string) {
+  const m = await db.membership.findUnique({ where: { id: membershipId }, select: { groupId: true, userId: true, role: true, status: true, suspendedAt: true } });
+  if (!m || m.groupId !== groupId || m.status !== "ACTIVE" || m.role !== "MEMBER") throw new StaffError("That member was not found.");
+  if (m.userId === viewer.id) throw new StaffError("You cannot make yourself the group head. Ask another member of staff.");
+  const user = await db.user.findUnique({ where: { id: m.userId }, select: { lockedAt: true } });
+  if (m.suspendedAt || !user || user.lockedAt) throw new StaffError("This member is suspended or locked, so they cannot run the group.");
+  if (await isOdaygaSomewhere(m.userId)) throw new StaffError("This member already runs another group.");
+  return m;
+}
+
+/** Starts the 7 days. The group sees it, the head and the member are emailed, and the head can stop it from the app. */
+export async function startHeadChange(viewer: Viewer, groupId: string, membershipId: string, reason: string) {
+  const g = await headGroup(viewer, groupId);
+  if (g.suspendedAt || g.removedAt) throw new StaffError("Switch the group back on first.");
+  const m = await readyToLead(viewer, groupId, membershipId);
+  const text = reason.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (text.length < 5) throw new StaffError("Write a reason of at least 5 characters.");
+  const from = new Date(Date.now() + HEAD_WAIT_DAYS * 86_400_000);
+  const started = await db.group.updateMany({ where: { id: groupId, odaygaId: g.odaygaId, newHeadId: null }, data: { newHeadId: membershipId, newHeadFrom: from } });
+  if (!started.count) throw new StaffError("This was already changed. Load the page again.");
+  await audit({ action: "staff.head_change_started", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { group: groupCode(groupId), member: memberReference(membershipId), reason: text } });
+  await noticeNewHead(g.odaygaId, m.userId, groupId, { from });
+}
+
+export async function stopHeadChange(viewer: Viewer, groupId: string) {
+  await headGroup(viewer, groupId);
+  const stopped = await db.group.updateMany({ where: { id: groupId, newHeadId: { not: null } }, data: { newHeadId: null, newHeadFrom: null } });
+  if (!stopped.count) throw new StaffError("This was already changed. Load the page again.");
+  await audit({ action: "staff.head_change_stopped", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { group: groupCode(groupId) } });
+}
+
+export async function finishHeadChange(viewer: Viewer, groupId: string) {
+  const g = await headGroup(viewer, groupId);
+  if (!g.newHeadId || !g.newHeadFrom) throw new StaffError("This was already changed. Load the page again.");
+  if (g.newHeadFrom > new Date()) throw new StaffError(`The group head has until ${day(g.newHeadFrom)} to answer.`);
+  if (g.suspendedAt || g.removedAt) throw new StaffError("Switch the group back on first.");
+  const m = await readyToLead(viewer, groupId, g.newHeadId);
+  try {
+    await switchHead(groupId, g.odaygaId, g.newHeadId, true);
+  } catch (error) {
+    if (error instanceof GroupError) throw new StaffError(error.message);
+    throw error;
+  }
+  await audit({ action: "staff.head_change_finished", actorId: viewer.id, targetType: "group", targetId: groupId, detail: { group: groupCode(groupId), member: memberReference(g.newHeadId) } });
+  await noticeNewHead(g.odaygaId, m.userId, groupId, "done");
 }

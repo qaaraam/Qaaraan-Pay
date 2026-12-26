@@ -5,7 +5,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { FormState } from "./actions";
-import { askToPayAction, cancelMoneyOutAction, closeAskAction, correctEntryAction, decideProofAction, moneyOutAction, removeStatementAction, submitProofAction } from "./money-actions";
+import { askToPayAction, cancelMoneyOutAction, undoProofAction, closeAskAction, correctEntryAction, decideProofAction, moneyOutAction, removeStatementAction, submitProofAction } from "./money-actions";
 
 function Message({ state }: { state: FormState }) {
   if (!state?.message) return null;
@@ -219,7 +219,18 @@ export function CloseAsk({ groupId, askId }: { groupId: string; askId: string })
 
 export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId: string }) {
   const t = useT();
-  const [state, action, pending] = useActionState(cancelMoneyOutAction, null);
+  return <CancelLine groupId={groupId} entryId={entryId} run={cancelMoneyOutAction} button={t("mo.cancel")} question={t("mo.confirm")} />;
+}
+
+/** For a proof accepted by mistake, until the bank shows the payment. */
+export function UndoProof({ groupId, entryId }: { groupId: string; entryId: string }) {
+  const t = useT();
+  return <CancelLine groupId={groupId} entryId={entryId} run={undoProofAction} button={t("undo.button")} question={t("undo.confirm")} />;
+}
+
+function CancelLine({ groupId, entryId, run, button, question }: { groupId: string; entryId: string; run: typeof cancelMoneyOutAction; button: string; question: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(run, null);
   const [asking, setAsking] = useState(false);
   const confirmCancel = () => {
     const data = new FormData();
@@ -230,13 +241,13 @@ export function CancelMoneyOut({ groupId, entryId }: { groupId: string; entryId:
   return (
     <div>
       <button type="button" onClick={() => setAsking(true)} className="min-h-11 font-semibold text-bad underline">
-        {t("mo.cancel")}
+        {button}
       </button>
       {asking && (
-        <Sheet title={t("mo.confirm")} onClose={() => setAsking(false)}>
+        <Sheet title={question} onClose={() => setAsking(false)}>
           <Message state={state} />
           <button type="button" disabled={pending} onClick={confirmCancel} className="min-h-12 rounded-2xl bg-bad px-4 font-bold text-white">
-            {pending ? t("common.saving") : t("mo.cancel")}
+            {pending ? t("common.saving") : button}
           </button>
           <button type="button" onClick={() => setAsking(false)} className="min-h-12 rounded-2xl border border-line px-4 font-bold text-deep">
             {t("common.cancel")}

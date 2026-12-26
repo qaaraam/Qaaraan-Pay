@@ -5,7 +5,7 @@ import { bankStatements, removedStatements } from "@/lib/statements";
 import type { Viewer } from "@/lib/dal";
 import { formatDay, formatWhen } from "@/i18n/format";
 import { getT } from "@/i18n/server";
-import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm, RemoveStatement } from "../money-forms";
+import { CancelMoneyOut, CorrectEntry, DecideProof, MoneyOutForm, ProofForm, RemoveStatement, UndoProof } from "../money-forms";
 import { BankWarning } from "./bank-warning";
 import { ShareReport } from "../share-report";
 import { StatementUpload } from "../statement-upload";
@@ -75,7 +75,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
             </summary>
             <div className="mt-3 grid gap-2 text-sm">
               <p>
-                {t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}
+                {e.source === "PROOF" && e.amount === 0 ? t("undo.done") : <>{t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}</>}
               </p>
               {(histories.get(e.id) ?? []).map((h, i) => (
                 <p key={i} className="text-mute">
@@ -84,6 +84,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
               ))}
               {!e.who && <p className="break-words">{e.description}</p>}
               {isOdayga && e.source === "MANUAL" && !e.onBankStatement && e.amount > 0 && <CancelMoneyOut groupId={group.id} entryId={e.id} />}
+              {isOdayga && e.source === "PROOF" && !e.onBankStatement && e.amount > 0 && <UndoProof groupId={group.id} entryId={e.id} />}
               {isOdayga && e.source !== "OPENING_BALANCE" && (
                 <CorrectEntry
                   groupId={group.id}

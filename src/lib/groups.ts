@@ -5,7 +5,7 @@ import { groupCipher, hashToken, isTestWrapped, newGroupKey, newInviteToken, rew
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { Prisma } from "@/generated/prisma/client";
-import { feeDue, memberAccess, billingOn, type Access } from "@/lib/billing";
+import { feeDue, memberAccess, billingOn, stopMonthly, type Access } from "@/lib/billing";
 import { GroupError } from "@/lib/errors";
 
 /**
@@ -92,6 +92,8 @@ export async function stoppedIn(viewer: Viewer, groupId: string) {
     stop,
     name: openGroup(me.group).details.name,
     code: groupCode(groupId),
+    // Suspended on their own: the £1 a month carries on, so they are told, and can still stop it.
+    stillPaying: stop === "memberSuspended" && billingOn() && ["active", "trialing", "past_due"].includes(me.subscriptionStatus ?? ""),
     reason: wholeGroup ? (me.role === "ODAYGA" ? me.group.staffReason : null) : me.staffReason,
   };
 }
@@ -158,7 +160,11 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     image: photoOf.get(m.userId) ?? null,
   }));
 
-  return { group: details, cipher, me: { membershipId: me.id, role: me.role, access }, members, feeDue: feeDue(me.group) };
+  // Staff are giving the group to a member because the odayga cannot be reached (src/lib/staff-groups.ts).
+  const next = members.find((m) => m.membershipId === me.group.newHeadId);
+  const takeover = next && me.group.newHeadFrom ? { name: next.name, from: me.group.newHeadFrom } : null;
+
+  return { group: details, takeover, cipher, me: { membershipId: me.id, role: me.role, access }, members, feeDue: feeDue(me.group) };
 }
 export type LoadedGroup = NonNullable<Awaited<ReturnType<typeof loadGroup>>>;
 
@@ -348,10 +354,12 @@ export async function joinGroup(viewer: Viewer, token: string, consent: boolean)
 // ---------- leaving, removing, handing over ----------
 
 export async function leaveGroup(viewer: Viewer, groupId: string) {
-  const loaded = await loadGroup(viewer, groupId);
-  if (!loaded) throw new GroupError("You are not in this group.");
-  if (loaded.me.role === "ODAYGA") throw new GroupError("Hand the group over to another member before you leave.");
-  await db.membership.update({ where: { id: loaded.me.membershipId }, data: { status: "LEFT", endedAt: new Date() } });
+  // Not loadGroup: someone paused for not paying cannot open the group, but may always leave it.
+  const me = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } }, include: { group: true } });
+  if (!me || me.status !== "ACTIVE" || staffStop(me)) throw new GroupError("You are not in this group.");
+  if (me.role === "ODAYGA") throw new GroupError("Hand the group over to another member before you leave.");
+  await stopMonthly(me);
+  await db.membership.update({ where: { id: me.id }, data: { status: "LEFT", endedAt: new Date() } });
   await audit({ action: "group.left", actorId: viewer.id, targetType: "group", targetId: groupId });
 }
 
@@ -361,6 +369,7 @@ export async function removeMember(viewer: Viewer, groupId: string, membershipId
   if (!target) throw new GroupError("That person is not in the group.");
   if (target.role === "ODAYGA") throw new GroupError("The odayga cannot be removed.");
   const text = cleanText(reason, LIMITS.reason, "The reason");
+  await stopMonthly(await db.membership.findUniqueOrThrow({ where: { id: membershipId } }));
   await db.membership.update({
     where: { id: membershipId },
     data: { status: "REMOVED", endedAt: new Date(), removedReasonEnc: cipher.enc("removed-reason", text) },
@@ -374,12 +383,39 @@ export async function handOver(viewer: Viewer, groupId: string, membershipId: st
   if (!target) throw new GroupError("Choose a member of this group.");
   if (target.suspended) throw new GroupError("Qaaraan Pay has suspended this member, so they cannot run the group.");
   if (await isOdaygaSomewhere(target.userId)) throw new GroupError("That member already runs another group.");
-  const mine = members.find((m) => m.userId === viewer.id)!;
 
-  await db.$transaction([
-    db.group.update({ where: { id: groupId }, data: { odaygaId: target.userId } }),
-    db.membership.update({ where: { id: mine.membershipId }, data: { role: "MEMBER" } }),
-    db.membership.update({ where: { id: target.membershipId }, data: { role: "ODAYGA" } }),
-  ]);
+  await switchHead(groupId, viewer.id, target.membershipId);
   await audit({ action: "group.handed_over", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
+/**
+ * Makes a member the odayga, and the odayga a member. The caller has checked that this is allowed.
+ * The odayga never pays the £1, so the new one's is cancelled; the old one gets the usual 7 days to set theirs up.
+ */
+export async function switchHead(groupId: string, fromUserId: string, toMembershipId: string, onlyIfPlanned = false) {
+  const to = await db.membership.findUniqueOrThrow({ where: { id: toMembershipId } });
+  await stopMonthly(to);
+  const now = new Date();
+  try {
+    await db.$transaction(async (tx) => {
+      const moved = await tx.group.updateMany({ where: { id: groupId, odaygaId: fromUserId, ...(onlyIfPlanned ? { newHeadId: toMembershipId } : {}) }, data: { odaygaId: to.userId, newHeadId: null, newHeadFrom: null } });
+      const joined = await tx.membership.updateMany({ where: { id: to.id, groupId, status: "ACTIVE", role: "MEMBER" }, data: { role: "ODAYGA" } });
+      if (moved.count !== 1 || joined.count !== 1) throw new GroupError("Choose a member of this group.");
+      await tx.membership.update({ where: { groupId_userId: { groupId, userId: fromUserId } }, data: { role: "MEMBER" } });
+      if (billingOn()) {
+        await tx.membership.updateMany({ where: { groupId, userId: fromUserId, OR: [{ paidUntil: null }, { paidUntil: { lt: now } }] }, data: { paidUntil: now } });
+      }
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") throw new GroupError("That member already runs another group.");
+    throw error;
+  }
+}
+
+/** The odayga is still here: stops our staff giving the group to someone else. Needs no two-step login, so nothing stands in the way. */
+export async function keepHead(viewer: Viewer, groupId: string) {
+  const loaded = await loadGroup(viewer, groupId);
+  if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  const stopped = await db.group.updateMany({ where: { id: groupId, odaygaId: viewer.id, newHeadId: { not: null } }, data: { newHeadId: null, newHeadFrom: null } });
+  if (stopped.count) await audit({ action: "group.head_kept", actorId: viewer.id, targetType: "group", targetId: groupId });
 }

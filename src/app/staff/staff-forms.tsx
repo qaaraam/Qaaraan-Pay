@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { deleteRoleAction, giveRoleAction, lockAction, moveAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
+import { deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
 import { GRANTABLE, PERMISSION_TEXT, ROLE_LABEL } from "@/lib/roles";
 
 const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
@@ -29,6 +29,7 @@ export function LockForm({ userId, locked }: { userId: string; locked: boolean }
         Reason (saved in the access log)
         <input name="reason" required minLength={5} maxLength={200} className="mt-1 block min-h-11 w-64 rounded-lg border border-mute/50 px-3 text-[16px] font-normal" />
       </label>
+      <p className="max-w-sm text-sm">They cannot sign in. Any £1 a month carries on. To stop it, remove them from the group.</p>
       <div className="flex gap-2">
         <button className={`${small} bg-bad text-white`} disabled={pending}>
           Lock account
@@ -160,7 +161,7 @@ const MOVES = {
   suspend: {
     button: "Suspend",
     group: "Nobody in the group can open it until you switch it back on. Nothing is deleted, and the £1 a month is not taken meanwhile. The group head gets an email and sees your reason.",
-    member: "This member cannot open the group until you switch them back on. Their £1 a month is not taken meanwhile. They get an email and see your reason.",
+    member: "This member cannot open the group until you switch them back on. Their £1 a month carries on until they are removed or close their account. They get an email and see your reason.",
   },
   remove: {
     button: "Remove",
@@ -228,6 +229,62 @@ export function MoveForm({ groupId, membershipId = "", what, can }: { groupId: s
       </div>
       <Said state={state} />
     </div>
+  );
+}
+
+/** On one member: choose them as the new group head. The change itself comes 7 days later. */
+export function NewHeadForm({ groupId, membershipId, member }: { groupId: string; membershipId: string; member: string }) {
+  const [state, action, pending] = useActionState(headAction, null);
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button type="button" className={`${small} justify-self-start border border-line hover:bg-soft`} onClick={() => setOpen(true)}>
+        Make group head…
+      </button>
+    );
+  return (
+    <form action={action} className="grid gap-3 rounded-xl border-2 border-brand p-4">
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="membershipId" value={membershipId} />
+      <input type="hidden" name="step" value="start" />
+      <p className="font-bold">Make {member} the group head?</p>
+      <p>Only when the head cannot be reached. Check with more than one member first. The head and this member get an email, and the whole group sees it. The head has 7 days to stop it. Then you come back here and press Finish.</p>
+      <label className="font-semibold">
+        Reason (saved in the access log)
+        <input name="reason" required minLength={5} maxLength={200} className="mt-1 block min-h-11 w-full rounded-lg border border-mute/50 px-3 font-normal" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button className={`${small} bg-brand text-white`} disabled={pending}>
+          Start the 7 days
+        </button>
+        <button type="button" className={`${small} border border-line`} onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+      <Said state={state} />
+    </form>
+  );
+}
+
+/** While a new head is waiting: finish it once the 7 days are over, or stop it. */
+export function HeadChangeButtons({ groupId, ready }: { groupId: string; ready: boolean }) {
+  const [state, action, pending] = useActionState(headAction, null);
+  return (
+    <form action={action} className="grid gap-2">
+      <input type="hidden" name="groupId" value={groupId} />
+      <input type="hidden" name="membershipId" value="" />
+      <div className="flex flex-wrap gap-2">
+        {ready && (
+          <button name="step" value="finish" className={`${small} bg-brand text-white`} disabled={pending}>
+            Finish: make them the head
+          </button>
+        )}
+        <button name="step" value="stop" className={`${small} border border-line bg-white hover:bg-soft`} disabled={pending}>
+          Stop this change
+        </button>
+      </div>
+      <Said state={state} />
+    </form>
   );
 }
 
