@@ -81,6 +81,8 @@ export const auth = betterAuth({
       "/request-password-reset": { window: 60 * 10, max: 3 },
       "/two-factor/verify-totp": { window: 60, max: 5 },
       "/two-factor/verify-backup-code": { window: 60, max: 5 },
+      "/two-factor/verify-otp": { window: 60, max: 5 },
+      "/two-factor/send-otp": { window: 60 * 10, max: 5 },
     },
   },
 
@@ -102,7 +104,7 @@ export const auth = betterAuth({
       update: {
         after: async (user, ctx) => {
           // Two-step login is switched on when the first code is confirmed.
-          if (ctx?.path === "/two-factor/verify-totp" && user.twoFactorEnabled === true) {
+          if ((ctx?.path === "/two-factor/verify-totp" || ctx?.path === "/two-factor/verify-otp") && user.twoFactorEnabled === true) {
             await audit({ action: "auth.two_factor_enabled", actorId: user.id, ipAddress: ipFrom(ctx.request?.headers ?? ctx.headers) });
           }
         },
@@ -159,6 +161,7 @@ export const auth = betterAuth({
           if (!failed) await log("auth.password_changed");
           break;
         case "/two-factor/verify-totp":
+        case "/two-factor/verify-otp":
         case "/two-factor/verify-backup-code":
           if (failed) await audit({ action: "auth.two_factor_failed", ipAddress: ip });
           else await log("auth.two_factor_passed");
@@ -173,6 +176,25 @@ export const auth = betterAuth({
   plugins: [
     twoFactor({
       issuer: "Qaaraan Pay",
+      // "Trust this phone": no code on that phone for 30 days (Dahir, 26 Dec 2026).
+      trustDeviceMaxAge: 30 * 24 * 60 * 60,
+      // A 6-digit code sent by email, the easy way for most people (no authenticator app).
+      otpOptions: {
+        period: 10, // minutes
+        digits: 6,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        sendOTP: async ({ user, otp }) => {
+          await sendEmail({
+            to: user.email,
+            subject: `Your Qaaraan Pay code: ${otp}`,
+            text:
+              `Your Qaaraan Pay sign-in code is ${otp}\n\n` +
+              "It works for 10 minutes. Never share it: Qaaraan Pay will never ask you for it.\n\n" +
+              "If you did not try to sign in, change your password straight away.",
+          });
+        },
+      },
       // Two-step login switches on only after the person proves the code works.
       skipVerificationOnEnable: false,
       accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },

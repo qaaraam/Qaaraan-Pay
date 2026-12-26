@@ -27,7 +27,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Next.js 16 (App Router, TypeScript, Tailwind), PostgreSQL 17 via Prisma 7, Better Auth 1.7.
 - Sign-up with email confirmation; sign-in; forgot and reset password (30-minute link, signs out everywhere); change password.
 - Passwords: 10 to 128 characters, checked against known leaked passwords (only 5 characters of a hash leave the server).
-- Two-step login with an authenticator app (QR code or typed key), 10 backup codes, lockout after 5 wrong codes for 15 minutes. Optional for everyone (not required for staff or for running a group, since 23 Dec 2026).
+- Two-step login: a 6-digit code **by email** (the easy way, since 26 Dec 2026) or an authenticator app (QR code or typed key, 10 backup codes). Lockout after 5 wrong codes for 15 minutes. "Trust this phone for 30 days" at sign-in. **Required for the odayga only** (since 26 Dec 2026); optional for members and staff.
 - Roles: Super admin, Admin, Support, User (`src/lib/roles.ts`). Group roles (odayga, member) come in phase 2.
 - Staff screens: accounts (email, joined, email confirmed, two-step, role, locked) and the access log. No group data. No "log in as" (impersonation), on purpose.
 - Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
@@ -225,7 +225,17 @@ None yet.
 - Four new home page questions (`land.q5` to `land.q8`) are English in `so.ts` until approved.
 - No reviews, ratings or founding year in the business details until real ones exist.
 
+## Logic Claude decided for two-step login by email, 26 Dec 2026 (change any of these)
+- Dahir chose: required for the group head (odayga) only, code by email (free; Resend), "Trust this phone for 30 days" ticked by default. Members and staff: optional.
+- Without it the odayga can still see the group, but cannot open a group or do any odayga action (invite, edit, money, statements, asks, remove, hand over). A red line on the group page links to Security. The new odayga after a hand-over is asked to switch it on the same way.
+- Email codes: 6 digits, work 10 minutes, stored hashed, 5 tries. At most 5 code emails per 10 minutes per internet address. The email says nothing about the group.
+- Switching on by email needs the code typed back (proves the email arrives); no password needed to switch on, the password is still needed to switch off.
+- Anyone with two-step login on can also use an email code at sign-in, even if they set up the app.
+- Text message and WhatsApp codes are not built: they cost per message and need an account (Dahir's go first).
+- New lines (`code.*`, `twoStep.*`, `group.twoStepNeed`, changed `twoStep.text`) are English in `so.ts` until approved.
+
 ## Change log
+- 26 Dec 2026: Dahir: two-step login by a 6-digit email code instead of an authenticator app, required for the group head only, with "Trust this phone for 30 days". `src/lib/auth.ts` (otpOptions), sign-in code page, Security page, banners on the group and new-group pages. 152 tests pass; tried the whole journey on a phone-sized screen (switch on, sign in with code, trusted phone signs in without one).
 - 26 Dec 2026: Live bug after test mode was switched off: the Account page and group pages crashed (code 674946968) for anyone in a group made in test mode, because those groups only opened while test mode was on. Fixed in `src/lib/crypto.ts` and `groups.ts`; such groups now open and are moved to the master key. The error page's Try again now asks the server again. 151 tests pass.
 - 26 Dec 2026: Dahir: SEO, AEO and GEO for qaaraanpay.com. Read-only check with the Midnimo `/seo` skill found every page set to noindex, no sitemap or robots.txt, no main address, one description for every page, no schema and no share picture. All fixed (see "Search engines"), hidden until test mode is off. 149 tests pass.
 - 24 Dec 2026: Dahir: a page to test emails on the live site. `/staff/email-test` (Staff menu, "Test email"; `src/lib/email-test.ts`) shows whether RESEND_API_KEY and EMAIL_FROM are set and sends one test email. Claude decided: any staff role can use it; it sends only to the signed-in person's own address, at most once a minute, and each send is in the access log (`staff.sent_test_email`). English only, like the other staff screens.

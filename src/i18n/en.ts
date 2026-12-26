@@ -199,6 +199,14 @@ export const en = {
   "code.continue": "Continue",
   "code.useApp": "Use the app code instead",
   "code.useBackup": "Use a backup code",
+  "code.emailHelp": "We sent a 6-digit code to your email. It works for 10 minutes. Can't see it? Check your spam folder.",
+  "code.sendAgain": "Send a new code",
+  "code.sending": "Sending…",
+  "code.sent": "A new code is on its way to your email.",
+  "code.errSend": "Could not send the code. Wait a minute and try again.",
+  "code.useEmail": "Send a code to my email instead",
+  "code.trust": "Trust this phone for 30 days",
+  "code.trustHelp": "Then this phone won't ask for a code for 30 days. Don't tick it on a shared computer.",
 
   // Check email
   "check.title": "Check your email",
@@ -270,7 +278,7 @@ export const en = {
   "pw.button": "Change password",
   "twoStep.title": "Two-step login",
   "twoStep.text":
-    "After your password, you type a 6-digit code from an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+    "After your password, you type a 6-digit code. We send it to your email, or you can use an authenticator app such as Google Authenticator.",
   "twoStep.isOn": "Two-step login is on.",
   "twoStep.offPassword": "Password, to switch it off",
   "twoStep.turnOff": "Switch off two-step login",
@@ -286,6 +294,12 @@ export const en = {
   "twoStep.errPassword": "That password is not right.",
   "twoStep.errStart": "Could not start. Try again.",
   "twoStep.errCode": "That code did not work. Check the time on your phone and try the newest code.",
+  "twoStep.chooseEmail": "Send codes to my email (easiest)",
+  "twoStep.chooseApp": "Use an authenticator app instead",
+  "twoStep.useEmail": "Use email codes instead",
+  "twoStep.emailSent": "We sent a 6-digit code to {email}. Type it below to switch on two-step login.",
+  "twoStep.odaygaNote": "As the odayga, you need two-step login to manage your group.",
+  "twoStep.odaygaOff": "If you switch it off, you cannot manage your group until you switch it on again.",
 
   // Close account
   "close.title": "Close your account",
@@ -327,6 +341,7 @@ export const en = {
   "group.freeUntil": "Free until",
   "group.twoStepOff": "Two-step login is off, so you cannot manage the group until you switch it back on.",
   "group.openSecurity": "Open Security",
+  "group.twoStepNeed": "As the odayga, you need two-step login to manage your group. It is a 6-digit code sent to your email, and you can trust your phone for 30 days.",
   "group.chat": "Group chat",
   "group.newCount": "{n} new",
   "group.open": "Open →",

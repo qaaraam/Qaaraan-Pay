@@ -153,7 +153,19 @@ function cleanText(value: string, [min, max]: readonly [number, number], label: 
   return text;
 }
 
+/**
+ * The odayga must have two-step login on (Dahir, 26 Dec 2026: required for the head only,
+ * with a code by email and "trust this phone for 30 days"). Read fresh, not from the session.
+ */
+export async function requireTwoStep(userId: string, message: string) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { twoFactorEnabled: true } });
+  if (!user?.twoFactorEnabled) throw new GroupError(message);
+}
+
+export const TWO_STEP_TO_MANAGE = "Switch on two-step login under Security to manage your group.";
+
 export async function createGroup(viewer: Viewer, input: { name: string; purpose: string; goal: string }) {
+  await requireTwoStep(viewer.id, "Switch on two-step login before you open a group.");
   const name = cleanText(input.name, LIMITS.name, "The group name");
   const purpose = cleanText(input.purpose, LIMITS.purpose, "The purpose");
   const goal = parsePounds(input.goal);
@@ -202,6 +214,7 @@ export async function createGroup(viewer: Viewer, input: { name: string; purpose
 async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  await requireTwoStep(viewer.id, TWO_STEP_TO_MANAGE);
   return loaded;
 }
 

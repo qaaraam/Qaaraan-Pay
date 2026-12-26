@@ -206,6 +206,15 @@ export const so: Dict = {
   "code.continue": "Sii wad",
   "code.useApp": "Isticmaal koodhka app-ka",
   "code.useBackup": "Isticmaal koodh kayd ah",
+  // Drafted 26 Dec 2026, English until Dahir approves the Somali.
+  "code.emailHelp": "We sent a 6-digit code to your email. It works for 10 minutes. Can't see it? Check your spam folder.",
+  "code.sendAgain": "Send a new code",
+  "code.sending": "Sending…",
+  "code.sent": "A new code is on its way to your email.",
+  "code.errSend": "Could not send the code. Wait a minute and try again.",
+  "code.useEmail": "Send a code to my email instead",
+  "code.trust": "Trust this phone for 30 days",
+  "code.trustHelp": "Then this phone won't ask for a code for 30 days. Don't tick it on a shared computer.",
 
   // Check email
   "check.title": "Fiiri email-kaaga",
@@ -276,8 +285,9 @@ export const so: Dict = {
   "pw.done": "Furaha sirta ah waa la beddelay. Aaladaha kale waa laga bixiyay.",
   "pw.button": "Beddel furaha sirta ah",
   "twoStep.title": "Xaqiijinta laba tallaabo",
+  // Changed 26 Dec 2026 (email codes added): English until Dahir approves the Somali.
   "twoStep.text":
-    "Furaha sirta ah kadib, waxaad qoraysaa koodh 6 lambar ah oo ka yimaada app xaqiijin, sida Google Authenticator ama Microsoft Authenticator.",
+    "After your password, you type a 6-digit code. We send it to your email, or you can use an authenticator app such as Google Authenticator.",
   "twoStep.isOn": "Xaqiijinta laba tallaabo waa shidan tahay.",
   "twoStep.offPassword": "Furaha sirta ah, si aad u damiso",
   "twoStep.turnOff": "Dami xaqiijinta laba tallaabo",
@@ -294,6 +304,13 @@ export const so: Dict = {
   "twoStep.errPassword": "Furaha sirta ahi sax ma aha.",
   "twoStep.errStart": "Lama bilaabi karin. Isku day mar kale.",
   "twoStep.errCode": "Koodhkaas ma shaqayn. Hubi saacadda taleefankaaga, oo isku day koodhka ugu dambeeyay.",
+  // Drafted 26 Dec 2026, English until Dahir approves the Somali.
+  "twoStep.chooseEmail": "Send codes to my email (easiest)",
+  "twoStep.chooseApp": "Use an authenticator app instead",
+  "twoStep.useEmail": "Use email codes instead",
+  "twoStep.emailSent": "We sent a 6-digit code to {email}. Type it below to switch on two-step login.",
+  "twoStep.odaygaNote": "As the odayga, you need two-step login to manage your group.",
+  "twoStep.odaygaOff": "If you switch it off, you cannot manage your group until you switch it on again.",
 
   // Close account
   "close.title": "Xir akoonkaaga",
@@ -335,6 +352,8 @@ export const so: Dict = {
   "group.freeUntil": "Bilaash ilaa",
   "group.twoStepOff": "Xaqiijinta laba tallaabo waa dansan tahay, markaa ma maamuli kartid kooxda ilaa aad dib u daarto.",
   "group.openSecurity": "Fur Ammaanka",
+  // Drafted 26 Dec 2026, English until Dahir approves the Somali.
+  "group.twoStepNeed": "As the odayga, you need two-step login to manage your group. It is a 6-digit code sent to your email, and you can trust your phone for 30 days.",
   "group.chat": "Chat-ka kooxda",
   "group.newCount": "{n} cusub",
   "group.open": "Fur →",

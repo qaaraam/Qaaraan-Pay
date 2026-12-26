@@ -17,14 +17,26 @@ afterAll(async () => {
 });
 
 describe("security review fixes", () => {
-  it("an odayga who switches two-step login off can still manage the group", async () => {
-    // Two-step login is optional, not required, for running a group.
+  it("an odayga who switches two-step login off can see the group but not manage it", async () => {
+    // Required for the odayga only (Dahir, 26 Dec 2026). Members never need it.
     const odayga = await person("Faadumo");
     const groupId = await createGroup(odayga, { name: "Well fund", purpose: "", goal: "" });
     await db.user.update({ where: { id: odayga.id }, data: { twoFactorEnabled: false } });
-    const token = await createInvite(odayga, groupId);
-    expect(token).toBeTruthy();
+    await expect(createInvite(odayga, groupId)).rejects.toThrow("Switch on two-step login under Security to manage your group.");
     expect(await loadGroup(odayga, groupId)).not.toBeNull();
+    await db.user.update({ where: { id: odayga.id }, data: { twoFactorEnabled: true } });
+    expect(await createInvite(odayga, groupId)).toBeTruthy();
+  });
+
+  it("a member without two-step login can join and use the group", async () => {
+    const odayga = await person("Hodan");
+    const member = await db.user.create({
+      data: { id: `Bile-${run}`, name: "Bile", email: `bile-${run}@example.test`, emailVerified: true, twoFactorEnabled: false },
+    });
+    const viewer: Viewer = { id: member.id, email: member.email, name: member.name, role: "USER", twoFactorEnabled: false };
+    const groupId = await createGroup(odayga, { name: "Hall fund", purpose: "", goal: "" });
+    await joinGroup(viewer, await createInvite(odayga, groupId), true);
+    expect((await loadGroup(viewer, groupId))?.me.role).toBe("MEMBER");
   });
 
   it("the access log staff read does not say who was removed from a group", async () => {

@@ -4,7 +4,7 @@ import { audit } from "@/lib/audit";
 import { balancesOf, oldestFirst, readBankCsv } from "@/lib/bank-csv";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
-import { GroupError, loadGroup, type LoadedGroup } from "@/lib/groups";
+import { GroupError, loadGroup, requireTwoStep, TWO_STEP_TO_MANAGE, type LoadedGroup } from "@/lib/groups";
 import { noticeProofDecided, noticeProofSent } from "@/lib/notices";
 
 /**
@@ -64,6 +64,7 @@ function payerFromReference(description: string, members: { membershipId: string
 export async function requireOdayga(viewer: Viewer, groupId: string) {
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded || loaded.me.role !== "ODAYGA") throw new GroupError("Only the odayga can do this.");
+  await requireTwoStep(viewer.id, TWO_STEP_TO_MANAGE);
   return loaded;
 }
 

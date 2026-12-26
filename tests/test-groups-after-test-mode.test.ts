@@ -35,8 +35,8 @@ describe("groups made in test mode, after test mode is switched off", () => {
   });
 
   it("opens the group on the account and group pages, and moves it to the master key", async () => {
-    const user = await db.user.create({ data: { id: `odayga-${run}`, name: "Hodan", email: `odayga-${run}@example.test`, emailVerified: true } });
-    const viewer: Viewer = { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: false };
+    const user = await db.user.create({ data: { id: `odayga-${run}`, name: "Hodan", email: `odayga-${run}@example.test`, emailVerified: true, twoFactorEnabled: true } });
+    const viewer: Viewer = { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: true };
     const groupId = await inTestModeWithoutMasterKey(() => createGroup(viewer, { name: "Test group", purpose: "Made in test mode", goal: "" }));
     const before = await db.group.findUniqueOrThrow({ where: { id: groupId } });
     expect(isTestWrapped(before.wrappedKey)).toBe(true);
