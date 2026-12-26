@@ -231,7 +231,7 @@ None yet.
 ## Phone app, part 1 (built 26 Dec 2026)
 - Qaaraan Pay installs on phones as a progressive web app (no App Store). `src/app/manifest.ts` (name, icons, opens at `/account`), icons from `scripts/make-app-icons.mjs` (`public/icons/`, `src/app/apple-icon.png`), `appleWebApp` in `layout.tsx`.
 - `public/sw.js`: a service worker that stores nothing (no page, money or chat on the phone). Push notifications (part 2) will go here.
-- `src/components/install-app.tsx`: a slim bar at the top of every page on phones, "Qaaraan Pay app" with **Install** (Android: the browser's own install box) or **Show me how** (iPhone: 4 steps in Safari: Share, Add to Home Screen, Add, sign in once more). The × hides it for 30 days. "Get the Qaaraan Pay app" card on the Account page for later. Nothing shows on computers or when opened from the home screen.
+- `src/components/install-app.tsx`: a slim bar at the top of every page on phones, "Qaaraan Pay app" with **Install** (Android: the browser's own install box) or **Show me how** (iPhone: 5 steps with drawn pictures of Safari from `src/components/install-pictures.tsx`: tap the address at the bottom, Share or ⋯ then Share, Add to Home Screen or View More, Add, open and sign in once more). The × hides it for 30 days. "Get the Qaaraan Pay app" card on the Account page for later. Nothing shows on computers or when opened from the home screen.
 - Claude decided: the app opens at the Account page; the banner shows on public and signed-in pages; iPhone button names stay in English in the steps (the phone shows its own language).
 
 ## Search engines (built 26 Dec 2026)
@@ -263,6 +263,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir and a colleague found Android easier (one Install button). Apple does not let a website show an install button on iPhone, so the iPhone guide now has a drawn picture for each step, with a blue ring where to tap, and the steps that worked on his iPhone. The same pictures are in the phone PDF guide.
 - 26 Dec 2026: Dahir put Qaaraan Pay on his iPhone. Safari's toolbar was shrunk and the arrow in the in-app guide is only a picture, so the working steps are: tap the address at the bottom, Share (or ⋯ then Share), Add to Home Screen (View More if hidden), Add. A PDF to send to people, English and Somali: `docs/reports/2026-12-26/Qaaraan-Pay-put-it-on-your-phone.pdf`.
 - 26 Dec 2026: Dahir: build part 1 of the phone app plan. Qaaraan Pay can be added to the home screen on iPhone and Android (see "Phone app, part 1"). Somali drafts for the new `app.*` lines (approve-then-correct). 152 tests pass; tried as iPhone 13, iPhone SE, Pixel 7 and a computer.
 - 26 Dec 2026: Dahir sent a YouTube video on progressive web apps (PWA) and asked how Qaaraan Pay can be on iPhone and Android. Notes and a 3-part plan (add to home screen; push notifications; App Store only later) in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`. Nothing built yet.
