@@ -54,6 +54,14 @@ export const SO_MESSAGES: Record<string, string> = {
     "Kooxdan weli lama furin. Odayga ka codso inuu dhammaystiro furitaankeeda.",
   "This invite link has expired or was replaced. Ask the odayga for a new one.":
     "Linkigan martiqaadka wuu dhacay ama waa la beddelay. Odayga ka codso mid cusub.",
+  "This invite is for a different email address. Sign in with the email it was made for.":
+    "Martiqaadkan waa email kale. Ku gal email-ka loo sameeyay.",
+  "Write the person's email address, such as amina@example.com.": "Qor email-ka qofka, tusaale amina@example.com.",
+  "That person is already in your group.": "Qofkaas horay ayuu kooxdaada ugu jiraa.",
+  "That person was removed from your group, so they cannot be invited again.":
+    "Qofkaas waa laga saaray kooxdaada, markaa mar kale lama martiqaadi karo.",
+  "You have made too many invites today. Try again tomorrow.": "Maanta martiqaadyo badan ayaad samaysay. Berri isku day mar kale.",
+  "That invite is no longer waiting.": "Martiqaadkaas mar dambe ma sugayo.",
   "This payment came with a proof, so its payer cannot be changed.":
     "Lacag bixintan caddayn ayay la timid, markaa qofka bixiyay lama beddeli karo.",
   "This proof was already checked.": "Caddayntan horay ayaa loo hubiyay.",
@@ -76,7 +84,7 @@ export const SO_MESSAGES: Record<string, string> = {
     "Koox ayaad maamushaa. Marka hore u wareeji xubin kale, bogga kooxdaada.",
 };
 
-const LABELS: Record<string, string> = { "The group name": "Magaca kooxda", "The purpose": "Ujeeddada", "The reason": "Sababta" };
+const LABELS: Record<string, string> = { "The group name": "Magaca kooxda", "The name": "Magaca", "The purpose": "Ujeeddada", "The reason": "Sababta" };
 
 const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(.+) needs at least (\d+) characters\.$/, (m) => `${LABELS[m[1]] ?? m[1]} waa inuu ahaadaa ugu yaraan ${m[2]} xaraf.`],

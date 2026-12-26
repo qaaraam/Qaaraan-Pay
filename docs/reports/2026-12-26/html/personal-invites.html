@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: personal invites and group privacy</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px;break-after:avoid}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:4px 0;break-inside:avoid}
+pre{background:#eef2f9;padding:8px;border-radius:4px;font-size:9pt;white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<h1>Qaaraan Pay: personal invites and group privacy</h1>
+<p class="sub">26 December 2026 · built and tested, not live until the pull request is merged</p>
+<h2>What was wrong</h2>
+<p>A group had one link for everybody. Anyone who got it, for example from a forwarded WhatsApp message, could see the group's name and join.</p>
+<h2>How invites work now</h2>
+<ol>
+<li>The group head opens <b>Members</b>, presses <b>Invite people</b>, types the person's name and email, and presses <b>Send the invite</b>.</li>
+<li>The app emails the link to that person. The head can also press <b>Share on WhatsApp</b> or <b>Copy link</b>.</li>
+<li>The person makes an account, or signs in, with that same email. Then they see the group's name, agree and join.</li>
+</ol>
+<ul>
+<li><b>One person, one email, one use.</b> Another email is refused. After it is used it is finished. It also ends after 14 days.</li>
+<li><b>A stranger with the link sees nothing about the group</b>, only a hint of the email it is for, such as a•••@gmail.com.</li>
+<li>The head sees who has not joined yet and can switch any invite off.</li>
+</ul>
+<div class="box"><b>When this goes live, every old group link stops working.</b> People already in a group stay in. Anyone who has not joined yet needs a new invite.</div>
+<h2>Can one group see another?</h2>
+<p>No. We found no place where one group can see another. We made two groups and had the head and a member of one try to open and change everything in the other: details, members, invites, proofs, money, statements, reports, requests to pay and chat. Every try was refused and nothing changed. We also opened the group pages in a browser as another group's head and signed out. These checks now run with the app's tests.</p>
+<h2>Good to know</h2>
+<ul>
+<li>Someone who was removed from a group still cannot be invited back.</li>
+<li>If a person uses a different email from the one typed, the app tells them, and the head can send a new invite.</li>
+<li>One group can make up to 100 invites a day.</li>
+<li>The new Somali lines are drafts for you to correct.</li>
+</ul></body></html>

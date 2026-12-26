@@ -3,18 +3,19 @@ import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import {
   GroupError,
-  activeInvite,
+  cancelInvite,
   createGroup,
   createInvite,
+  forgetExpiredInvites,
   handOver,
   joinGroup,
   leaveGroup,
   loadGroup,
   myGroups,
   parsePounds,
-  previewInvite,
+  openInvites,
+  readInvite,
   removeMember,
-  revokeInvites,
 } from "@/lib/groups";
 import { canChangeRole } from "@/lib/staff";
 
@@ -22,7 +23,7 @@ const run = `g${Date.now()}`;
 
 async function person(name: string, twoStep = true): Promise<Viewer> {
   const user = await db.user.create({
-    data: { id: `${name}-${run}`, name, email: `${name}-${run}@example.test`, emailVerified: true, twoFactorEnabled: twoStep },
+    data: { id: `${name}-${run}`, name, email: `${name.toLowerCase()}-${run}@example.test`, emailVerified: true, twoFactorEnabled: twoStep },
   });
   return { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: twoStep };
 }
@@ -84,44 +85,91 @@ describe("opening a group", () => {
   });
 });
 
-describe("invite links", () => {
-  it("only the odayga can make a link", async () => {
-    await expect(createInvite(amina, groupId)).rejects.toThrow(GroupError);
-    token = await createInvite(odayga, groupId);
-    const preview = await previewInvite(token);
-    expect(preview?.groupName).toBe("Roof fund");
-    expect(preview?.odaygaName).toBe("Hodan");
+describe("invites", () => {
+  const waiting = async () => openInvites((await loadGroup(odayga, groupId))!);
+
+  it("only the odayga can invite, and needs a real name and email", async () => {
+    await expect(createInvite(amina, groupId, musa)).rejects.toThrow("Only the odayga");
+    await expect(createInvite(odayga, groupId, { name: "Amina", email: "not an email" })).rejects.toThrow("email address");
+    await expect(createInvite(odayga, groupId, { name: " ", email: amina.email })).rejects.toThrow("The name needs");
+    token = await createInvite(odayga, groupId, { name: "Amina", email: `  ${amina.email.toUpperCase()} ` });
+    expect(await waiting()).toMatchObject([{ token, name: "Amina", email: amina.email }]);
   });
 
-  it("keeps only a hash of the link for lookup", async () => {
+  it("stores the link, name and email encrypted", async () => {
     const invite = await db.invite.findFirstOrThrow({ where: { groupId, revokedAt: null } });
     expect(invite.tokenHash).not.toBe(token);
-    expect(invite.tokenEnc).not.toContain(token);
+    const raw = JSON.stringify(invite);
+    for (const secret of [token, "Amina", amina.email]) expect(raw).not.toContain(secret);
   });
 
-  it("needs agreement to join, then joins", async () => {
+  it("shows nothing about the group until the right person is signed in", async () => {
+    for (const [viewer, state] of [[null, "signIn"], [outsider, "otherEmail"]] as const) {
+      const seen = await readInvite(viewer, token);
+      expect(seen).toEqual({ state, hint: "a•••@example.test" });
+    }
+    expect(await readInvite(amina, token)).toMatchObject({ state: "ready", groupName: "Roof fund", odaygaName: "Hodan" });
+    expect(await readInvite(amina, "x".repeat(32))).toEqual({ state: "bad" });
+  });
+
+  it("does not work for anyone with another email", async () => {
+    await expect(joinGroup(outsider, token, true)).rejects.toThrow("different email");
+    expect(await loadGroup(outsider, groupId)).toBeNull();
+  });
+
+  it("needs agreement to join, then works once", async () => {
     await expect(joinGroup(amina, token, false)).rejects.toThrow("agree");
     expect(await joinGroup(amina, token, true)).toBe(groupId);
-    await joinGroup(musa, token, true);
-    const loaded = await loadGroup(amina, groupId);
-    expect(loaded?.members.map((m) => m.name).sort()).toEqual(["Amina", "Hodan", "Musa"]);
     expect((await myGroups(amina))[0]?.name).toBe("Roof fund");
+    // Used: nobody else can use it, and the person themselves is taken to the group.
+    expect((await readInvite(musa, token)).state).toBe("bad");
+    expect((await readInvite(null, token)).state).toBe("bad");
+    expect(await readInvite(amina, token)).toEqual({ state: "member", groupId });
+    // The name and email are forgotten.
+    expect(await db.invite.findFirstOrThrow({ where: { groupId, usedById: amina.id } })).toMatchObject({ emailEnc: null, nameEnc: null });
+    await expect(createInvite(odayga, groupId, amina)).rejects.toThrow("already in your group");
   });
 
-  it("a new link stops the old one", async () => {
-    const fresh = await createInvite(odayga, groupId);
-    expect(await previewInvite(token)).toBeNull();
-    const loaded = await loadGroup(odayga, groupId);
-    expect((await activeInvite(groupId, loaded!.cipher))?.token).toBe(fresh);
-    await revokeInvites(odayga, groupId);
-    expect(await previewInvite(fresh)).toBeNull();
-    await expect(joinGroup(outsider, fresh, true)).rejects.toThrow("expired");
+  it("pressed twice at the same moment, joins once", async () => {
+    const link = await createInvite(odayga, groupId, musa);
+    const both = await Promise.allSettled([joinGroup(musa, link, true), joinGroup(musa, link, true)]);
+    expect(both.some((r) => r.status === "fulfilled")).toBe(true);
+    expect(await db.membership.count({ where: { groupId, userId: musa.id } })).toBe(1);
   });
 
-  it("an expired link does not work", async () => {
-    const t = await createInvite(odayga, groupId);
-    await db.invite.updateMany({ where: { groupId, revokedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect(await previewInvite(t)).toBeNull();
+  it("two people can be invited at once; a second invite for one email stops only the first for it", async () => {
+    const other = await createInvite(odayga, groupId, { name: "Other", email: "other@example.test" });
+    const first = await createInvite(odayga, groupId, outsider);
+    const second = await createInvite(odayga, groupId, outsider);
+    expect((await readInvite(outsider, first)).state).toBe("bad");
+    expect((await readInvite(outsider, second)).state).toBe("ready");
+    expect((await waiting()).map((i) => i.token)).toEqual([second, other]);
+  });
+
+  it("can be switched off, only by this group's odayga", async () => {
+    const [mine] = await waiting();
+    const theirGroup = (await myGroups(musa)).find((g) => g.role === "ODAYGA")!.id;
+    await expect(cancelInvite(amina, groupId, mine!.id)).rejects.toThrow("Only the odayga");
+    await expect(cancelInvite(musa, theirGroup, mine!.id)).rejects.toThrow("no longer waiting");
+    await cancelInvite(odayga, groupId, mine!.id);
+    expect((await readInvite(outsider, mine!.token)).state).toBe("bad");
+    await expect(joinGroup(outsider, mine!.token, true)).rejects.toThrow("expired");
+  });
+
+  it("an expired invite does not work, and its email is forgotten", async () => {
+    const t = await createInvite(odayga, groupId, outsider);
+    const row = await db.invite.findFirstOrThrow({ where: { groupId }, orderBy: { createdAt: "desc" } });
+    await db.invite.update({ where: { id: row.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    expect((await readInvite(outsider, t)).state).toBe("bad");
+    await forgetExpiredInvites();
+    expect((await db.invite.findUniqueOrThrow({ where: { id: row.id } })).emailEnc).toBeNull();
+  });
+
+  it("an old link made for a whole group no longer works", async () => {
+    const t = await createInvite(odayga, groupId, outsider);
+    await db.invite.updateMany({ where: { groupId, revokedAt: null, usedAt: null }, data: { emailEnc: null, nameEnc: null } });
+    expect((await readInvite(outsider, t)).state).toBe("bad");
+    await expect(joinGroup(outsider, t, true)).rejects.toThrow("expired");
   });
 });
 
@@ -160,18 +208,21 @@ describe("leaving, removing and handing over", () => {
   it("removing needs a reason, and a removed member cannot rejoin by link", async () => {
     const loaded = await loadGroup(odayga, groupId);
     const m = loaded!.members.find((x) => x.name === "Musa")!;
+    await leaveGroup(musa, groupId);
+    const spare = await createInvite(odayga, groupId, musa);
+    await db.membership.update({ where: { id: m.membershipId }, data: { status: "ACTIVE" } });
     await expect(removeMember(odayga, groupId, m.membershipId, "")).rejects.toThrow("reason");
     await removeMember(odayga, groupId, m.membershipId, "Asked to leave");
     expect(await loadGroup(musa, groupId)).toBeNull();
-    const t = await createInvite(odayga, groupId);
-    await expect(joinGroup(musa, t, true)).rejects.toThrow("removed");
+    await expect(joinGroup(musa, spare, true)).rejects.toThrow("removed");
+    await expect(createInvite(odayga, groupId, musa)).rejects.toThrow("cannot be invited again");
   });
 
-  it("a member can leave and rejoin with a link", async () => {
+  it("a member can leave, and rejoin only with a new invite", async () => {
     await leaveGroup(amina, groupId);
     expect(await loadGroup(amina, groupId)).toBeNull();
-    const t = await createInvite(odayga, groupId);
-    await joinGroup(amina, t, true);
+    await expect(joinGroup(amina, token, true)).rejects.toThrow("expired");
+    await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
     expect((await loadGroup(amina, groupId))?.me.role).toBe("MEMBER");
   });
 

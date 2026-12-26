@@ -37,9 +37,8 @@ beforeAll(async () => {
   admin = await person("Admin", "ADMIN");
   support = await person("Support", "SUPPORT");
   groupId = await createGroup(odayga, { name: "Push fund", purpose: "", goal: "" });
-  const link = await createInvite(odayga, groupId);
-  await joinGroup(amina, link, true);
-  await joinGroup(musa, link, true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
+  await joinGroup(musa, await createInvite(odayga, groupId, musa), true);
   await phone(odayga);
   await phone(amina, "so");
   await phone(musa);

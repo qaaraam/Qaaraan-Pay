@@ -37,9 +37,8 @@ const stripeOn = () => (process.env.STRIPE_SECRET_KEY = "sk_test_not_a_real_key_
 beforeEach(async () => {
   [head, amina, musa, boss] = [await person("Hodan"), await person("Amina"), await person("Musa"), await person("Boss", "SUPER_ADMIN")];
   groupId = await createGroup(head, { name: "Secret Well Fund", purpose: "", goal: "" });
-  const token = await createInvite(head, groupId);
-  await joinGroup(amina, token, true);
-  await joinGroup(musa, token, true);
+  await joinGroup(amina, await createInvite(head, groupId, amina), true);
+  await joinGroup(musa, await createInvite(head, groupId, musa), true);
   const members = (await loadGroup(head, groupId))!.members;
   aminaId = members.find((m) => m.name === "Amina")!.membershipId;
   musaId = members.find((m) => m.name === "Musa")!.membershipId;

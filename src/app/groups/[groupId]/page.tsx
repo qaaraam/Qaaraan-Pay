@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
 import { Alert, Avatar } from "@/components/ui";
-import { activeInvite, groupCode, loadGroup, pausedIn, stoppedIn } from "@/lib/groups";
+import { groupCode, loadGroup, openInvites, pausedIn, stoppedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
 import { PayButton } from "../billing-forms";
@@ -17,7 +17,7 @@ import { pushPublicKey } from "@/lib/push";
 import { MoneySection } from "./money-section";
 import { ReportsSection } from "./reports-section";
 import { AskForm } from "../money-forms";
-import { GroupDetailsForm, InviteBox, LeaveGroup, MemberActions } from "../group-forms";
+import { GroupDetailsForm, InviteForm, LeaveGroup, MemberActions, WaitingInvite } from "../group-forms";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("group.title") };
@@ -69,12 +69,12 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
     );
   }
 
-  const { group, members, me, cipher } = loaded;
+  const { group, members, me } = loaded;
   const isOdayga = me.role === "ODAYGA";
   const asked = typeof query.view === "string" ? query.view : "home";
   const open = ["statement", "members", "pay", "report", ...(isOdayga ? ["add", "upload", "out", "ask", "proofs", "details"] : [])];
   const view = open.includes(asked) ? asked : "home";
-  const invite = isOdayga && view === "members" ? await activeInvite(group.id, cipher) : null;
+  const invites = isOdayga && view === "members" ? await openInvites(loaded) : [];
   const base = await siteUrl();
   const roleName = (role: string) => (role === "ODAYGA" ? t("role.odayga") : t("role.member"));
   const memberName = (name: string) => (name === "Former member" ? t("common.formerMember") : name);
@@ -152,14 +152,20 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
               </summary>
               <div className="mt-2 grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm shadow-sm">
                 <p className="text-mute">{t("group.inviteText")}</p>
-                <InviteBox
-                  groupId={group.id}
-                  link={invite ? `${base}/join/${invite.token}` : null}
-                  expires={invite ? day(invite.expiresAt) : null}
-                  uses={invite?.uses ?? 0}
-                />
+                <InviteForm groupId={group.id} />
               </div>
             </details>
+          )}
+
+          {invites.length > 0 && (
+            <section className="grid gap-3 rounded-3xl border border-line p-4">
+              <h2 className="text-lg font-bold">{t("inv.waiting", { n: invites.length })}</h2>
+              <ul className="grid gap-2">
+                {invites.map((i) => (
+                  <WaitingInvite key={i.id} groupId={group.id} invite={{ id: i.id, name: i.name, email: i.email, link: `${base}/join/${i.token}`, until: day(i.expiresAt) }} />
+                ))}
+              </ul>
+            </section>
           )}
 
           <section className="grid gap-3 rounded-3xl border border-line p-4">

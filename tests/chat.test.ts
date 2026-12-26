@@ -25,9 +25,8 @@ beforeAll(async () => {
   musa = await person("Musa");
   outsider = await person("Outsider");
   groupId = await createGroup(odayga, { name: "Chat fund", purpose: "", goal: "" });
-  const link = await createInvite(odayga, groupId);
-  await joinGroup(amina, link, true);
-  await joinGroup(musa, link, true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
+  await joinGroup(musa, await createInvite(odayga, groupId, musa), true);
 });
 
 afterAll(async () => {

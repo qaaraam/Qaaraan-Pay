@@ -39,9 +39,8 @@ beforeAll(async () => {
   musa = await person("Musa");
   outsider = await person("Outsider");
   groupId = await createGroup(odayga, { name: "Money fund", purpose: "", goal: "1000" });
-  const link = await createInvite(odayga, groupId);
-  await joinGroup(amina, link, true);
-  await joinGroup(musa, link, true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
+  await joinGroup(musa, await createInvite(odayga, groupId, musa), true);
 });
 
 afterAll(async () => {
@@ -323,7 +322,7 @@ describe("each statement on its own", () => {
     const who = await person("Undo");
     const amina = await person("Seer");
     const id = await createGroup(who, { name: "Undo fund", purpose: "", goal: "" });
-    await joinGroup(amina, await createInvite(who, id), true);
+    await joinGroup(amina, await createInvite(who, id, amina), true);
     const add = (file: string, ...rows: string[]) => uploadStatement(who, id, { name: file, text: ["Date,Description,Amount,Balance", ...rows].join("\n") });
     const load = async (v = who) => (await loadGroup(v, id))!;
     const money = async () => groupMoney(await load());

@@ -42,6 +42,10 @@ export default function PrivacyPage() {
           date, note and the photo or PDF); bank statement lines the odayga uploads; the group chat and private messages.
         </li>
         <li>
+          <b>Invites:</b> when an odayga invites someone, their name and email address, so that only they can use the link. Only the odayga can
+          see them. We delete them when the person joins, when the odayga switches the invite off, or after the invite runs out (14 days).
+        </li>
+        <li>
           <b>Payments for our fees:</b> whether you paid and until when. Your card details go straight to Stripe. We never see or keep them.
         </li>
         <li>

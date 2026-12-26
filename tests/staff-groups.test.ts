@@ -4,7 +4,7 @@ import { applyCheckoutSession, handleStripeEvent, startFeeCheckout, startMemberC
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { closeBlocker } from "@/lib/data-rights";
-import { createGroup, createInvite, groupCode, handOver, joinGroup, loadGroup, myGroups, previewInvite, stoppedIn } from "@/lib/groups";
+import { createGroup, createInvite, groupCode, handOver, joinGroup, loadGroup, myGroups, readInvite, stoppedIn } from "@/lib/groups";
 import { postMessage } from "@/lib/chat";
 import { memberReference } from "@/lib/money";
 import { deleteCustomRole, giveRoleByEmail, saveCustomRole, setRole, staffTeam } from "@/lib/staff";
@@ -20,17 +20,17 @@ async function person(name: string, role: Viewer["role"] = "USER"): Promise<View
   return { id, email: user.email, name, role, twoFactorEnabled: true };
 }
 
-let boss: Viewer, admin: Viewer, support: Viewer, head: Viewer, amina: Viewer, musa: Viewer;
+let boss: Viewer, admin: Viewer, support: Viewer, head: Viewer, amina: Viewer, musa: Viewer, guest: Viewer;
 let groupId: string, aminaId: string, musaId: string, token: string;
 const stripeOn = () => (process.env.STRIPE_SECRET_KEY = "sk_test_not_a_real_key_used_in_tests_only");
 
 beforeAll(async () => {
   [boss, admin, support] = [await person("Boss", "SUPER_ADMIN"), await person("Admin", "ADMIN"), await person("Support", "SUPPORT")];
-  [head, amina, musa] = [await person("Hodan"), await person("Amina"), await person("Musa")];
+  [head, amina, musa, guest] = [await person("Hodan"), await person("Amina"), await person("Musa"), await person("Guest")];
   groupId = await createGroup(head, { name: "Secret Well Fund", purpose: "", goal: "" });
-  token = await createInvite(head, groupId);
-  await joinGroup(amina, token, true);
-  await joinGroup(musa, token, true);
+  await joinGroup(amina, await createInvite(head, groupId, amina), true);
+  await joinGroup(musa, await createInvite(head, groupId, musa), true);
+  token = await createInvite(head, groupId, guest);
   const members = (await loadGroup(head, groupId))!.members;
   aminaId = members.find((m) => m.name === "Amina")!.membershipId;
   musaId = members.find((m) => m.name === "Musa")!.membershipId;
@@ -145,7 +145,7 @@ describe("suspending and removing a group", () => {
     expect(await loadGroup(amina, groupId)).toBeNull();
     expect((await myGroups(amina))[0]!.stopped).toBe(true);
     await expect(postMessage(amina, groupId, "hello")).rejects.toThrow();
-    expect(await previewInvite(token)).toBeNull();
+    expect((await readInvite(guest, token)).state).toBe("bad");
     await expect(startFeeCheckout(head, groupId, "http://x")).rejects.toThrow("stopped");
     await expect(startMemberCheckout(amina, groupId, "http://x")).rejects.toThrow("stopped");
     expect(await closeBlocker(head)).toContain("Contact support");
@@ -229,7 +229,7 @@ describe("suspending and removing one member", () => {
   it("a removed member cannot use an invite link, and can be brought back by staff", async () => {
     await moveMember(boss, groupId, musaId, "remove", "Broke the terms");
     expect((await loadGroup(head, groupId))?.members).toHaveLength(2);
-    await expect(joinGroup(musa, token, true)).rejects.toThrow("Qaaraan Pay removed you");
+    await expect(createInvite(head, groupId, musa)).rejects.toThrow("cannot be invited again");
     expect(await stoppedIn(musa, groupId)).toMatchObject({ stop: "memberRemoved" });
     await moveMember(boss, groupId, musaId, "restore", "");
     expect(await loadGroup(musa, groupId)).not.toBeNull();

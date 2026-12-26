@@ -69,7 +69,7 @@ describe("the £10 to open a group", () => {
   it("must be paid before inviting people while payments are on", async () => {
     billingOn();
     expect((await loadGroup(odayga, groupId))!.feeDue).toBe(true);
-    await expect(createInvite(odayga, groupId)).rejects.toThrow("£10");
+    await expect(createInvite(odayga, groupId, { name: "Someone", email: "someone@example.test" })).rejects.toThrow("£10");
   });
 
   it("is recorded once from a finished checkout, and starts the free month that day", async () => {
@@ -92,7 +92,7 @@ describe("the £10 to open a group", () => {
 
   it("then lets the odayga invite", async () => {
     billingOn();
-    await expect(createInvite(odayga, groupId)).resolves.toBeTypeOf("string");
+    await expect(createInvite(odayga, groupId, { name: "Someone", email: "someone@example.test" })).resolves.toBeTypeOf("string");
   });
 });
 
@@ -105,7 +105,7 @@ describe("the £1 a month", () => {
     odayga = await person("Sahra");
     amina = await person("Amina");
     groupId = await createGroup(odayga, { name: "Monthly fund", purpose: "", goal: "" });
-    await joinGroup(amina, await createInvite(odayga, groupId), true);
+    await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
     membershipId = (await loadGroup(amina, groupId))!.me.membershipId;
   });
 

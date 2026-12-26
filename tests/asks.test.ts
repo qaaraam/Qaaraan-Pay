@@ -21,7 +21,7 @@ beforeAll(async () => {
   odayga = await person("Hodan");
   amina = await person("Amina");
   groupId = await createGroup(odayga, { name: "Ask fund", purpose: "", goal: "" });
-  await joinGroup(amina, await createInvite(odayga, groupId), true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
 });
 afterAll(async () => {
   await db.$disconnect();
@@ -47,7 +47,7 @@ describe("asking members to pay", () => {
 
   it("can go to chosen members only, and nobody else sees it", async () => {
     const musa = await person("Musa");
-    await joinGroup(musa, await createInvite(odayga, groupId), true);
+    await joinGroup(musa, await createInvite(odayga, groupId, musa), true);
     const id = async (v: Viewer) => (await load(v)).me.membershipId;
     const ask = (to: string[]) => askToPay(odayga, groupId, { amount: "35", what: "Late payment", dueOn: "", to });
     await expect(ask([])).rejects.toThrow("Choose a member");
