@@ -18,7 +18,7 @@ const SHORTCUTS: { needs: Permission; href: string; icon: IconName; label: strin
   { needs: "groups.view", href: "/staff/groups?show=suspended", icon: "pause", label: "Suspended" },
   { needs: "accounts.list", href: "/staff/accounts?show=locked", icon: "lock", label: "Locked" },
   { needs: "staff.manage", href: "/staff/team", icon: "roles", label: "Roles" },
-  { needs: "staff.manage", href: "/staff/team#new-role", icon: "plus", label: "New role" },
+  { needs: "notice.send", href: "/staff/notice", icon: "bell", label: "Notice" },
 ];
 
 export default async function StaffHome() {

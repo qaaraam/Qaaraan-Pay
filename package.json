@@ -13,7 +13,7 @@
     "test": "vitest run",
     "make-super-admin": "tsx scripts/make-super-admin.ts",
     "typecheck": "tsc --noEmit",
-    "vercel-build": "prisma generate && prisma migrate deploy && node scripts/copy-reader.mjs && next build",
+    "vercel-build": "prisma generate && (prisma migrate resolve --rolled-back 20261226200000_push_notifications || true) && prisma migrate deploy && node scripts/copy-reader.mjs && next build",
     "postinstall": "prisma generate && node scripts/copy-reader.mjs"
   },
   "dependencies": {
@@ -33,6 +33,7 @@
     "server-only": "^0.0.1",
     "stripe": "^23.3.0",
     "tesseract.js": "^7.0.0",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -42,6 +43,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "dotenv": "^18.0.10",
     "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^10",

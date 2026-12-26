@@ -12,6 +12,8 @@ import { siteUrl } from "@/lib/site-url";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
 import { Dashboard } from "./dashboard";
+import { NotificationsCard } from "@/components/notifications";
+import { pushPublicKey } from "@/lib/push";
 import { MoneySection } from "./money-section";
 import { ReportsSection } from "./reports-section";
 import { AskForm } from "../money-forms";
@@ -103,6 +105,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           ) : (
             <BillingSection groupId={group.id} access={me.access} paid={paid} />
           )}
+          <NotificationsCard publicKey={pushPublicKey()} compact />
           <Dashboard viewer={viewer} loaded={loaded} />
         </>
       )}

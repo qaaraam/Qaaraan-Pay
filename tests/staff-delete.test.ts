@@ -85,11 +85,13 @@ describe("staff delete an account", () => {
   it("stops the £1, removes the person, keeps the group and logs who did it", async () => {
     process.env.STRIPE_SECRET_KEY = "sk_test_not_a_real_key_used_in_tests_only";
     const cancel = vi.spyOn(stripe().subscriptions, "cancel").mockResolvedValue({} as never);
+    await db.pushSubscription.create({ data: { userId: amina.id, endpoint: `https://push.example/${run}`, p256dh: "x", auth: "x" } });
     const before = await accountTotals(boss);
     await deleteAccount(boss, amina.id, sure);
     expect(cancel).toHaveBeenCalledWith(`sub_${run}`);
     const user = await db.user.findUniqueOrThrow({ where: { id: amina.id } });
     expect(user).toMatchObject({ name: "Closed account", email: `closed-${amina.id}@closed.invalid`, lockedReason: "Deleted by Qaaraan Pay" });
+    expect(await db.pushSubscription.count({ where: { userId: amina.id } })).toBe(0);
     expect((await staffGroup(boss, groupId))!.members).toHaveLength(1);
     expect((await listAccounts(boss, amina.id, 1)).rows).toEqual([]);
     expect((await accountTotals(boss)).all).toBe(before.all - 1);

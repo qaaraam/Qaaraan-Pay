@@ -183,6 +183,7 @@ export async function eraseAccount(person: { id: string; email: string }, words:
     await tx.account.deleteMany({ where: { userId: person.id } });
     await tx.twoFactor.deleteMany({ where: { userId: person.id } });
     await tx.emailSent.deleteMany({ where: { userId: person.id } });
+    await tx.pushSubscription.deleteMany({ where: { userId: person.id } });
     await tx.user.update({
       where: { id: person.id },
       data: {

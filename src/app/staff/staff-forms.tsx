@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { deleteAccountAction, deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
+import { deleteAccountAction, deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, noticeAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
 import { GRANTABLE, PERMISSION_TEXT, ROLE_LABEL } from "@/lib/roles";
 
 const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
@@ -330,6 +330,22 @@ export function TestEmailForm({ email, ready }: { email: string; ready: boolean 
     <form action={action} className="grid gap-2">
       <button className={`${small} bg-brand text-white disabled:opacity-50`} disabled={pending || !ready}>
         {pending ? "Sending…" : `Send a test email to ${email}`}
+      </button>
+      {state && <p role="status" className={`break-words ${state.ok ? "text-good" : "text-bad"}`}>{state.message}</p>}
+    </form>
+  );
+}
+
+export function NoticeForm({ ready, max }: { ready: boolean; max: number }) {
+  const [state, action, pending] = useActionState(noticeAction, null);
+  const [text, setText] = useState("");
+  return (
+    <form action={action} className="grid gap-2">
+      <label htmlFor="notice" className="font-semibold">Message</label>
+      <textarea id="notice" name="text" rows={3} maxLength={max} value={text} onChange={(e) => setText(e.target.value)} className="rounded-xl border border-line p-3" />
+      <p className="text-sm text-mute">{text.length} / {max}</p>
+      <button className={`${small} bg-brand text-white disabled:opacity-50`} disabled={pending || !ready || text.trim().length < 5}>
+        {pending ? "Sending…" : "Send to everyone's phone"}
       </button>
       {state && <p role="status" className={`break-words ${state.ok ? "text-good" : "text-bad"}`}>{state.message}</p>}
     </form>

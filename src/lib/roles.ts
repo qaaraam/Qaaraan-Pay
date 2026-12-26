@@ -17,12 +17,13 @@ export const PERMISSIONS = [
   "accounts.lock", // lock or unlock an account
   "accounts.delete", // delete an ordinary person's account for good
   "audit.view", // read the access log
+  "notice.send", // send a notification to the phones of everyone who turned them on
   "staff.manage", // give or remove staff roles, and make new ones
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** What the super admin can tick for a role of their own. Managing staff is never one of them. */
-export const GRANTABLE = ["groups.view", "groups.names", "groups.suspend", "groups.remove", "groups.head", "money.view", "accounts.list", "accounts.lock", "accounts.delete", "audit.view"] as const satisfies readonly Permission[];
+export const GRANTABLE = ["groups.view", "groups.names", "groups.suspend", "groups.remove", "groups.head", "money.view", "accounts.list", "accounts.lock", "accounts.delete", "audit.view", "notice.send"] as const satisfies readonly Permission[];
 export type Grantable = (typeof GRANTABLE)[number];
 
 /** A permission that is no use without another one. */
@@ -48,12 +49,13 @@ export const PERMISSION_TEXT: Record<Permission, { label: string; help: string }
   "accounts.lock": { label: "Lock and unlock accounts", help: "Signs an ordinary user out everywhere and stops them signing in." },
   "accounts.delete": { label: "Delete accounts", help: "Removes an ordinary user's account and personal details for good. It cannot be undone." },
   "audit.view": { label: "Read the access log", help: "Every sign-in, security change and staff action." },
+  "notice.send": { label: "Send notices to phones", help: "A short notification to everyone who turned notifications on. Never names or money." },
   "staff.manage": { label: "Give roles and make new ones", help: "Super admin only." },
 };
 
 const GRANTS: Record<PlatformRole, readonly Permission[]> = {
   SUPER_ADMIN: PERMISSIONS,
-  ADMIN: ["staff.area", "groups.view", "groups.suspend", "money.view", "accounts.list", "accounts.lock", "audit.view"],
+  ADMIN: ["staff.area", "groups.view", "groups.suspend", "money.view", "accounts.list", "accounts.lock", "audit.view", "notice.send"],
   SUPPORT: ["staff.area", "groups.view", "accounts.list"],
   USER: [],
   CUSTOM: [], // decided by the role's own ticks: see allowed()
