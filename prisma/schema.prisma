@@ -248,6 +248,7 @@ model Membership {
   @@map("membership")
 }
 
+/// An invite for one person: it opens only for the email it was made for, and works once.
 model Invite {
   id          String    @id @default(uuid())
   groupId     String
@@ -255,10 +256,16 @@ model Invite {
   /// SHA-256 of the link's secret part, for lookup. The link itself is kept encrypted for the odayga.
   tokenHash   String    @unique
   tokenEnc    String
+  /// Who it is for, encrypted. Emptied once the invite is used, switched off or expired. Empty: it cannot be used.
+  emailEnc    String?
+  nameEnc     String?
   createdById String
   createdAt   DateTime  @default(now())
   expiresAt   DateTime
   revokedAt   DateTime?
+  usedAt      DateTime?
+  usedById    String?
+  /// From when one link served the whole group. No longer counted.
   uses        Int       @default(0)
 
   @@index([groupId])

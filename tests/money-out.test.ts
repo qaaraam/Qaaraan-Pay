@@ -22,7 +22,7 @@ beforeAll(async () => {
   odayga = await person("Hodan");
   amina = await person("Amina");
   groupId = await createGroup(odayga, { name: "Out fund", purpose: "", goal: "" });
-  await joinGroup(amina, await createInvite(odayga, groupId), true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
 });
 
 afterAll(async () => {

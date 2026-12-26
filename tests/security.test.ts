@@ -22,10 +22,10 @@ describe("security review fixes", () => {
     const odayga = await person("Faadumo");
     const groupId = await createGroup(odayga, { name: "Well fund", purpose: "", goal: "" });
     await db.user.update({ where: { id: odayga.id }, data: { twoFactorEnabled: false } });
-    await expect(createInvite(odayga, groupId)).rejects.toThrow("Switch on two-step login under Security to manage your group.");
+    await expect(createInvite(odayga, groupId, { name: "Someone", email: "someone@example.test" })).rejects.toThrow("Switch on two-step login under Security to manage your group.");
     expect(await loadGroup(odayga, groupId)).not.toBeNull();
     await db.user.update({ where: { id: odayga.id }, data: { twoFactorEnabled: true } });
-    expect(await createInvite(odayga, groupId)).toBeTruthy();
+    expect(await createInvite(odayga, groupId, { name: "Someone", email: "someone@example.test" })).toBeTruthy();
   });
 
   it("a member without two-step login can join and use the group", async () => {
@@ -35,7 +35,7 @@ describe("security review fixes", () => {
     });
     const viewer: Viewer = { id: member.id, email: member.email, name: member.name, role: "USER", twoFactorEnabled: false };
     const groupId = await createGroup(odayga, { name: "Hall fund", purpose: "", goal: "" });
-    await joinGroup(viewer, await createInvite(odayga, groupId), true);
+    await joinGroup(viewer, await createInvite(odayga, groupId, viewer), true);
     expect((await loadGroup(viewer, groupId))?.me.role).toBe("MEMBER");
   });
 
@@ -43,7 +43,7 @@ describe("security review fixes", () => {
     const odayga = await person("Cali");
     const member = await person("Xaliimo");
     const groupId = await createGroup(odayga, { name: "Eid fund", purpose: "", goal: "" });
-    await joinGroup(member, await createInvite(odayga, groupId), true);
+    await joinGroup(member, await createInvite(odayga, groupId, member), true);
     const membershipId = (await loadGroup(member, groupId))!.me.membershipId;
     await removeMember(odayga, groupId, membershipId, "Moved away");
     const row = await db.auditLog.findFirstOrThrow({ where: { action: "group.member_removed", actorId: odayga.id } });

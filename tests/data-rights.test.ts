@@ -33,8 +33,8 @@ beforeAll(async () => {
   amina = await person("Amina");
   bashir = await person("Bashir");
   groupId = await createGroup(odayga, { name: "School Fees Circle", purpose: "", goal: "" });
-  await joinGroup(amina, await createInvite(odayga, groupId), true);
-  await joinGroup(bashir, await createInvite(odayga, groupId), true);
+  await joinGroup(amina, await createInvite(odayga, groupId, amina), true);
+  await joinGroup(bashir, await createInvite(odayga, groupId, bashir), true);
 
   const accepted = await submitProof(amina, groupId, { amount: "40", paidOn: "2026-12-01", note: "December share", file: { bytes: PNG, name: "dec.png" } });
   await decideProof(odayga, groupId, accepted, "accept", "");

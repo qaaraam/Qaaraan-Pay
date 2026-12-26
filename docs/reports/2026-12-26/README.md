@@ -21,5 +21,6 @@ The SEO check behind the first report is in `docs/seo/2026-12-26/`.
 - `Qaaraan-Pay-what-is-missing.pdf`: every role and page today, five things to fix before real groups join, missing permissions and pages, ideas, and a suggested order (from `html/what-is-missing.html`).
 - `Qaaraan-Pay-safety-fixes.pdf`: the four safety fixes, how to use them, and the steps for the daily email secret (from `html/safety-fixes.html`).
 - `Qaaraan-Pay-push-notifications.pdf`: phone app part 2, push notifications: what is built (group head messages, admin notices), how to switch them on with two keys in Vercel, and what was checked (from `html/push-notifications.html`, pictures in `html/img/push/`).
+- `Qaaraan-Pay-personal-invites.pdf`: invites for one person and one email, and the check that no group can see another (from `html/personal-invites.html`).
 - `Qaaraan-Pay-ready-for-friends.pdf`: what changed, what is still missing before friends test, and questions people may ask that only Dahir can answer (from `html/ready-for-friends.html`).
 - `Qaaraan-Pay-friends-test-guide.pdf`: what friends should try and how to send feedback, English and Somali, to send to them (from `html/friends-test-guide.html`).

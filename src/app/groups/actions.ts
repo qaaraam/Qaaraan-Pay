@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireViewer } from "@/lib/dal";
 import {
   GroupError,
+  cancelInvite,
   createGroup,
   createInvite,
   handOver,
@@ -12,9 +13,9 @@ import {
   keepHead,
   leaveGroup,
   removeMember,
-  revokeInvites,
   updateGroup,
 } from "@/lib/groups";
+import { emailInvite } from "@/lib/notices";
 
 // Every action checks the signed-in person on the server again. The page is never trusted.
 
@@ -64,15 +65,22 @@ export async function updateGroupAction(_prev: FormState, form: FormData): Promi
 export async function newInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
-  const result = await run(() => createInvite(viewer, groupId), "msg.newLink");
+  const person = z.object({ name: z.string().max(200), email: z.string().max(300) }).parse(Object.fromEntries(form));
+  let emailed = false;
+  const result = await run(async () => {
+    const token = await createInvite(viewer, groupId, person);
+    emailed = await emailInvite(person.email.trim().toLowerCase(), token);
+  }, "");
   revalidatePath(`/groups/${groupId}`);
-  return result;
+  if (!result?.ok) return result;
+  return { ok: true, message: (await getT())(emailed ? "msg.inviteSent" : "msg.inviteMade") };
 }
 
-export async function revokeInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
+export async function cancelInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer();
   const groupId = id.parse(form.get("groupId"));
-  const result = await run(() => revokeInvites(viewer, groupId), "msg.linkOff");
+  const inviteId = id.parse(form.get("inviteId"));
+  const result = await run(() => cancelInvite(viewer, groupId, inviteId), "msg.linkOff");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }

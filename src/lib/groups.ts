@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { audit } from "@/lib/audit";
-import { groupCipher, hashToken, isTestWrapped, newGroupKey, newInviteToken, rewrapWithMaster, unwrapGroupKey, type GroupCipher } from "@/lib/crypto";
+import { groupCipher, hashToken, isTestWrapped, newGroupKey, newInviteToken, rewrapWithMaster, unwrapGroupKey } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { Prisma } from "@/generated/prisma/client";
@@ -9,7 +10,7 @@ import { feeDue, memberAccess, billingOn, stopMonthly, type Access } from "@/lib
 import { GroupError } from "@/lib/errors";
 
 /**
- * Groups, members and invite links. Every function takes the signed-in viewer and checks,
+ * Groups, members and invites. Every function takes the signed-in viewer and checks,
  * itself, that the viewer may do this to this group. Group data is opened only here,
  * only for an active member of that group.
  */
@@ -18,7 +19,7 @@ export { GroupError };
 
 export const INVITE_DAYS = 14;
 export const VIEW_LOG_MINUTES = 30;
-export const LIMITS = { name: [3, 60], purpose: [0, 300], reason: [5, 300] } as const;
+export const LIMITS = { name: [3, 60], purpose: [0, 300], reason: [5, 300], inviteName: [2, 60] } as const;
 export const MAX_GOAL_PENCE = 100_000_000; // £1,000,000
 
 // ---------- money ----------
@@ -268,30 +269,77 @@ export async function updateGroup(viewer: Viewer, groupId: string, input: { name
   await audit({ action: "group.updated", actorId: viewer.id, targetType: "group", targetId: groupId });
 }
 
-// ---------- invite links ----------
+// ---------- invites ----------
 
-/** The link that works now, if any, for the odayga to copy again. */
-export async function activeInvite(groupId: string, cipher: GroupCipher) {
-  const invite = await db.invite.findFirst({
-    where: { groupId, revokedAt: null, expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: "desc" },
-  });
-  return invite ? { token: cipher.dec("invite", invite.tokenEnc), expiresAt: invite.expiresAt, uses: invite.uses } : null;
+/**
+ * An invite is for one person (Dahir, 26 Dec 2026). The odayga writes their name and email; the link opens
+ * only for someone signed in with that email, and works once. Anyone else who gets the link learns nothing
+ * about the group. The name and email are encrypted, and emptied once the invite is over.
+ */
+
+export const INVITES_A_DAY = 100;
+const OVER = { emailEnc: null, nameEnc: null };
+const expired = () => new GroupError("This invite link has expired or was replaced. Ask the odayga for a new one.");
+
+const sameEmail = (text: string) => text.trim().toLowerCase();
+
+/** "amina@example.com" → "a•••@example.com": enough for the right person to know which email to use. */
+export function maskEmail(email: string) {
+  const at = email.lastIndexOf("@");
+  return `${email.slice(0, 1)}•••${email.slice(at)}`;
 }
 
-/** A new invite link. Any older link stops working. */
-export async function createInvite(viewer: Viewer, groupId: string) {
-  const { cipher, feeDue: unpaid } = await requireOdayga(viewer, groupId);
-  if (unpaid) throw new GroupError("Pay the £10 to open the group first. Then you can invite people.");
-  const { token, hash } = newInviteToken();
+const openNow = () => ({ revokedAt: null, usedAt: null, emailEnc: { not: null }, expiresAt: { gt: new Date() } });
+
+/** Invites nobody has used yet, newest first, for the odayga to send again or switch off. */
+export async function openInvites({ group, cipher, me }: LoadedGroup) {
+  if (me.role !== "ODAYGA") return [];
+  const rows = await db.invite.findMany({ where: { groupId: group.id, ...openNow() }, orderBy: { createdAt: "desc" } });
+  return rows.map((i) => ({
+    id: i.id,
+    token: cipher.dec("invite", i.tokenEnc),
+    email: cipher.dec("invite-email", i.emailEnc!),
+    name: i.nameEnc ? cipher.dec("invite-name", i.nameEnc) : "",
+    expiresAt: i.expiresAt,
+  }));
+}
+
+/** Forgets the names and emails of people who never answered. */
+export async function forgetExpiredInvites() {
+  await db.invite.updateMany({ where: { expiresAt: { lte: new Date() }, emailEnc: { not: null } }, data: OVER });
+}
+
+/** An invite for one person. An earlier one for the same email stops working. */
+export async function createInvite(viewer: Viewer, groupId: string, person: { name: string; email: string }) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const { cipher } = loaded;
+  if (loaded.feeDue) throw new GroupError("Pay the £10 to open the group first. Then you can invite people.");
+  const name = cleanText(person.name, LIMITS.inviteName, "The name");
+  const email = sameEmail(person.email);
+  if (!z.email().max(200).safeParse(email).success) throw new GroupError("Write the person's email address, such as amina@example.com.");
+
+  // Only this group's own members are looked at, so nobody can find out who else uses Qaaraan Pay.
+  const known = await db.user.findUnique({ where: { email }, select: { id: true } });
+  const member = known && (await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: known.id } } }));
+  if (member?.status === "ACTIVE") throw new GroupError("That person is already in your group.");
+  if (member?.status === "REMOVED") throw new GroupError("That person was removed from your group, so they cannot be invited again.");
+
   const now = new Date();
+  const today = await db.invite.count({ where: { groupId, createdAt: { gt: new Date(now.getTime() - 86_400_000) } } });
+  if (today >= INVITES_A_DAY) throw new GroupError("You have made too many invites today. Try again tomorrow.");
+
+  await forgetExpiredInvites();
+  const earlier = (await openInvites(loaded)).filter((i) => i.email === email).map((i) => i.id);
+  const { token, hash } = newInviteToken();
   await db.$transaction([
-    db.invite.updateMany({ where: { groupId, revokedAt: null }, data: { revokedAt: now } }),
+    db.invite.updateMany({ where: { id: { in: earlier }, groupId }, data: { revokedAt: now, ...OVER } }),
     db.invite.create({
       data: {
         groupId,
         tokenHash: hash,
         tokenEnc: cipher.enc("invite", token),
+        emailEnc: cipher.enc("invite-email", email),
+        nameEnc: cipher.enc("invite-name", name),
         createdById: viewer.id,
         expiresAt: new Date(now.getTime() + INVITE_DAYS * 86_400_000),
       },
@@ -301,53 +349,75 @@ export async function createInvite(viewer: Viewer, groupId: string) {
   return token;
 }
 
-export async function revokeInvites(viewer: Viewer, groupId: string) {
+export async function cancelInvite(viewer: Viewer, groupId: string, inviteId: string) {
   await requireOdayga(viewer, groupId);
-  await db.invite.updateMany({ where: { groupId, revokedAt: null }, data: { revokedAt: new Date() } });
+  const done = await db.invite.updateMany({ where: { id: inviteId, groupId, revokedAt: null, usedAt: null }, data: { revokedAt: new Date(), ...OVER } });
+  if (done.count !== 1) throw new GroupError("That invite is no longer waiting.");
   await audit({ action: "group.invite_revoked", actorId: viewer.id, targetType: "group", targetId: groupId });
 }
 
-/** What the invite page may show before joining: the group's name and its odayga's name. */
-export async function previewInvite(token: string) {
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+/**
+ * What a link means for the person holding it. Only the person it was made for, signed in with that email,
+ * gets anything about the group ("ready"). Everyone else gets at most a hint of which email to use.
+ */
+export async function readInvite(viewer: Viewer | null, token: string) {
+  const bad = { state: "bad" as const };
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return bad;
   const invite = await db.invite.findUnique({ where: { tokenHash: hashToken(token) }, include: { group: true } });
-  if (!invite || invite.revokedAt || invite.expiresAt <= new Date()) return null;
-  if (invite.group.suspendedAt || invite.group.removedAt) return null;
+  if (!invite || invite.group.suspendedAt || invite.group.removedAt) return bad;
+  const { groupId } = invite;
+  const mine = viewer && (await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } } }));
+  // They tapped their own link again after joining: take them to the group.
+  if (mine?.status === "ACTIVE" && invite.usedById === viewer?.id) return { state: "member" as const, groupId };
+  if (invite.revokedAt || invite.usedAt || !invite.emailEnc || invite.expiresAt <= new Date()) return bad;
+
   const { cipher, details } = openGroup(invite.group);
-  const odayga = await db.membership.findFirst({ where: { groupId: invite.groupId, role: "ODAYGA", status: "ACTIVE" } });
-  const memberCount = await db.membership.count({ where: { groupId: invite.groupId, status: "ACTIVE" } });
+  const email = cipher.dec("invite-email", invite.emailEnc);
+  if (!viewer) return { state: "signIn" as const, hint: maskEmail(email) };
+  if (sameEmail(viewer.email) !== email) return { state: "otherEmail" as const, hint: maskEmail(email) };
+  if (mine?.status === "ACTIVE") return { state: "member" as const, groupId };
+
+  const [odayga, memberCount] = await Promise.all([
+    db.membership.findFirst({ where: { groupId, role: "ODAYGA", status: "ACTIVE" } }),
+    db.membership.count({ where: { groupId, status: "ACTIVE" } }),
+  ]);
   return {
+    state: "ready" as const,
     inviteId: invite.id,
-    groupId: invite.groupId,
+    groupId,
     groupName: details.name,
     odaygaName: odayga ? cipher.dec("display-name", odayga.displayNameEnc) : "",
     memberCount,
     cipher,
     feeDue: feeDue(invite.group),
+    before: mine,
   };
 }
 
 export async function joinGroup(viewer: Viewer, token: string, consent: boolean) {
   if (!consent) throw new GroupError("Tick the box to agree before you join.");
-  const preview = await previewInvite(token);
-  if (!preview) throw new GroupError("This invite link has expired or was replaced. Ask the odayga for a new one.");
-  const { groupId, cipher } = preview;
-  if (preview.feeDue) throw new GroupError("This group is not open yet. Ask the odayga to finish opening it.");
-  const existing = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } } });
+  const invite = await readInvite(viewer, token);
+  if (invite.state === "member") return invite.groupId;
+  if (invite.state === "otherEmail") throw new GroupError("This invite is for a different email address. Sign in with the email it was made for.");
+  if (invite.state !== "ready") throw expired();
+  const { groupId, cipher, before } = invite;
+  if (invite.feeDue) throw new GroupError("This group is not open yet. Ask the odayga to finish opening it.");
+  if (before?.status === "REMOVED" && before.staffRemovedAt) throw new GroupError("Qaaraan Pay removed you from this group. Contact support.");
+  if (before?.status === "REMOVED") throw new GroupError("The odayga removed you from this group. Speak to them first.");
+
   const now = new Date();
-
-  if (existing?.status === "ACTIVE") return groupId;
-  if (existing?.status === "REMOVED" && existing.staffRemovedAt) throw new GroupError("Qaaraan Pay removed you from this group. Contact support.");
-  if (existing?.status === "REMOVED") throw new GroupError("The odayga removed you from this group. Speak to them first.");
-
   const data = { status: "ACTIVE" as const, role: "MEMBER" as const, displayNameEnc: cipher.enc("display-name", viewer.name), consentAt: now };
-  await db.$transaction([
-    existing
-      ? db.membership.update({ where: { id: existing.id }, data: { ...data, joinedAt: now, endedAt: null } })
-      : db.membership.create({ data: { ...data, groupId, userId: viewer.id } }),
-    db.invite.update({ where: { id: preview.inviteId }, data: { uses: { increment: 1 } } }),
-  ]);
-  await audit({ action: existing ? "group.rejoined" : "group.joined", actorId: viewer.id, targetType: "group", targetId: groupId });
+  await db.$transaction(async (tx) => {
+    // Taken first, and only if nobody has: the same link pressed twice at once lets one through.
+    const taken = await tx.invite.updateMany({
+      where: { id: invite.inviteId, ...openNow() },
+      data: { usedAt: now, usedById: viewer.id, ...OVER },
+    });
+    if (taken.count !== 1) throw expired();
+    if (before) await tx.membership.update({ where: { id: before.id }, data: { ...data, joinedAt: now, endedAt: null } });
+    else await tx.membership.create({ data: { ...data, groupId, userId: viewer.id } });
+  });
+  await audit({ action: before ? "group.rejoined" : "group.joined", actorId: viewer.id, targetType: "group", targetId: groupId });
   return groupId;
 }
 

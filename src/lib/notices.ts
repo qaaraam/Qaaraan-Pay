@@ -72,6 +72,25 @@ export async function noticePaymentFailed(membershipId: string) {
   });
 }
 
+/**
+ * The invite link, to the person the odayga named. Like every email it says nothing about the group, not even
+ * who runs it. Returns whether it was really sent, so the odayga is told to share the link themselves if not.
+ */
+export async function emailInvite(to: string, token: string) {
+  if (!emailServiceOn() && process.env.NODE_ENV === "production") return false;
+  try {
+    await sendEmail({
+      to,
+      subject: "You are invited to a savings group",
+      text: `Someone who runs a savings group on Qaaraan Pay invited you to join it.\n\nThis invite is only for you. Use this email address when you create your account or sign in:\n${base()}/join/${token}\n\nIf you do not know what this is, ignore this email. Nothing happens unless you join.${SIGN_OFF}`,
+    });
+    return true;
+  } catch (error) {
+    console.error(`[email] Invite not sent: ${(error as Error).message}`);
+    return false;
+  }
+}
+
 /** Our staff stopped a group (told to its odayga) or one member (told to them), or switched it back on. */
 export async function noticeStaffAction(userId: string, groupId: string, about: "group" | "member", what: "suspend" | "remove" | "restore") {
   const to = await emailOf(userId);

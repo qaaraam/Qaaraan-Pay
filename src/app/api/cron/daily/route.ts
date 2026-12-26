@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { forgetExpiredInvites } from "@/lib/groups";
 import { runDailyEmails } from "@/lib/notices";
 
 // Vercel calls this once a day (see vercel.json) with "Authorization: Bearer <CRON_SECRET>".
@@ -10,5 +11,6 @@ export async function GET(req: Request) {
   if (!secret || given.length !== expected.length || !timingSafeEqual(given, expected)) {
     return new Response("Not allowed.", { status: 401 });
   }
+  await forgetExpiredInvites();
   return Response.json(await runDailyEmails());
 }

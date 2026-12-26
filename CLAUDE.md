@@ -53,7 +53,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 ## Phase 2: what is built
 - Open a group (`/groups/new`): name, purpose, optional goal. One group per odayga (the database refuses a second). The £10 is not charged yet (phase 4).
 - Group page (`/groups/<id>`): goal, members, free-until date (one month from opening); the odayga edits details, makes or switches off the invite link, removes members with a reason, hands the group over.
-- Invite link (`/join/<token>`): 14 days; a new link stops the old one; shows the group name and the odayga's name; carries people through sign-up or sign-in and back; they must tick that the group may see their name and payments.
+- Invite link (`/join/<token>`): **for one person since 26 Dec 2026, see "Personal invites"**; 14 days; carries people through sign-up or sign-in and back; they must tick that the group may see their name and payments.
 - Encryption (`src/lib/crypto.ts`): each group has its own AES-256-GCM key, locked by `QP_MASTER_KEY` (server setting, never in the database). Name, purpose, goal, members' names, removal reasons and invite links are stored encrypted. Only a hash of each invite link is used to look it up.
 - **Test mode without `QP_MASTER_KEY`:** group keys are locked with a key made from `BETTER_AUTH_SECRET` and marked `test:`. Changing that secret makes those test groups unreadable. Switching test mode off no longer does (fixed 26 Dec 2026): they still open, and each is moved to `QP_MASTER_KEY` the first time it is opened after that. Real use needs `QP_MASTER_KEY` (Vercel kept reporting it missing on 13 Dec).
 - **`QP_MASTER_KEY` must be backed up somewhere safe (a password manager). If it is lost, every group's data is lost.** Vercel needs its own key, made once and never changed.
@@ -149,7 +149,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - The new odayga in a hand-over must not run another group (two-step login is no longer required for this, since 23 Dec 2026).
 - A removed member cannot rejoin with a link. A member who left can.
 - The odayga cannot leave; they hand the group over first.
-- The invite page shows the group name and the odayga's name before joining, so people know what they join.
+- The invite page shows the group name and the odayga's name before joining, but only to the person invited, signed in with that email (26 Dec 2026).
 - Members can be in several groups; the account page lists them.
 
 ## Logic Claude decided in phase 1 (change any of these)
@@ -318,11 +318,24 @@ None yet.
 - Text message and WhatsApp codes are not built: they cost per message and need an account (Dahir's go first).
 - New lines (`code.*`, `twoStep.*`, `group.twoStepNeed`, changed `twoStep.text`) are English in `so.ts` until approved.
 
+## Personal invites (built 26 Dec 2026)
+- Dahir: one link that many people can use is not secure. The odayga types a person's name and email; the link works **only for that email, once**, for 14 days. `createInvite`, `readInvite`, `joinGroup`, `openInvites`, `cancelInvite` in `src/lib/groups.ts`; the email is `emailInvite` in `notices.ts`.
+- Until the right person is signed in, the invite page shows only a masked email, never the group's or the odayga's name. The invite email and errors say nothing about the group either.
+- Name and email are encrypted with the group key and emptied when the invite is used, switched off or expired. Old group links have no email, so they are refused (no migration step needed). Migration `20261226213000_personal_invites` only adds columns, because Vercel preview builds may run migrations.
+- **Group isolation:** `tests/isolation.test.ts` builds two groups and tries every read and action on the other one. Add any new group function to its lists.
+
+## Logic Claude decided for personal invites, 26 Dec 2026 (change any of these)
+- The app emails the link itself, and the odayga can also share it on WhatsApp. At most 100 invites a day for each group.
+- A second invite to the same email stops the first. Someone removed still cannot be invited back. Someone who left needs a new invite.
+- The group sees the name on the person's own account, not the name the odayga typed.
+- New Somali lines (`inv.*`, `join.*`, `msg.invite*`, `land.f4*`, server messages) are drafts (approve-then-correct).
+
 ## Reports and PDFs (Dahir, 26 Dec 2026)
 - **Every report or PDF made for Dahir is kept in the project**, never only in the chat: `docs/reports/<date>/`, the PDF plus the HTML it was made from (`html/`), and a short `README.md` listing them. Make PDFs from HTML with `node scripts/make-report-pdf.mjs <input.html> <output.pdf>`.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: an invite must work for one person and one email only, and no group may see another. See "Personal invites". No leak between groups was found. How to use guide updated. Report: `docs/reports/2026-12-26/Qaaraan-Pay-personal-invites.pdf`. 206 tests pass.
 - 26 Dec 2026: Dahir: push notifications work on his and a friend's older and newer iPhones. The phone PDF (`Qaaraan-Pay-put-it-on-your-phone.pdf`, now 6 pages) has a "Switch on notifications" page in English and Somali after the install steps, with pictures of the Account card and the group Home bar (made-up group). The Somali text is a draft (approve-then-correct).
 - 26 Dec 2026: Dahir: get ready for friends to test: answer questions before people ask, remove testing leftovers, get feedback. See "Help and feedback". Migration `20261226210000_feedback`. Reports: `Qaaraan-Pay-ready-for-friends.pdf` (what is missing, questions only Dahir can answer) and `Qaaraan-Pay-friends-test-guide.pdf` (to send, English and Somali). New Somali lines are drafts (approve-then-correct).
 - 26 Dec 2026: Dahir: push notifications for two uses: admin messages to everyone, and the group head's messages to the group or one person (see "Phone app, part 2"). Somali drafts for `push.*` and `notify.*` (approve-then-correct). 159 tests pass. Needs VAPID keys in Vercel. Report: `docs/reports/2026-12-26/Qaaraan-Pay-push-notifications.pdf`.

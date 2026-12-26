@@ -4,6 +4,7 @@ import { Alert, Button, Field } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import {
+  cancelInviteAction,
   createGroupAction,
   handOverAction,
   joinGroupAction,
@@ -11,7 +12,6 @@ import {
   leaveGroupAction,
   newInviteAction,
   removeMemberAction,
-  revokeInviteAction,
   updateGroupAction,
   type FormState,
 } from "./actions";
@@ -62,58 +62,82 @@ export function GroupDetailsForm({
   );
 }
 
-export function InviteBox({ groupId, link, expires, uses }: { groupId: string; link: string | null; expires: string | null; uses: number }) {
+/** The odayga writes who the invite is for. What they typed stays if the server says no. */
+export function InviteForm({ groupId }: { groupId: string }) {
   const t = useT();
-  const [newState, newAction, newPending] = useActionState(newInviteAction, null);
-  const [offState, offAction, offPending] = useActionState(revokeInviteAction, null);
-  const [copied, setCopied] = useState(false);
-  const whatsapp = link ? `https://wa.me/?text=${encodeURIComponent(t("inv.whatsapp", { link }))}` : "";
-
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [state, action, pending] = useActionState(async (prev: FormState, form: FormData) => {
+    const result = await newInviteAction(prev, form);
+    if (result?.ok) {
+      setName("");
+      setEmail("");
+    }
+    return result;
+  }, null);
   return (
-    <div className="grid gap-3">
-      {link ? (
-        <>
-          <p className="rounded-xl bg-soft p-2 font-mono text-xs break-all">{link}</p>
-          <p className="text-sm text-mute">
-            {uses === 1 ? t("inv.infoOne", { date: expires ?? "" }) : t("inv.infoMany", { date: expires ?? "", n: uses })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={async () => {
-                await navigator.clipboard.writeText(link);
-                setCopied(true);
-              }}
-            >
-              {copied ? t("inv.copied") : t("inv.copy")}
-            </Button>
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`${small} inline-flex items-center border border-line hover:bg-soft`}>
-              {t("inv.share")}
-            </a>
-          </div>
-        </>
-      ) : (
-        <p className="text-mute">{t("inv.none")}</p>
-      )}
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="groupId" value={groupId} />
+      <Field label={t("inv.name")} name="name" id="invite-name" required minLength={2} maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+      <Field
+        label={t("inv.email")}
+        name="email"
+        id="invite-email"
+        type="email"
+        required
+        maxLength={200}
+        autoComplete="off"
+        hint={t("inv.emailHint")}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <Message state={state} />
+      <Button type="submit" disabled={pending} className="justify-self-start">
+        {pending ? t("inv.sending") : t("inv.send")}
+      </Button>
+    </form>
+  );
+}
+
+/** One invite nobody has used yet: share it again, or switch it off. */
+export function WaitingInvite({ groupId, invite }: { groupId: string; invite: { id: string; name: string; email: string; link: string; until: string } }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(cancelInviteAction, null);
+  const [copied, setCopied] = useState(false);
+  const { name, email, link } = invite;
+  const text = t("inv.whatsapp", { name, email, link });
+  const look = `${small} inline-flex items-center border border-line bg-white text-sm hover:bg-lime`;
+  return (
+    <li className="grid gap-2 rounded-xl bg-soft p-3">
+      <div className="min-w-0">
+        <p className="font-semibold break-words">{name}</p>
+        <p className="text-sm break-all text-mute">{email}</p>
+        <p className="text-sm text-mute">{t("inv.until", { date: invite.until })}</p>
+      </div>
       <div className="flex flex-wrap gap-2">
-        <form action={newAction}>
+        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={look}>
+          {t("inv.share")}
+        </a>
+        <button
+          type="button"
+          className={look}
+          onClick={async () => {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+          }}
+        >
+          {copied ? t("inv.copied") : t("inv.copy")}
+        </button>
+        <form action={action}>
           <input type="hidden" name="groupId" value={groupId} />
-          <button className={`${small} border border-line hover:bg-soft`} disabled={newPending}>
-            {link ? t("inv.new") : t("inv.make")}
+          <input type="hidden" name="inviteId" value={invite.id} />
+          <button className={look} disabled={pending}>
+            {t("inv.off")}
           </button>
         </form>
-        {link && (
-          <form action={offAction}>
-            <input type="hidden" name="groupId" value={groupId} />
-            <button className={`${small} border border-line hover:bg-soft`} disabled={offPending}>
-              {t("inv.off")}
-            </button>
-          </form>
-        )}
       </div>
-      <Message state={newState} />
-      <Message state={offState} />
-    </div>
+      {!state?.ok && <Message state={state} />}
+    </li>
   );
 }
 
