@@ -70,11 +70,37 @@ function openGroup(group: GroupRow) {
   };
 }
 
+/** A short code for a group, so its odayga and our staff can talk about it without using its name. */
+export const groupCode = (groupId: string) => "G" + groupId.replace(/-/g, "").slice(0, 6).toUpperCase();
+
+/** Stopped by Qaaraan Pay staff (src/lib/staff-groups.ts): the whole group, or this member only. */
+export function staffStop(m: { suspendedAt: Date | null; group: { suspendedAt: Date | null; removedAt: Date | null } }) {
+  if (m.group.removedAt) return "groupRemoved" as const;
+  if (m.group.suspendedAt) return "groupSuspended" as const;
+  return m.suspendedAt ? ("memberSuspended" as const) : null;
+}
+
+/** For someone our staff stopped: what happened, and the reason if it is theirs to read (the odayga for a group, the member for themselves). */
+export async function stoppedIn(viewer: Viewer, groupId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(groupId)) return null;
+  const me = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } }, include: { group: true } });
+  if (!me) return null;
+  const stop = me.status === "ACTIVE" ? staffStop(me) : me.status === "REMOVED" && me.staffRemovedAt ? ("memberRemoved" as const) : null;
+  if (!stop) return null;
+  const wholeGroup = stop === "groupRemoved" || stop === "groupSuspended";
+  return {
+    stop,
+    name: openGroup(me.group).details.name,
+    code: groupCode(groupId),
+    reason: wholeGroup ? (me.role === "ODAYGA" ? me.group.staffReason : null) : me.staffReason,
+  };
+}
+
 /** A group where the viewer is paused for not paying: only its name, for the page asking them to pay. */
 export async function pausedIn(viewer: Viewer, groupId: string) {
   if (!/^[0-9a-f-]{36}$/.test(groupId)) return null;
   const me = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId: viewer.id } }, include: { group: true } });
-  if (!me || me.status !== "ACTIVE") return null;
+  if (!me || me.status !== "ACTIVE" || staffStop(me)) return null;
   const access = memberAccess({ ...me, freeUntil: me.group.freeUntil, billing: billingOn() });
   if (access.state !== "paused") return null;
   return { groupId, name: openGroup(me.group).details.name, since: access.since };
@@ -88,7 +114,7 @@ export async function myGroups(viewer: Viewer) {
     orderBy: { joinedAt: "asc" },
   });
   await Promise.all(rows.map((m) => upgradeTestKey(m.group)));
-  return rows.map((m) => ({ id: m.groupId, role: m.role, name: openGroup(m.group).details.name }));
+  return rows.map((m) => ({ id: m.groupId, role: m.role, name: openGroup(m.group).details.name, stopped: staffStop(m) !== null }));
 }
 
 export async function isOdaygaSomewhere(userId: string) {
@@ -105,7 +131,7 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     where: { groupId_userId: { groupId, userId: viewer.id } },
     include: { group: true },
   });
-  if (!me || me.status !== "ACTIVE") return null;
+  if (!me || me.status !== "ACTIVE" || staffStop(me)) return null;
   const access: Access = memberAccess({ ...me, freeUntil: me.group.freeUntil, billing: billingOn() });
   // A paused member sees only the page asking them to pay. Their records are kept.
   if (access.state === "paused") return null;
@@ -126,6 +152,8 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
     userId: m.userId,
     role: m.role,
     joinedAt: m.joinedAt,
+    /** Suspended by our staff. Shown to the odayga only. */
+    suspended: !!m.suspendedAt,
     name: cipher.dec("display-name", m.displayNameEnc),
     image: photoOf.get(m.userId) ?? null,
   }));
@@ -278,6 +306,7 @@ export async function previewInvite(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const invite = await db.invite.findUnique({ where: { tokenHash: hashToken(token) }, include: { group: true } });
   if (!invite || invite.revokedAt || invite.expiresAt <= new Date()) return null;
+  if (invite.group.suspendedAt || invite.group.removedAt) return null;
   const { cipher, details } = openGroup(invite.group);
   const odayga = await db.membership.findFirst({ where: { groupId: invite.groupId, role: "ODAYGA", status: "ACTIVE" } });
   const memberCount = await db.membership.count({ where: { groupId: invite.groupId, status: "ACTIVE" } });
@@ -302,6 +331,7 @@ export async function joinGroup(viewer: Viewer, token: string, consent: boolean)
   const now = new Date();
 
   if (existing?.status === "ACTIVE") return groupId;
+  if (existing?.status === "REMOVED" && existing.staffRemovedAt) throw new GroupError("Qaaraan Pay removed you from this group. Contact support.");
   if (existing?.status === "REMOVED") throw new GroupError("The odayga removed you from this group. Speak to them first.");
 
   const data = { status: "ACTIVE" as const, role: "MEMBER" as const, displayNameEnc: cipher.enc("display-name", viewer.name), consentAt: now };
@@ -342,6 +372,7 @@ export async function handOver(viewer: Viewer, groupId: string, membershipId: st
   const { members } = await requireOdayga(viewer, groupId);
   const target = members.find((m) => m.membershipId === membershipId && m.role === "MEMBER");
   if (!target) throw new GroupError("Choose a member of this group.");
+  if (target.suspended) throw new GroupError("Qaaraan Pay has suspended this member, so they cannot run the group.");
   if (await isOdaygaSomewhere(target.userId)) throw new GroupError("That member already runs another group.");
   const mine = members.find((m) => m.userId === viewer.id)!;
 

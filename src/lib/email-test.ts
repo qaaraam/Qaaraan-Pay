@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import type { Viewer } from "@/lib/dal";
-import { can } from "@/lib/roles";
+import { allowed } from "@/lib/roles";
 import { emailServiceOn, sendEmail } from "@/lib/email";
 
 /**
@@ -16,7 +16,7 @@ export function emailSetup() {
 }
 
 export async function sendTestEmail(viewer: Viewer, now = new Date()): Promise<TestEmailResult> {
-  if (!can(viewer.role, "staff.area")) return { ok: false, message: "Not allowed." };
+  if (!allowed(viewer, "staff.area")) return { ok: false, message: "Not allowed." };
   const setup = emailSetup();
   if (!setup.service) return { ok: false, message: "Email is not set up: RESEND_API_KEY is missing in Vercel." };
   if (!setup.from) return { ok: false, message: "Email is not set up: EMAIL_FROM is missing in Vercel." };

@@ -144,7 +144,10 @@ export function Shell({
         </div>
         {current && (
           <nav className="grid gap-1">
-            <p className="px-3 text-sm text-lime break-words">{current.name}</p>
+            <p className="px-3 text-sm text-lime break-words">
+              {current.name}
+              <span className="block font-bold text-white">{current.odayga ? t("dash.headTitle") : t("dash.memberTitle")}</span>
+            </p>
             {groupLinks}
           </nav>
         )}

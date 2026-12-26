@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/dal";
 import { listAudit } from "@/lib/staff";
+import { actionText, Card, dayTime, PageHead, Pager } from "../parts";
 
 export const metadata: Metadata = { title: "Access log" };
 
-const time = (d: Date) =>
-  d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
+const detailText = (detail: unknown) =>
+  detail && typeof detail === "object" ? Object.entries(detail).map(([k, v]) => `${k}: ${v === true ? "yes" : v === false ? "no" : v}`).join(" · ") : "";
+
+const cols = "lg:grid lg:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)] lg:gap-4";
 
 export default async function AuditPage({ searchParams }: PageProps<"/staff/audit">) {
   const viewer = await requireStaff("audit.view");
@@ -14,54 +17,25 @@ export default async function AuditPage({ searchParams }: PageProps<"/staff/audi
 
   return (
     <div className="grid gap-5">
-      <div>
-        <h1 className="text-3xl font-bold">Access log ({total})</h1>
-        <p className="text-mute">Every sign-in, security change and staff action. Entries can never be changed or deleted.</p>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left">
-          <thead className="border-b border-line text-mute">
-            <tr>
-              <th className="py-2 pe-4 font-semibold">When (UK)</th>
-              <th className="py-2 pe-4 font-semibold">What</th>
-              <th className="py-2 pe-4 font-semibold">Who</th>
-              <th className="py-2 pe-4 font-semibold">About</th>
-              <th className="py-2 font-semibold">Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-b border-line align-top">
-                <td className="py-2 pe-4 whitespace-nowrap">{time(row.at)}</td>
-                <td className="py-2 pe-4 font-semibold">{row.action}</td>
-                <td className="py-2 pe-4 break-all">{row.actorEmail ?? (row.actorId ? "deleted account" : row.action.startsWith("system.") ? "system" : "unknown")}</td>
-                <td className="py-2 pe-4 break-all">{row.targetEmail ?? ""}</td>
-                <td className="py-2 text-sm text-mute">
-                  {row.detail ? JSON.stringify(row.detail) : ""}
-                  {row.ipAddress ? ` ${row.ipAddress}` : ""}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {pages > 1 && (
-        <nav className="flex gap-2" aria-label="Pages">
-          {page > 1 && (
-            <a className="rounded-lg border border-line px-4 py-2" href={`/staff/audit?page=${page - 1}`}>
-              Newer
-            </a>
-          )}
-          <span className="px-2 py-2 text-mute">
-            Page {page} of {pages}
-          </span>
-          {page < pages && (
-            <a className="rounded-lg border border-line px-4 py-2" href={`/staff/audit?page=${page + 1}`}>
-              Older
-            </a>
-          )}
-        </nav>
-      )}
+      <PageHead title="Access log" text={`${total} entries. Every sign-in, security change and staff action. They can never be changed or deleted.`} />
+      <Card flush>
+        <div aria-hidden className={`hidden border-b border-line px-5 py-3 text-sm font-semibold text-mute ${cols}`}>
+          <span>When (UK)</span><span>What</span><span>Who</span><span>Detail</span>
+        </div>
+        <ul className="divide-y divide-line">
+          {rows.map((row) => (
+            <li key={row.id} className={`grid gap-0.5 px-4 py-3 sm:px-5 ${cols}`}>
+              <span className="text-mute max-lg:order-last max-lg:text-sm">{dayTime(row.at)}</span>
+              <span className="font-semibold">{actionText(row.action)}</span>
+              <span className="break-all">{row.actorEmail ?? (row.actorId ? "deleted account" : row.action.startsWith("system.") ? "system" : "unknown")}</span>
+              <span className="text-sm break-words text-mute">
+                {[row.targetEmail && row.targetEmail !== row.actorEmail ? `about ${row.targetEmail}` : "", detailText(row.detail), row.ipAddress ?? ""].filter(Boolean).join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Pager page={page} pages={pages} href={(p) => `/staff/audit?page=${p}`} />
     </div>
   );
 }

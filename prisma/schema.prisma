@@ -17,6 +17,8 @@ enum PlatformRole {
   ADMIN
   SUPPORT
   USER
+  /// A role the super admin made. What it may do is in StaffRole.permissions.
+  CUSTOM
 }
 
 // ---- Better Auth tables (names and fields must match Better Auth) ----
@@ -32,6 +34,9 @@ model User {
   twoFactorEnabled Boolean?     @default(false)
   /// Set only by scripts/make-super-admin.ts or a super admin. Never from a form.
   platformRole     PlatformRole @default(USER)
+  /// Only when platformRole is CUSTOM.
+  staffRoleId      String?
+  staffRole        StaffRole?   @relation(fields: [staffRoleId], references: [id], onDelete: Restrict)
   /// When set, the person cannot sign in and their sessions are removed.
   lockedAt         DateTime?
   /// The Stripe customer that pays this person's fees. Card details stay with Stripe.
@@ -122,6 +127,18 @@ model RateLimit {
 
 // ---- Qaaraan Pay ----
 
+/// A staff role made by the super admin, with the permissions ticked for it (names from src/lib/roles.ts).
+model StaffRole {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@map("staff_role")
+}
+
 /// Every sign-in, security change and staff action. Rows can be added but never changed
 /// or deleted: a database trigger (see the first migration) refuses UPDATE and DELETE.
 model AuditLog {
@@ -175,6 +192,11 @@ model Group {
   feePaidAt     DateTime?
   /// The Stripe Checkout session that paid the £10.
   feeCheckoutId String?   @unique
+  /// Set by Qaaraan Pay staff. While either is set, nobody can open the group. Nothing is deleted.
+  suspendedAt   DateTime?
+  removedAt     DateTime?
+  /// Why, written by staff for the odayga to read. Not group data, so not encrypted.
+  staffReason   String?
 
   memberships Membership[]
   invites     Invite[]
@@ -208,6 +230,12 @@ model Membership {
   paidUntil          DateTime?
   /// When this member last opened the chat, for the "new messages" count.
   chatReadAt         DateTime?
+  /// Set by Qaaraan Pay staff. A suspended member stays in the group but cannot open it.
+  suspendedAt        DateTime?
+  /// Set (with status REMOVED) when staff, not the odayga, took the member out.
+  staffRemovedAt     DateTime?
+  /// Why, written by staff for the member to read.
+  staffReason        String?
 
   @@unique([groupId, userId])
   @@index([userId])
@@ -277,11 +305,11 @@ model Proof {
 }
 
 model Statement {
-  id                String    @id @default(uuid())
+  id                String          @id @default(uuid())
   groupId           String
-  group             Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  group             Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
   uploadedById      String
-  uploadedAt        DateTime  @default(now())
+  uploadedAt        DateTime        @default(now())
   fileNameEnc       String
   lines             Int
   added             Int
@@ -289,8 +317,8 @@ model Statement {
   skipped           Int
   /// The bank's balance after the last line, encrypted. Empty if the file had no balance column.
   closingBalanceEnc String
-  lastDate          DateTime? @db.Date
-  firstDate         DateTime? @db.Date
+  lastDate          DateTime?       @db.Date
+  firstDate         DateTime?       @db.Date
   /// The bank's balance before the first line, encrypted. Empty when the file does not show it.
   openingBalanceEnc String?
   /// Taken out by the odayga. The row stays so everyone can see that it happened.
@@ -306,21 +334,21 @@ model Statement {
 }
 
 model Entry {
-  id             String        @id @default(uuid())
+  id             String          @id @default(uuid())
   groupId        String
-  group          Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  createdAt      DateTime      @default(now())
-  bookedOn       DateTime      @db.Date
+  group          Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdAt      DateTime        @default(now())
+  bookedOn       DateTime        @db.Date
   direction      Direction
   source         EntrySource
   amountEnc      String
   descriptionEnc String
   /// Who paid, for money in. Null when not known yet.
   membershipId   String?
-  proofId        String?       @unique
-  proof          Proof?        @relation(fields: [proofId], references: [id])
+  proofId        String?         @unique
+  proof          Proof?          @relation(fields: [proofId], references: [id])
   statementId    String?
-  statement      Statement?    @relation(fields: [statementId], references: [id])
+  statement      Statement?      @relation(fields: [statementId], references: [id])
   /// Set when a bank statement line confirms this entry. Unique per group, so a line is never counted twice.
   bankLineHash   String?
   changes        EntryChange[]
@@ -360,22 +388,42 @@ model EntryChange {
 
 /// The odayga asks every member to pay an amount. A request only: never counted as money.
 model PaymentAsk {
-  id          String    @id @default(uuid())
-  groupId     String
-  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  createdById String
-  createdAt   DateTime  @default(now())
+  id              String    @id @default(uuid())
+  groupId         String
+  group           Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdAt       DateTime  @default(now())
   /// Pence for each member, encrypted.
-  amountEnc   String
-  whatEnc     String
-  dueOn       DateTime? @db.Date
+  amountEnc       String
+  whatEnc         String
+  dueOn           DateTime? @db.Date
   /// Only these members are asked, and only they and the odayga see it. Empty means everyone.
-  toMembershipIds String[] @default([])
+  toMembershipIds String[]  @default([])
   /// When the odayga took it off the group's Home.
-  closedAt    DateTime?
+  closedAt        DateTime?
 
   @@index([groupId, closedAt])
   @@map("payment_ask")
+}
+
+enum FeeKind {
+  GROUP
+  MONTHLY
+}
+
+/// Every fee Qaaraan Pay was really paid: the £10 for a group and each £1 a month. For the staff Money page.
+/// Kept when a group or account is deleted (tax records), so there are no links to other tables.
+model FeePayment {
+  /// Stripe's id for the checkout (the £10) or the invoice (the £1), so nothing is counted twice.
+  id           String   @id
+  paidAt       DateTime @default(now())
+  kind         FeeKind
+  pence        Int
+  groupId      String
+  membershipId String?
+
+  @@index([paidAt])
+  @@map("fee_payment")
 }
 
 /// Stripe events already handled, so a repeated event changes nothing.
@@ -390,21 +438,21 @@ model StripeEvent {
 /// Group chat. The text is encrypted with the group key. Messages are never edited;
 /// a deleted message keeps its place and shows who removed it.
 model Message {
-  id           String    @id @default(uuid())
-  groupId      String
-  group        Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  membershipId String
+  id             String    @id @default(uuid())
+  groupId        String
+  group          Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  membershipId   String
   /// Empty for a message to the whole group. Set for a private message: only the sender and this member may see it.
   toMembershipId String?
   /// Private messages only: when the person it was sent to opened it.
-  readAt       DateTime?
-  createdAt    DateTime  @default(now())
-  bodyEnc      String
-  deletedAt    DateTime?
-  deletedById  String?
-  editedAt     DateTime?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+  bodyEnc        String
+  deletedAt      DateTime?
+  deletedById    String?
+  editedAt       DateTime?
   /// The message this one answers, always from the same conversation.
-  replyToId    String?
+  replyToId      String?
 
   @@index([groupId, createdAt])
   @@index([membershipId, createdAt])

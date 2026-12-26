@@ -37,7 +37,7 @@ export default async function AccountPage() {
         <dl className="grid grid-cols-2 gap-3">
           {[
             [t("account.twoStep"), viewer.twoFactorEnabled ? t("account.on") : t("account.off")],
-            [t("account.type"), t(`role.${viewer.role}`)],
+            [t("account.type"), viewer.customRole?.name ?? t(`role.${viewer.role}`)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
               <dt className="text-sm text-white/75">{label}</dt>
@@ -46,6 +46,10 @@ export default async function AccountPage() {
           ))}
         </dl>
       </section>
+
+      {isStaff(viewer) && (
+        <ButtonLink href="/staff">{t("account.staff", { role: viewer.customRole?.name ?? t(`role.${viewer.role}`) })}</ButtonLink>
+      )}
 
       {/* Shortcuts to the other places, so nobody has to hunt for them. */}
       <nav className="grid grid-cols-3 gap-3">
@@ -84,10 +88,10 @@ export default async function AccountPage() {
               <li key={g.id}>
                 <a href={`/groups/${g.id}`} className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border-l-4 border-coral bg-soft px-4 py-4 hover:bg-lime">
                   <span className="text-lg font-semibold break-words">{g.name}</span>
-                  <span className="shrink-0 text-sm text-mute">{g.role === "ODAYGA" ? t("role.odayga") : t("role.member")} →</span>
+                  <span className={`shrink-0 text-sm ${g.stopped ? "font-bold text-bad" : "text-mute"}`}>{g.stopped ? t("stop.label") : g.role === "ODAYGA" ? t("role.odayga") : t("role.member")} →</span>
                 </a>
                 {/* Only the person who runs the group has its details to change. */}
-                {g.role === "ODAYGA" && (
+                {g.role === "ODAYGA" && !g.stopped && (
                   <a href={`/groups/${g.id}?view=details`} className="mt-2 flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line px-4 font-semibold text-deep hover:bg-soft">
                     <span>{t("group.detailsTitle")}</span>
                     <span aria-hidden>→</span>
@@ -139,12 +143,6 @@ export default async function AccountPage() {
 
       {/* Phones have no side menu, so sign out lives here. Computers have it in the sidebar. */}
       <SignOutButton className="flex min-h-12 items-center justify-center rounded-full border border-line bg-white px-6 font-bold text-deep lg:hidden" />
-
-      {isStaff(viewer.role) && (
-        <ButtonLink href="/staff" className="justify-self-start">
-          {t("account.staff")}
-        </ButtonLink>
-      )}
     </div>
   );
 }

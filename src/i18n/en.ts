@@ -121,6 +121,7 @@ export const en = {
   "role.ADMIN": "Admin",
   "role.SUPPORT": "Support",
   "role.USER": "User",
+  "role.CUSTOM": "Staff",
 
   // Home
   "home.title": "Save together. See every pound.",
@@ -256,7 +257,7 @@ export const en = {
   "account.dataText": "Get a copy of everything Qaaraan Pay holds about you, or close your account.",
   "account.download": "Download my data",
   "account.close": "Close my account",
-  "account.staff": "Open staff screens",
+  "account.staff": "Open the {role} dashboard",
 
   // Profile photo
   "profile.title": "Profile photo",
@@ -670,6 +671,19 @@ export const en = {
   "app.android2": "Tap Install app or Add to Home screen, then Install.",
   "app.phoneWords": "Your phone may show these buttons in its own language.",
   "app.gotIt": "Got it",
+
+  // Staff dashboards and groups stopped by staff, 26 Dec 2026
+  "dash.headTitle": "Group head dashboard",
+  "dash.memberTitle": "Member dashboard",
+  "group.code": "Group code: {code}. Give this to Qaaraan Pay support if you need help.",
+  "stop.label": "Stopped",
+  "stop.groupSuspended": "Qaaraan Pay has suspended this group for now. Nobody in the group can open it. The records are kept.",
+  "stop.groupRemoved": "Qaaraan Pay has removed this group. Nobody in the group can open it. The records are kept.",
+  "stop.memberSuspended": "Qaaraan Pay has suspended your place in this group for now. Your payments and records are kept.",
+  "stop.memberRemoved": "Qaaraan Pay has removed you from this group. Your past payments stay in the group's statement.",
+  "stop.reason": "Reason: {reason}",
+  "stop.contact": "If you think this is wrong, contact our support and give them this group code: {code}.",
+  "stop.memberTag": "Suspended by Qaaraan Pay",
 } as const;
 
 export type Key = keyof typeof en;

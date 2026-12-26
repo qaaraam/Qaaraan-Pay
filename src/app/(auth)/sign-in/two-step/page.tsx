@@ -78,7 +78,7 @@ export default function TwoStepPage() {
     sessionStorage.removeItem(TWO_STEP_METHODS_KEY);
     const saved = sessionStorage.getItem("qp-next") ?? "";
     sessionStorage.removeItem("qp-next");
-    router.replace(saved.startsWith("/") && !saved.startsWith("//") && !saved.startsWith("/\\") ? saved : "/account");
+    router.replace(saved.startsWith("/") && !saved.startsWith("//") && !saved.startsWith("/\\") ? saved : "/start");
     router.refresh();
   }
 

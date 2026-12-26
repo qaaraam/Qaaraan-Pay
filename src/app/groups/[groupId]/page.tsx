@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
 import { Alert, Avatar } from "@/components/ui";
-import { activeInvite, loadGroup, pausedIn } from "@/lib/groups";
+import { activeInvite, groupCode, loadGroup, pausedIn, stoppedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
 import { PayButton } from "../billing-forms";
+import { OPERATOR } from "@/lib/legal";
 import { siteUrl } from "@/lib/site-url";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
@@ -29,6 +30,22 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const paid = typeof paidParam === "string" ? paidParam : undefined;
   const loaded = await loadGroup(viewer, groupId);
   if (!loaded) {
+    const stopped = await stoppedIn(viewer, groupId);
+    if (stopped) {
+      return (
+        <section className="grid gap-4 rounded-3xl border-2 border-bad bg-white p-6">
+          <h1 className="text-3xl font-bold break-words">{stopped.name}</h1>
+          <p className="text-lg">{t(`stop.${stopped.stop}`)}</p>
+          {stopped.reason && <p className="rounded-xl bg-bad-soft p-3 text-bad break-words">{t("stop.reason", { reason: stopped.reason })}</p>}
+          <p>{t("stop.contact", { code: stopped.code })}</p>
+          {OPERATOR.email && (
+            <a href={`mailto:${OPERATOR.email}`} className="inline-flex min-h-11 items-center font-semibold underline">
+              {OPERATOR.email}
+            </a>
+          )}
+        </section>
+      );
+    }
     const paused = await pausedIn(viewer, groupId);
     if (!paused) notFound();
     return (
@@ -144,6 +161,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                       {m.userId === viewer.id && <span className="font-normal text-mute"> {t("group.you")}</span>}
                     </p>
                     <p className="text-sm text-mute">{t("group.joined", { role: roleName(m.role), date: day(m.joinedAt) })}</p>
+                    {isOdayga && m.suspended && <p className="text-sm font-semibold text-bad">{t("stop.memberTag")}</p>}
                   </div>
                   {isOdayga && m.role === "MEMBER" && (
                     <div className="col-span-2">
@@ -167,6 +185,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       {view === "details" && (
         <section className="grid gap-3 rounded-3xl border border-line p-6">
           <h2 className="text-xl font-bold">{t("group.detailsTitle")}</h2>
+          <p className="text-mute">{t("group.code", { code: groupCode(group.id) })}</p>
           <GroupDetailsForm
             groupId={group.id}
             initial={{ name: group.name, purpose: group.purpose, goal: group.goalPence ? (group.goalPence / 100).toFixed(2) : "" }}
