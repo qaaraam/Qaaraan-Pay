@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { PublicHeader } from "@/components/public-nav";
 import { CtaBand, PageHero } from "@/components/public-sections";
 import { getT } from "@/i18n/server";
+import { publicPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("about.title") };
+  return publicPageMetadata("/about");
 }
 
 export default async function AboutPage() {

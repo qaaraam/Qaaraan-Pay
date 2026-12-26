@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { LegalPage, Missing } from "@/components/legal";
 import { OPERATOR } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export async function generateMetadata(): Promise<Metadata> {
+  return publicPageMetadata("/privacy");
+}
 
 export default function PrivacyPage() {
   const who = OPERATOR.name ?? <Missing>business name to be added</Missing>;

@@ -211,7 +211,22 @@ None yet.
 - **Pictures are not accepted as bank statements** (Dahir, 23 Dec 2026): only PDF, Excel and CSV, one file at a time. Proof of payment still takes a photo or PDF. The picture reading stays for PDFs whose pages are only scanned pictures (`src/lib/photo-clean.ts`, `statement-reader.ts`): each page is evened out, made level and turned upright, then read up to 5 times prepared in different ways, stopping as soon as the payments add up to the bank's balance. `bestOf` in `bank-text.ts` puts readings together, and only uses lines that were read and that add up between two bank balances.
 - Excel (`src/lib/excel.ts`, package `read-excel-file`, free): turned into CSV in the browser, then goes in like a CSV with no check screen. The sheet with the most payments is used. Old `.xls` files and files with a password are refused with a message.
 
+## Search engines (built 26 Dec 2026)
+- `src/lib/seo.ts`: the public pages (home, about, privacy, terms), their titles and descriptions, `robots.txt` (`src/app/robots.ts`), `sitemap.xml` (`src/app/sitemap.ts`), the main address `https://www.qaaraanpay.com` (canonical on each public page), business details (schema.org JSON-LD on the home page, facts only from `legal.ts`), and the share picture (`src/app/opengraph-image.tsx`). `public/llms.txt` for AI tools (optional; Google does not use it).
+- **Hidden from Google until test mode is off.** The public pages may be listed only when `QP_SKIP_EMAIL_VERIFICATION` is not `1`, `QP_HIDE_FROM_SEARCH` is not `1`, and the page is opened on www.qaaraanpay.com. Until then every page says noindex and robots.txt says `Disallow: /`. `/api/health` shows `searchEnginesAllowed`. qaaraan-pay.vercel.app and preview links are never listed.
+- Every other page (sign-in, sign-up, account, groups, staff, join) stays noindex.
+- After test mode is off: Dahir verifies the site in Google Search Console (DNS record in Cloudflare), sends `https://www.qaaraanpay.com/sitemap.xml`, then imports it into Bing Webmaster Tools.
+- Audit and report: `docs/seo/2026-12-26/` (made with the Midnimo `/seo` skill).
+
+## Logic Claude decided for search engines, 26 Dec 2026 (change any of these)
+- Hidden until test mode is off, because the orange "Test version" banner would show on Google. Dahir chose this ("Make the fixes").
+- Google gets the English pages only: Somali uses the same addresses.
+- The old vercel.app address is not redirected (the Stripe webhook and sign-in may still use it); it is hidden from Google and points to www as the main address instead.
+- Four new home page questions (`land.q5` to `land.q8`) are English in `so.ts` until approved.
+- No reviews, ratings or founding year in the business details until real ones exist.
+
 ## Change log
+- 26 Dec 2026: Dahir: SEO, AEO and GEO for qaaraanpay.com. Read-only check with the Midnimo `/seo` skill found every page set to noindex, no sitemap or robots.txt, no main address, one description for every page, no schema and no share picture. All fixed (see "Search engines"), hidden until test mode is off. 149 tests pass.
 - 24 Dec 2026: Dahir: a page to test emails on the live site. `/staff/email-test` (Staff menu, "Test email"; `src/lib/email-test.ts`) shows whether RESEND_API_KEY and EMAIL_FROM are set and sends one test email. Claude decided: any staff role can use it; it sends only to the signed-in person's own address, at most once a minute, and each send is in the access log (`staff.sent_test_email`). English only, like the other staff screens.
 - 24 Dec 2026: Dahir: contact email domain changed from qaaraan-pay.com (not bought) to qaaraanpay.com (no hyphen). `src/lib/legal.ts` now has `support@qaaraanpay.com` and `info@qaaraanpay.com`. Still needed before these go live: the domain itself working and receiving mail, and (if it's also meant to send mail, e.g. as `EMAIL_FROM`) verified with Resend.
 - 23 Dec 2026: Dahir: "Proofs" taken off the phone bottom bar. The odayga's bar is Home, Statement, Group chat, Members. While a proof is waiting, a red "Proofs to check" button shows on Home, on phones too. Members keep "I paid in" on the bar.
