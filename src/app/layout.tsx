@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
+import { InstallBanner } from "@/components/install-app";
 import { SiteFooter } from "@/components/legal";
 import { PublicOnly } from "@/components/public-only";
 import { emailOff } from "@/lib/config";
@@ -19,6 +20,8 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: "%s · Qaaraan Pay" },
   description: "Save together. Everyone in the group sees every payment in and out.",
   robots: { index: false, follow: false },
+  // iPhone: open full screen from the home screen, with the name under the icon.
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b1f4d" };
@@ -30,6 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans text-base">
         <LangProvider lang={t.lang} dict={dictFor(t.lang)} somali={somaliOn()}>
           {emailOff && <p className="bg-coral px-4 py-1 text-center text-xs font-semibold text-ink sm:text-sm">{t("banner.testMode")}</p>}
+          <InstallBanner />
           {children}
           <PublicOnly>
             <SiteFooter />

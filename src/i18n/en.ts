@@ -652,6 +652,22 @@ export const en = {
   "chat.confirmRemove": "Remove this message? Everyone will see that the odayga removed it.",
   "chat.delete": "Delete",
   "chat.remove": "Remove",
+  // Phone app (progressive web app), 26 Dec 2026.
+  "app.bannerTitle": "Get the Qaaraan Pay app",
+  "app.bannerTitleShort": "Qaaraan Pay app",
+  "app.bannerText": "Free. Add it to your home screen.",
+  "app.install": "Install",
+  "app.howTo": "Show me how",
+  "app.notNow": "Not now",
+  "app.howTitle": "Add Qaaraan Pay to your home screen",
+  "app.ios1": "In Safari, tap the Share button at the bottom of the screen.",
+  "app.ios2": "Scroll down and tap Add to Home Screen.",
+  "app.ios3": "Leave Open as Web App switched on, then tap Add.",
+  "app.ios4": "Open Qaaraan Pay from your home screen and sign in once more.",
+  "app.android1": "Open your browser's menu (the three dots ⋮ at the top).",
+  "app.android2": "Tap Install app or Add to Home screen, then Install.",
+  "app.phoneWords": "Your phone may show these buttons in its own language.",
+  "app.gotIt": "Got it",
 } as const;
 
 export type Key = keyof typeof en;
