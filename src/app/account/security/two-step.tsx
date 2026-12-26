@@ -8,6 +8,10 @@ import { useT } from "@/i18n/client";
 
 type Setup = { qr: string; secret: string; backupCodes: string[] };
 
+/** True once exactly 6 numbers are typed (spaces are ignored). */
+const sixDigits = (value: string) => /^\d{6}$/.test(value.replace(/\s+/g, ""));
+
+
 export function TwoStep({ enabled, email, isOdayga, next }: { enabled: boolean; email: string; isOdayga: boolean; next: string }) {
   const router = useRouter();
   const t = useT();
@@ -15,6 +19,8 @@ export function TwoStep({ enabled, email, isOdayga, next }: { enabled: boolean; 
   // "choose": email codes (easiest) first; "app": the authenticator app; "emailSent": waiting for the email code.
   const [way, setWay] = useState<"choose" | "app" | "emailSent">("choose");
   const [note, setNote] = useState("");
+  // Switch on stays off until all 6 numbers are typed.
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [savedCodes, setSavedCodes] = useState(false);
@@ -135,8 +141,8 @@ export function TwoStep({ enabled, email, isOdayga, next }: { enabled: boolean; 
       {!enabled && !setup && way === "emailSent" && (
         <form onSubmit={confirmEmail} className="grid max-w-sm gap-3">
           <p>{t("twoStep.emailSent", { email })}</p>
-          <Field label={t("code.appLabel")} name="code" id="email-code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" />
-          <Button type="submit" disabled={busy}>
+          <Field label={t("code.appLabel")} name="code" id="email-code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Button type="submit" disabled={busy || !sixDigits(typed)}>
             {busy ? t("code.busy") : t("twoStep.switchOn")}
           </Button>
           <Button type="button" variant="plain" disabled={busy} onClick={() => void sendEmailCode(true)}>
@@ -186,8 +192,8 @@ export function TwoStep({ enabled, email, isOdayga, next }: { enabled: boolean; 
               <p>
                 <b>3.</b> {t("twoStep.step3")}
               </p>
-              <Field label={t("code.appLabel")} name="code" id="setup-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" />
-              <Button type="submit" disabled={busy || !savedCodes}>
+              <Field label={t("code.appLabel")} name="code" id="setup-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
+              <Button type="submit" disabled={busy || !savedCodes || !sixDigits(typed)}>
                 {busy ? t("code.busy") : t("twoStep.switchOn")}
               </Button>
             </form>

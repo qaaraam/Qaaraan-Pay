@@ -231,6 +231,7 @@ None yet.
 - Email codes: 6 digits, work 10 minutes, stored hashed, 5 tries. At most 5 code emails per 10 minutes per internet address. The email says nothing about the group.
 - Switching on by email needs the code typed back (proves the email arrives); no password needed to switch on, the password is still needed to switch off.
 - Anyone with two-step login on can also use an email code at sign-in, even if they set up the app.
+- The Continue (and Switch on) button stays greyed out until all 6 numbers are typed (Dahir, 26 Dec 2026).
 - Text message and WhatsApp codes are not built: they cost per message and need an account (Dahir's go first).
 - New lines (`code.*`, `twoStep.*`, `group.twoStepNeed`, changed `twoStep.text`) are English in `so.ts` until approved.
 

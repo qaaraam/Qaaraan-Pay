@@ -18,6 +18,10 @@ function hasAppIn(saved: string): boolean {
 
 const noSubscribe = () => () => {};
 
+/** True once exactly 6 numbers are typed (spaces are ignored). */
+const sixDigits = (value: string) => /^\d{6}$/.test(value.replace(/\s+/g, ""));
+
+
 export default function TwoStepPage() {
   const router = useRouter();
   const t = useT();
@@ -27,6 +31,8 @@ export default function TwoStepPage() {
   const [chosen, setMode] = useState<Mode | null>(null);
   const mode: Mode = chosen ?? (hasApp ? "app" : "email");
   const [trust, setTrust] = useState(true);
+  // Continue stays off until the whole code is typed (Dahir, 26 Dec 2026).
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,6 +83,7 @@ export default function TwoStepPage() {
   }
 
   function switchTo(next: Mode) {
+    setTyped("");
     setError("");
     setNote("");
     setMode(next);
@@ -100,6 +107,9 @@ export default function TwoStepPage() {
           autoComplete="one-time-code"
           inputMode={mode === "backup" ? "text" : "numeric"}
           pattern={mode === "backup" ? undefined : "[0-9 ]{6,7}"}
+          maxLength={mode === "backup" ? undefined : 7}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
         />
         <label className="flex items-start gap-3">
           <input type="checkbox" name="trust" className="mt-0.5 h-6 w-6 shrink-0 accent-deep" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
@@ -110,7 +120,7 @@ export default function TwoStepPage() {
         </label>
         {error && <Alert>{error}</Alert>}
         {note && <Alert tone="good">{note}</Alert>}
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || !(mode === "backup" ? typed.trim().length > 0 : sixDigits(typed))}>
           {busy ? t("code.busy") : t("code.continue")}
         </Button>
         {mode === "email" && (
