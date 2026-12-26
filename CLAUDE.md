@@ -263,6 +263,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: research how communities collect money (qaaraan, hagbad, appeals) for a use policy, "we correct later". `docs/reports/2026-12-26/Qaaraan-Pay-community-collections-research.pdf`: allowed and not-allowed uses suggested, 5 questions for Dahir. No policy written into the app yet.
 - 26 Dec 2026: Dahir: an iPhone 14 Pro Max showed Safari differently (older Safari, a row of buttons at the bottom). The iPhone steps in the app and the phone PDF now cover both: older iPhones go straight to Share; newer ones tap the address first. "Open as Web App" is marked as newer iPhones only.
 - 26 Dec 2026: Dahir and a colleague found Android easier (one Install button). Apple does not let a website show an install button on iPhone, so the iPhone guide now has a drawn picture for each step, with a blue ring where to tap, and the steps that worked on his iPhone. The same pictures are in the phone PDF guide.
 - 26 Dec 2026: Dahir put Qaaraan Pay on his iPhone. Safari's toolbar was shrunk and the arrow in the in-app guide is only a picture, so the working steps are: tap the address at the bottom, Share (or ⋯ then Share), Add to Home Screen (View More if hidden), Add. A PDF to send to people, English and Somali: `docs/reports/2026-12-26/Qaaraan-Pay-put-it-on-your-phone.pdf`.
