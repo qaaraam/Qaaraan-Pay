@@ -43,7 +43,7 @@ export const PUBLIC_PAGES = {
 export type PublicPath = keyof typeof PUBLIC_PAGES;
 
 /** The private parts of the site, kept out of robots.txt's allowed list. */
-const PRIVATE_PATHS = ["/account", "/groups", "/staff", "/join", "/api", "/closed", "/check-email", "/forgot-password", "/reset-password"];
+const PRIVATE_PATHS = ["/account", "/start", "/groups", "/staff", "/join", "/api", "/closed", "/check-email", "/forgot-password", "/reset-password"];
 
 export function searchOnBySettings() {
   return !emailOff && process.env.QP_HIDE_FROM_SEARCH !== "1";

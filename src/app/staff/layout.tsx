@@ -1,31 +1,24 @@
-import { SignedInShell } from "@/components/app-nav";
 import { requireStaff } from "@/lib/dal";
-import { can } from "@/lib/roles";
+import { allowed, roleName, type Permission } from "@/lib/roles";
+import { StaffShell, type StaffLink } from "./staff-shell";
+
+const LINKS: (StaffLink & { needs: Permission })[] = [
+  { section: "Overview", href: "/staff", label: "Home", icon: "home", needs: "staff.area" },
+  { section: "Overview", href: "/staff/money", label: "Money", icon: "money", needs: "money.view" },
+  { section: "Manage", href: "/staff/groups", label: "Groups", icon: "groups", needs: "groups.view" },
+  { section: "Manage", href: "/staff/accounts", label: "Accounts", icon: "accounts", needs: "accounts.list" },
+  { section: "Manage", href: "/staff/team", label: "Staff and roles", icon: "roles", needs: "staff.manage" },
+  { section: "Manage", href: "/staff/notice", label: "Send a notice", icon: "bell", needs: "notice.send" },
+  { section: "Checks", href: "/staff/audit", label: "Access log", icon: "log", needs: "audit.view" },
+  { section: "Checks", href: "/staff/email-test", label: "Test email", icon: "email", needs: "staff.area" },
+];
 
 export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
   const viewer = await requireStaff("staff.area");
+  const links = LINKS.filter((l) => allowed(viewer, l.needs)).map(({ section, href, label, icon }) => ({ section, href, label, icon }));
   return (
-    <SignedInShell viewer={viewer}>
-      <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-line pb-4">
-        <a href="/staff" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
-          Accounts
-        </a>
-        <a href="/staff/email-test" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
-          Test email
-        </a>
-        {can(viewer.role, "notice.send") && (
-          <a href="/staff/notice" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
-            Send a notice
-          </a>
-        )}
-        {can(viewer.role, "audit.view") && (
-          <a href="/staff/audit" className="rounded-lg px-3 py-2 font-semibold hover:bg-soft">
-            Access log
-          </a>
-        )}
-        <span className="ms-auto text-sm text-mute">Staff see accounts, security and payment status only. Group records and chat stay private.</span>
-      </div>
+    <StaffShell role={viewer.role} title={roleName(viewer)} email={viewer.email} links={links}>
       {children}
-    </SignedInShell>
+    </StaffShell>
   );
 }

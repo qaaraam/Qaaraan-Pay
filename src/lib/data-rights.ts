@@ -43,6 +43,7 @@ export async function exportMyData(viewer: Viewer) {
       joined: m.joinedAt.toISOString(),
       ended: m.endedAt?.toISOString() ?? null,
       reasonForRemoval: m.removedReasonEnc ? c.dec("removed-reason", m.removedReasonEnc) : null,
+      stoppedByQaaraanPay: m.suspendedAt || m.staffRemovedAt ? { since: (m.staffRemovedAt ?? m.suspendedAt)!.toISOString(), reason: m.staffReason } : null,
       monthlyPayment: { status: m.subscriptionStatus, paidUntil: day(m.paidUntil) },
       proofsYouSent: proofs.map((p) => ({
         sent: p.createdAt.toISOString(),
@@ -95,9 +96,10 @@ export const CLOSE_WORD = "CLOSE";
 /** What stops this person closing their account right now, or null if nothing does. */
 export async function closeBlocker(viewer: Viewer) {
   if (viewer.role !== "USER") return "Staff accounts are closed by the super admin. Ask them to change your role first.";
-  const run = await db.group.findUnique({ where: { odaygaId: viewer.id }, select: { id: true } });
+  const run = await db.group.findUnique({ where: { odaygaId: viewer.id }, select: { id: true, suspendedAt: true, removedAt: true } });
   if (run) {
     const others = await db.membership.count({ where: { groupId: run.id, status: "ACTIVE", userId: { not: viewer.id } } });
+    if (others && (run.suspendedAt || run.removedAt)) return "Qaaraan Pay has stopped the group you run. Contact support to close your account.";
     if (others) return "You run a group. Hand it over to another member first, from your group's page.";
   }
   return null;
@@ -144,6 +146,9 @@ export async function closeAccount(viewer: Viewer, input: { password: string; ty
           endedAt: m.endedAt ?? now,
           displayNameEnc: c.enc("display-name", "Former member"),
           removedReasonEnc: null,
+          // Nobody can bring a closed account back into a group.
+          staffRemovedAt: null,
+          staffReason: null,
           chatReadAt: null,
         },
       });

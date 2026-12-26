@@ -72,6 +72,22 @@ export async function noticePaymentFailed(membershipId: string) {
   });
 }
 
+/** Our staff stopped a group (told to its odayga) or one member (told to them), or switched it back on. */
+export async function noticeStaffAction(userId: string, groupId: string, about: "group" | "member", what: "suspend" | "remove" | "restore") {
+  const to = await emailOf(userId);
+  if (!to) return;
+  const thing = about === "group" ? "your savings group" : "your place in a savings group";
+  const did = { suspend: "suspended", remove: "removed", restore: "switched back on" }[what];
+  await sendNotice({
+    to,
+    subject: `Qaaraan Pay has ${did} ${thing}`,
+    text:
+      what === "restore"
+        ? `We have switched ${thing} back on. You can open it again:\n${groupLink(groupId)}${SIGN_OFF}`
+        : `We have ${did} ${thing}. The records are kept. Sign in to see the reason. If you think this is wrong, contact our support:\n${groupLink(groupId)}${SIGN_OFF}`,
+  });
+}
+
 // ---------- once a day ----------
 
 /** Reminders and chat summaries. Safe to run more than once a day: each email goes once. */
@@ -80,7 +96,8 @@ export async function runDailyEmails(now = new Date()) {
   if (!emailServiceOn() && process.env.NODE_ENV === "production") return { ...counts, skipped: "no email service" };
 
   const members = await db.membership.findMany({
-    where: { status: "ACTIVE" },
+    // Nobody is reminded about a group that our staff stopped: they cannot open it.
+    where: { status: "ACTIVE", suspendedAt: null, group: { suspendedAt: null, removedAt: null } },
     include: { group: { select: { freeUntil: true, feePaidAt: true } } },
   });
 

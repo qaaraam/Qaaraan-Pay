@@ -2,14 +2,14 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { billingOn } from "@/lib/billing";
-import { can } from "@/lib/roles";
+import { allowed } from "@/lib/roles";
 
 /**
  * Payment status for the staff screens. Reads only billing columns (dates and Stripe status),
  * never a group's name, members, money, proof or chat. Which group someone is in is not shown.
  */
 export async function billingStatus(viewer: Viewer, userIds: string[]) {
-  if (!can(viewer.role, "accounts.list") || !userIds.length) return new Map<string, string>();
+  if (!allowed(viewer, "accounts.list") || !userIds.length) return new Map<string, string>();
   const [groups, memberships, users] = await Promise.all([
     db.group.findMany({ where: { odaygaId: { in: userIds } }, select: { odaygaId: true, feePaidAt: true } }),
     db.membership.findMany({

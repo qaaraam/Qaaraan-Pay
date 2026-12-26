@@ -56,7 +56,8 @@ export default function PrivacyPage() {
       <h2>How we protect it</h2>
       <ul>
         <li>Each group&apos;s records are locked (encrypted) with that group&apos;s own key. Only members of the group can open them in the app.</li>
-        <li>Our staff cannot see group names, members, money, proofs or chat. They see only accounts, security and payment status.</li>
+        <li>Our staff cannot see group names, members, money, proofs or chat. They see only
+          accounts, security records and, for each group, a code, the group head&apos;s email and which of our fees are paid.</li>
         <li>Staff must use two-step login, and every staff action is recorded.</li>
         <li>Our emails never include your group&apos;s money, names or messages. They only tell you something happened and link to the app.</li>
       </ul>

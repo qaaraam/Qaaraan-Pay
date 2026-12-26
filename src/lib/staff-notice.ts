@@ -3,7 +3,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { phoneCount, pushOn, pushTo } from "@/lib/push";
-import { can } from "@/lib/roles";
+import { allowed } from "@/lib/roles";
 
 /**
  * A notification from Qaaraan Pay (super admin or admin) to the phone of everyone who switched
@@ -17,7 +17,7 @@ export async function noticeSetup() {
 }
 
 export async function sendNotice(viewer: Viewer, text: string, now = new Date()): Promise<NoticeResult> {
-  if (!can(viewer.role, "notice.send")) return { ok: false, message: "Not allowed." };
+  if (!allowed(viewer, "notice.send")) return { ok: false, message: "Not allowed." };
   if (!pushOn()) return { ok: false, message: "Notifications are not set up: VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are missing in Vercel." };
   const body = text.replace(/\s+/g, " ").trim();
   if (body.length < 5) return { ok: false, message: "Write a message of at least 5 characters." };

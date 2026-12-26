@@ -127,6 +127,7 @@ export const so: Dict = {
   "role.ADMIN": "Maamule",
   "role.SUPPORT": "Taageero",
   "role.USER": "Isticmaale",
+  "role.CUSTOM": "Shaqaale",
 
   // Home
   "home.title": "Wada kaydsada. Qof kasta wuxuu arkaa gini kasta.",
@@ -263,7 +264,7 @@ export const so: Dict = {
   "account.dataText": "Hel koobi wax kasta oo Qaaraan Pay kaa hayso, ama xir akoonkaaga.",
   "account.download": "Soo deji xogtayda",
   "account.close": "Xir akoonkayga",
-  "account.staff": "Fur shaashadaha shaqaalaha",
+  "account.staff": "Fur bogga maamulka: {role}",
 
   // Profile photo
   "profile.title": "Sawirka profile-kaaga",
@@ -693,4 +694,17 @@ export const so: Dict = {
   "notify.notSupported": "Browser-kan ma muujin karo ogeysiisyo.",
   "notify.failed": "Taasi ma shaqayn. Isku day mar kale.",
   "notify.banner": "Daar ogeysiisyada si aadan u seegin fariimaha odayga.",
+
+  // Staff dashboards and groups stopped by staff, 26 Dec 2026 (drafted; Dahir corrects later)
+  "dash.headTitle": "Bogga odayga",
+  "dash.memberTitle": "Bogga xubinta",
+  "group.code": "Koodhka kooxda: {code}. Sii taageerada Qaaraan Pay haddii aad caawimo u baahan tahay.",
+  "stop.label": "Waa la joojiyay",
+  "stop.groupSuspended": "Qaaraan Pay ayaa kooxdan hakisay hadda. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
+  "stop.groupRemoved": "Qaaraan Pay ayaa kooxdan ka saartay. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
+  "stop.memberSuspended": "Qaaraan Pay ayaa booskaaga kooxdan hakisay hadda. Lacagahaaga iyo diiwaankaaga waa la hayaa.",
+  "stop.memberRemoved": "Qaaraan Pay ayaa kaa saartay kooxdan. Lacagihii aad hore u bixisay waxay ku jirayaan kashfiga kooxda.",
+  "stop.reason": "Sababta: {reason}",
+  "stop.contact": "Haddii aad u malaynayso inay khalad tahay, la xiriir taageeradayada oo sii koodhka kooxda: {code}.",
+  "stop.memberTag": "Waxaa hakisay Qaaraan Pay",
 };

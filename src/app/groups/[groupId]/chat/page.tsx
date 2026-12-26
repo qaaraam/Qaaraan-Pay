@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { MAX_MESSAGE, canMessage, lastByChat, markRead, readChat, unreadByChat } from "@/lib/chat";
 import { requireViewer } from "@/lib/dal";
 import { loadGroup } from "@/lib/groups";
@@ -17,7 +17,8 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/gro
   const viewer = await requireViewer();
   const { groupId } = await params;
   const loaded = await loadGroup(viewer, groupId);
-  if (!loaded) notFound();
+  // The group page explains why (not paid, or stopped by staff), or says "not found".
+  if (!loaded) redirect(`/groups/${groupId}`);
   const asked = (await searchParams).to;
   // No choice yet: the list of chats. "everyone" is the group; otherwise one member.
   // A private chat with someone who is not here is "not found", never silently the group chat.
