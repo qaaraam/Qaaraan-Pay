@@ -9,7 +9,7 @@
 To update one: change its HTML, then run
 
 ```bash
-node scripts/make-report-pdf.mjs docs/reports/2026-12-26/html/google-search-report.html docs/reports/2026-12-26/Qaaraan-Pay-Google-search-report.pdf
+node scripts/make-report-pdf.cjs docs/reports/2026-12-26/html/google-search-report.html docs/reports/2026-12-26/Qaaraan-Pay-Google-search-report.pdf
 ```
 
 The SEO check behind the first report is in `docs/seo/2026-12-26/`.
