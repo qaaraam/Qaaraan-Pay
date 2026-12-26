@@ -27,8 +27,8 @@ async function textOf(bytes: Uint8Array) {
 
 beforeAll(async () => {
   const id = `report-${Date.now()}`;
-  const user = await db.user.create({ data: { id, name: "Hodan", email: `${id}@example.test`, emailVerified: true } });
-  viewer = { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: false };
+  const user = await db.user.create({ data: { id, name: "Hodan", email: `${id}@example.test`, emailVerified: true, twoFactorEnabled: true } });
+  viewer = { id: user.id, email: user.email, name: user.name, role: "USER", twoFactorEnabled: true };
   groupId = await createGroup(viewer, { name: "Report fund", purpose: "", goal: "" });
   await uploadStatement(viewer, groupId, {
     name: "a.csv",

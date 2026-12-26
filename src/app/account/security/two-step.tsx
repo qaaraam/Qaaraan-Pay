@@ -8,13 +8,53 @@ import { useT } from "@/i18n/client";
 
 type Setup = { qr: string; secret: string; backupCodes: string[] };
 
-export function TwoStep({ enabled }: { enabled: boolean }) {
+export function TwoStep({ enabled, email, isOdayga, next }: { enabled: boolean; email: string; isOdayga: boolean; next: string }) {
   const router = useRouter();
   const t = useT();
   const [setup, setSetup] = useState<Setup | null>(null);
+  // "choose": email codes (easiest) first; "app": the authenticator app; "emailSent": waiting for the email code.
+  const [way, setWay] = useState<"choose" | "app" | "emailSent">("choose");
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [savedCodes, setSavedCodes] = useState(false);
+
+  function done() {
+    setSetup(null);
+    setWay("choose");
+    if (next) router.replace(next);
+    router.refresh();
+  }
+
+  // Email codes: send one, and two-step login is on once that code is typed back.
+  async function sendEmailCode(again: boolean) {
+    setBusy(true);
+    setError("");
+    setNote("");
+    const { error } = await authClient.twoFactor.sendOtp({});
+    setBusy(false);
+    if (error) {
+      setError(error.status === 429 ? t("code.errTooMany") : t("code.errSend"));
+      return;
+    }
+    setWay("emailSent");
+    if (again) setNote(t("code.sent"));
+  }
+
+  async function confirmEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get("code") ?? "").replace(/\s+/g, "");
+    setBusy(true);
+    setError("");
+    setNote("");
+    const { error } = await authClient.twoFactor.verifyOtp({ code });
+    setBusy(false);
+    if (error) {
+      setError(error.status === 429 ? t("code.errTooMany") : t("code.errWrong"));
+      return;
+    }
+    done();
+  }
 
   async function start(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,8 +82,7 @@ export function TwoStep({ enabled }: { enabled: boolean }) {
       setError(t("twoStep.errCode"));
       return;
     }
-    setSetup(null);
-    router.refresh();
+    done();
   }
 
   async function turnOff(event: React.FormEvent<HTMLFormElement>) {
@@ -70,6 +109,7 @@ export function TwoStep({ enabled }: { enabled: boolean }) {
       {enabled && !setup && (
         <>
           <Alert tone="good">{t("twoStep.isOn")}</Alert>
+          {isOdayga && <p className="text-sm text-mute">{t("twoStep.odaygaOff")}</p>}
           <form onSubmit={turnOff} className="grid max-w-sm gap-3">
             <Field label={t("twoStep.offPassword")} name="password" id="off-password" type="password" required autoComplete="current-password" />
             <Button type="submit" variant="plain" disabled={busy}>
@@ -79,11 +119,40 @@ export function TwoStep({ enabled }: { enabled: boolean }) {
         </>
       )}
 
-      {!enabled && !setup && (
+      {!enabled && !setup && isOdayga && <Alert tone="info">{t("twoStep.odaygaNote")}</Alert>}
+
+      {!enabled && !setup && way === "choose" && (
+        <div className="grid max-w-sm gap-3">
+          <Button type="button" disabled={busy} onClick={() => void sendEmailCode(false)}>
+            {busy ? t("code.sending") : t("twoStep.chooseEmail")}
+          </Button>
+          <Button type="button" variant="plain" onClick={() => { setError(""); setWay("app"); }}>
+            {t("twoStep.chooseApp")}
+          </Button>
+        </div>
+      )}
+
+      {!enabled && !setup && way === "emailSent" && (
+        <form onSubmit={confirmEmail} className="grid max-w-sm gap-3">
+          <p>{t("twoStep.emailSent", { email })}</p>
+          <Field label={t("code.appLabel")} name="code" id="email-code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" />
+          <Button type="submit" disabled={busy}>
+            {busy ? t("code.busy") : t("twoStep.switchOn")}
+          </Button>
+          <Button type="button" variant="plain" disabled={busy} onClick={() => void sendEmailCode(true)}>
+            {t("code.sendAgain")}
+          </Button>
+        </form>
+      )}
+
+      {!enabled && !setup && way === "app" && (
         <form onSubmit={start} className="grid max-w-sm gap-3">
           <Field label={t("common.yourPassword")} name="password" id="on-password" type="password" required autoComplete="current-password" />
           <Button type="submit" disabled={busy}>
             {busy ? t("twoStep.starting") : t("twoStep.turnOn")}
+          </Button>
+          <Button type="button" variant="plain" onClick={() => { setError(""); setWay("choose"); }}>
+            {t("twoStep.useEmail")}
           </Button>
         </form>
       )}
@@ -127,6 +196,7 @@ export function TwoStep({ enabled }: { enabled: boolean }) {
       )}
 
       {error && <Alert>{error}</Alert>}
+      {note && <Alert tone="good">{note}</Alert>}
     </section>
   );
 }

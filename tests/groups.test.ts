@@ -53,7 +53,11 @@ describe("money", () => {
 });
 
 describe("opening a group", () => {
-  it("does not need two-step login", async () => {
+  it("needs two-step login (the odayga must have it, 26 Dec 2026)", async () => {
+    await expect(createGroup(musa, { name: "Musa fund", purpose: "", goal: "" })).rejects.toThrow(
+      "Switch on two-step login before you open a group.",
+    );
+    await db.user.update({ where: { id: musa.id }, data: { twoFactorEnabled: true } });
     const id = await createGroup(musa, { name: "Musa fund", purpose: "", goal: "" });
     expect(await loadGroup(musa, id)).not.toBeNull();
   });

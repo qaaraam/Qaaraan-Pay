@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireViewer } from "@/lib/dal";
-import { Avatar } from "@/components/ui";
+import { Alert, Avatar } from "@/components/ui";
 import { activeInvite, loadGroup, pausedIn } from "@/lib/groups";
 import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
@@ -58,6 +58,15 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             ← {view === "statement" && query.s ? t("stmt.back") : group.name}
           </Link>
         </div>
+      )}
+
+      {isOdayga && !viewer.twoFactorEnabled && (
+        <Alert>
+          {t("group.twoStepNeed")}{" "}
+          <Link href={`/account/security?next=/groups/${group.id}`} className="font-semibold underline">
+            {t("group.openSecurity")}
+          </Link>
+        </Alert>
       )}
 
       {view === "home" && (
