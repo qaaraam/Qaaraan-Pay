@@ -12,7 +12,7 @@ First the website, which works well on phones and can be added to the home scree
 - **Members:** the group's **first month is free**. After that, each member pays **£1 a month** through Stripe.
 - **Proof:** members add money only by sending proof. The odayga accepts or rejects it, and **must write a reason when rejecting**.
 - **Statements:** the odayga uploads bank statements, which add or take away money.
-- **Privacy, Level 1:** group data is encrypted, and only that group's members can open it. Staff never see balances, names, proof or messages. Every access is logged.
+- **Privacy, Level 1:** group data is encrypted, and only that group's members can open it. Staff never see balances, proof or messages. The super admin can see group and member names (Dahir, 26 Dec 2026). Every access is logged.
 - **Chat:** one **group chat** per group.
 - **Platform roles:** super admin, admin and support.
 - **Decide simple logic questions without asking.** They are listed below so Dahir can see them.
@@ -42,8 +42,8 @@ First the website, which works well on phones and can be added to the home scree
 ## Who can do what
 | Role | Can | Can never |
 |---|---|---|
-| **Super admin** (Dahir) | Manage staff and make roles; suspend or remove groups and members; see fees paid; see accounts, billing, payments and the access log; lock an account | See group data: balances, names inside groups, proof, statements or chat |
-| **Admin** (staff) | Suspend groups and members; see fees paid; help with accounts and billing; refunds; lock an account | Same as above; manage staff |
+| **Super admin** (Dahir) | Manage staff and make roles; suspend or remove groups and members; see fees paid; see accounts, billing, payments and the access log; lock an account | See group data: balances, proof, statements or chat (names: yes, since 26 Dec 2026) |
+| **Admin** (staff) | Suspend groups and members; see fees paid; help with accounts and billing; refunds; lock an account | See names inside groups or any group data; manage staff |
 | **Support** (staff) | Read help requests; see account and billing status; send password-reset links | Same as above; refunds |
 | **Odayga** | Open the group (£10); invite by link; accept or reject proof; upload statements; correct entries; chat; remove members; hand over the group | Change bank dates or amounts; see other groups |
 | **Member** | Register by invite link; pay £1 a month; send proof; see balance and statement; chat | Change the balance; see other groups |

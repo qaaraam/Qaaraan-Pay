@@ -1,9 +1,12 @@
 import "server-only";
+import Stripe from "stripe";
 import { audit } from "@/lib/audit";
+import { eraseAccount } from "@/lib/data-rights";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { emailOff } from "@/lib/config";
 import { allowed, cleanPermissions, PLATFORM_ROLES, ROLE_LABEL, type PlatformRole, type RoleHolder } from "@/lib/roles";
+import { groupPlaces, leadsOthers } from "@/lib/staff-billing";
 
 /**
  * Staff tools. These return account and security facts only, never group data.
@@ -24,27 +27,62 @@ const ACCOUNT_FIELDS = {
   lockedReason: true,
 } as const;
 
-export async function listAccounts(viewer: Viewer, search: string, page: number, lockedOnly = false) {
+const OPEN = { NOT: { email: { endsWith: "@closed.invalid" } } };
+
+/** Which accounts to show: a built-in role, "custom:<id>" for one the super admin made, a place in a group, or locked. */
+export type AccountFilter = "all" | "super" | "admin" | "support" | "heads" | "members" | "locked" | `custom:${string}`;
+
+/** Every filter with how many accounts it holds. Closed accounts are in none of them. */
+async function accountFilters() {
+  const [{ heads, members }, roles, open] = await Promise.all([
+    groupPlaces(),
+    db.staffRole.findMany({ select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
+    db.user.findMany({ where: OPEN, select: { id: true, platformRole: true, staffRoleId: true, lockedAt: true } }),
+  ]);
+  // ponytail: reads every account's role each time; count in SQL past a few thousand accounts.
+  const pick = (id: AccountFilter, label: string, keep: (u: (typeof open)[number]) => boolean) => {
+    const ids = open.filter(keep).map((u) => u.id);
+    return { id, label, ids, count: ids.length };
+  };
+  return {
+    heads,
+    members,
+    list: [
+      pick("all", "All", () => true),
+      pick("super", ROLE_LABEL.SUPER_ADMIN, (u) => u.platformRole === "SUPER_ADMIN"),
+      pick("admin", ROLE_LABEL.ADMIN, (u) => u.platformRole === "ADMIN"),
+      pick("support", ROLE_LABEL.SUPPORT, (u) => u.platformRole === "SUPPORT"),
+      ...roles.map((r) => pick(`custom:${r.id}`, r.name, (u) => u.staffRoleId === r.id)),
+      pick("heads", "Group heads", (u) => heads.has(u.id)),
+      pick("members", "Members", (u) => members.has(u.id)),
+      pick("locked", "Locked", (u) => !!u.lockedAt),
+    ],
+  };
+}
+
+export async function listAccounts(viewer: Viewer, search: string, page: number, show = "all") {
   if (!allowed(viewer, "accounts.list")) throw new StaffError("Not allowed.");
   const take = 25;
+  const { heads, members, list } = await accountFilters();
+  const filter = list.find((f) => f.id === show) ?? list[0]!;
   const where = {
+    ...OPEN,
     ...(search ? { email: { contains: search, mode: "insensitive" as const } } : {}),
-    ...(lockedOnly ? { lockedAt: { not: null }, NOT: { email: { endsWith: "@closed.invalid" } } } : {}),
+    ...(filter.id === "all" ? {} : { id: { in: filter.ids } }),
   };
   const [rows, total] = await Promise.all([
     db.user.findMany({ where, select: ACCOUNT_FIELDS, orderBy: { createdAt: "desc" }, take, skip: (page - 1) * take }),
     db.user.count({ where }),
   ]);
-  await audit({ action: "staff.viewed_accounts", actorId: viewer.id, detail: { page, searched: !!search } });
-  return { rows, total, pages: Math.max(1, Math.ceil(total / take)) };
+  await audit({ action: "staff.viewed_accounts", actorId: viewer.id, detail: { page, filter: filter.label, searched: !!search } });
+  return { rows: rows.map((r) => ({ ...r, head: heads.has(r.id), member: members.has(r.id) })), filter: filter.id, filters: list.map(({ id, label, count }) => ({ id, label, count })), total, pages: Math.max(1, Math.ceil(total / take)) };
 }
 
 export async function accountTotals(viewer: Viewer) {
   if (!allowed(viewer, "accounts.list")) throw new StaffError("Not allowed.");
-  const open = { NOT: { email: { endsWith: "@closed.invalid" } } };
   const [all, locked, staff] = await Promise.all([
-    db.user.count({ where: open }),
-    db.user.count({ where: { ...open, lockedAt: { not: null } } }),
+    db.user.count({ where: OPEN }),
+    db.user.count({ where: { ...OPEN, lockedAt: { not: null } } }),
     db.user.count({ where: { platformRole: { not: "USER" } } }),
   ]);
   return { all, locked, staff };
@@ -77,6 +115,38 @@ export async function setLocked(viewer: Viewer, targetId: string, locked: boolea
     targetId,
     detail: locked ? { reason: reason.trim().slice(0, 200) } : undefined,
   });
+}
+
+export const DELETE_WORD = "DELETE";
+
+/** Staff, and yourself, are never deleted here: a staff role has to be taken away first. */
+export function canDelete(viewer: RoleHolder & { id: string }, target: { id: string; platformRole: PlatformRole }) {
+  return allowed(viewer, "accounts.delete") && viewer.id !== target.id && target.platformRole === "USER";
+}
+
+/**
+ * Deletes a person's account for good, the same way as when they close it themselves: their details,
+ * messages and proof photos go, their £1 a month stops, and their past payments stay in the group's
+ * statement as "Former member", so nobody's totals change.
+ */
+export async function deleteAccount(viewer: Viewer, targetId: string, input: { typed: string; reason: string }) {
+  const target = await db.user.findUnique({ where: { id: targetId }, select: { id: true, email: true, platformRole: true } });
+  if (!target || !canDelete(viewer, target) || target.email.endsWith("@closed.invalid")) throw new StaffError("You cannot delete this account.");
+  if (input.typed.trim().toUpperCase() !== DELETE_WORD) throw new StaffError(`Type ${DELETE_WORD} to confirm.`);
+  const reason = input.reason.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (reason.length < 5) throw new StaffError("Write a reason of at least 5 characters.");
+  if (await leadsOthers(targetId)) throw new StaffError("They run a group with other people in it. Open that group and make another member the group head first.");
+  try {
+    await eraseAccount(target, {
+      reason: "Deleted by Qaaraan Pay",
+      email: "Qaaraan Pay has closed your account and removed your personal details. Any £1 a month has stopped. Your past payments stay in your group's statement as \"Former member\", so the group's totals stay right.\n\nIf you think this is a mistake, reply to this email.\n\nQaaraan Pay",
+    });
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeError)) throw error;
+    console.error(`[stripe] staff delete failed: ${error.message}`);
+    throw new StaffError("Stripe did not answer, so the account is not deleted. Press the button again in a minute.");
+  }
+  await audit({ action: "staff.account_deleted", actorId: viewer.id, targetType: "user", targetId, detail: { reason } });
 }
 
 export function canChangeRole(viewer: RoleHolder & { id: string }, target: { id: string; platformRole: PlatformRole }) {

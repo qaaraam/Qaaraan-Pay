@@ -16,23 +16,23 @@ const BADGE: Record<PlatformRole, string> = {
   USER: "bg-soft text-ink",
 };
 
-export type StaffLink = { href: string; label: string; icon: IconName; section: string };
+export type StaffLink = { href: string; label: string; icon: IconName; section: string; /** Its short name in the bar at the bottom of a phone. */ bar?: string };
 
 /**
  * The staff screens' own frame: a white icon menu on the left (computers) or behind the Menu button
- * (phones and tablets). It never shows anyone's groups: those are in the ordinary, navy-blue app.
+ * (phones and tablets), where the main pages are in a bar at the bottom and the menu holds the rest. It never shows anyone's groups: those are in the ordinary, navy-blue app.
  */
 export function StaffShell({ role, title, email, links, children }: { role: PlatformRole; title: string; email: string; links: StaffLink[]; children: ReactNode }) {
   const path = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const on = (href: string) => (href === "/staff" ? path === href : path.startsWith(href));
-  const sections = [...new Set(links.map((l) => l.section))];
+  const bar = links.filter((l) => l.bar);
   const badge = <span className={`w-fit rounded-full px-3 py-1 text-sm font-bold ${BADGE[role]}`}>{title}</span>;
 
-  const menu = (
+  const menu = (links: StaffLink[]) => (
     <>
       <nav aria-label="Staff menu" className="grid gap-5">
-        {sections.map((section) => (
+        {[...new Set(links.map((l) => l.section))].map((section) => (
           <div key={section} className="grid gap-1">
             <p className="px-3 text-xs font-bold tracking-wide text-mute uppercase">{section}</p>
             {links.filter((l) => l.section === section).map((l) => (
@@ -79,7 +79,7 @@ export function StaffShell({ role, title, email, links, children }: { role: Plat
               <Icon name="close" />
             </button>
           </div>
-          {menu}
+          {menu(links.filter((l) => !l.bar))}
         </div>
       </dialog>
 
@@ -91,12 +91,21 @@ export function StaffShell({ role, title, email, links, children }: { role: Plat
             {badge}
           </span>
         </Link>
-        {menu}
+        {menu(links)}
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-x-clip px-4 pt-5 pb-12 sm:px-6 lg:px-8 lg:pt-8">
+      <main className="min-w-0 flex-1 overflow-x-clip px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
         <div className="mx-auto w-full max-w-7xl">{children}</div>
       </main>
+
+      <nav aria-label="Main pages" className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-white lg:hidden">
+        {bar.map((l) => (
+          <Link key={l.href} href={l.href} aria-current={on(l.href) ? "page" : undefined} className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${on(l.href) ? "text-brand" : "text-mute"}`}>
+            <span className={`grid h-7 w-12 place-items-center rounded-full ${on(l.href) ? "bg-soft" : ""}`}><Icon name={l.icon} className="size-6" /></span>
+            {l.bar}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

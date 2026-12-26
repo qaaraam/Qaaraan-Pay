@@ -26,7 +26,7 @@ export const StatePill = ({ state }: { state: GroupState }) =>
 export const PageHead = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => (
   <div className="flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0">
-      <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
       {text && <p className="mt-1 text-mute">{text}</p>}
     </div>
     {children}
@@ -58,7 +58,7 @@ export function Stat({ href, icon, label, value, note, alert }: { href?: string;
         <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${alert ? "bg-bad-soft text-bad" : "bg-soft text-brand"}`}><Icon name={icon} /></span>
         <span className="min-w-0 leading-tight">{label}</span>
       </span>
-      <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">{value}</span>
+      <span className="text-2xl font-extrabold tracking-tight sm:text-4xl">{value}</span>
       {note && <span className="text-sm text-mute">{note}</span>}
     </>
   );
@@ -69,7 +69,7 @@ export function Stat({ href, icon, label, value, note, alert }: { href?: string;
 export const Tabs = ({ items }: { items: { href: string; label: string; on: boolean }[] }) => (
   <nav aria-label="Show" className="flex flex-wrap gap-2">
     {items.map((i) => (
-      <Link key={i.href} href={i.href} aria-current={i.on ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-full px-4 font-semibold ${i.on ? "bg-ink text-white" : "border border-line bg-white hover:bg-soft"}`}>
+      <Link key={i.href} href={i.href} aria-current={i.on ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-semibold sm:min-h-11 sm:px-4 sm:text-base ${i.on ? "bg-ink text-white" : "border border-line bg-white hover:bg-soft"}`}>
         {i.label}
       </Link>
     ))}
@@ -90,8 +90,8 @@ export function Pager({ page, pages, href }: { page: number; pages: number; href
   );
 }
 
-export const SearchBox = ({ label, value, keep = {} }: { label: string; value: string; keep?: Record<string, string> }) => (
-  <form className="flex w-full gap-2 sm:w-auto" role="search">
+export const SearchBox = ({ label, value, keep = {}, to }: { label: string; value: string; keep?: Record<string, string>; to?: string }) => (
+  <form action={to} className="flex w-full min-w-0 gap-2 sm:w-auto" role="search">
     {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
     <input name="q" aria-label={label} defaultValue={value} placeholder={label} className="min-h-11 min-w-0 flex-1 rounded-full border border-mute/50 bg-white px-4 sm:w-72" />
     <button className="min-h-11 rounded-full bg-ink px-5 font-semibold text-white">Search</button>

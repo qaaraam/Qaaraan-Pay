@@ -4,16 +4,20 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/dal";
 import { allowed } from "@/lib/roles";
 import { staffGroup, type GroupState } from "@/lib/staff-groups";
-import { Card, day, Pill, StatePill } from "../../parts";
-import { HeadChangeButtons, MoveForm, NewHeadForm } from "../../staff-forms";
+import { Card, day, Empty, Pill, SearchBox, StatePill } from "../../parts";
+import { DeleteAccountForm, HeadChangeButtons, MoveForm, NewHeadForm } from "../../staff-forms";
 
 export const metadata: Metadata = { title: "Group" };
 
-export default async function StaffGroupPage({ params }: PageProps<"/staff/groups/[groupId]">) {
+export default async function StaffGroupPage({ params, searchParams }: PageProps<"/staff/groups/[groupId]">) {
   const viewer = await requireStaff("groups.view");
   const { groupId } = await params;
+  const { q } = await searchParams;
+  const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
   const group = await staffGroup(viewer, groupId);
   if (!group) notFound();
+  const members = group.members.filter((m) => `${m.name ?? ""} ${m.reference}`.toLowerCase().includes(search.toLowerCase()));
+  const names = allowed(viewer, "groups.names");
   const canSuspend = allowed(viewer, "groups.suspend");
   const canRemove = allowed(viewer, "groups.remove");
   const canHead = allowed(viewer, "groups.head");
@@ -29,18 +33,19 @@ export default async function StaffGroupPage({ params }: PageProps<"/staff/group
       <Link href="/staff/groups" className="inline-flex min-h-11 items-center font-semibold underline">← All groups</Link>
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-extrabold tracking-tight">Group {group.code}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{group.name ?? `Group ${group.code}`}</h1>
           <StatePill state={group.state} />
           <Pill tone={group.payment.tone}>{group.payment.text}</Pill>
         </div>
-        <dl className="grid gap-x-6 gap-y-2 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="grid gap-x-6 gap-y-2 grid-cols-1 min-[360px]:grid-cols-2 xl:grid-cols-4">
           {[
+            ...(group.name ? [["Group code", group.code]] : []),
             ["Group head", group.headEmail],
             ["Opened", day(group.opened)],
             ["£10 fee", group.fee],
             ["People", String(group.people)],
           ].map(([k, v]) => (
-            <div key={k}><dt className="text-sm text-mute">{k}</dt><dd className="font-semibold break-all">{v}</dd></div>
+            <div key={k} className="min-w-0"><dt className="text-sm text-mute">{k}</dt><dd className="font-semibold break-all">{v}</dd></div>
           ))}
         </dl>
         {group.since && <p className="rounded-xl bg-bad-soft p-3 text-bad">{group.state === "removed" ? "Removed" : "Suspended"} on {day(group.since)}. Reason: {group.reason}</p>}
@@ -54,24 +59,34 @@ export default async function StaffGroupPage({ params }: PageProps<"/staff/group
         {(canSuspend || canRemove) && <MoveForm groupId={group.id} what="group" can={buttons(group.state)} />}
       </Card>
 
-      <Card title="Members">
-        <p className="text-mute">Names are private to the group. Each member is shown by their payment reference, which they see in the app under &quot;I paid in&quot;.</p>
+      <Card title={`Members (${group.members.length})`}>
+        <SearchBox label={names ? "Name or reference" : "Payment reference"} value={search} />
+        {!names && <p className="text-sm text-mute">Members are shown by payment reference. Names are private to the group.</p>}
         <ul className="-mx-4 divide-y divide-line border-t border-line sm:-mx-5">
-          {group.members.map((m) => (
-            <li key={m.id} className="grid gap-3 px-4 py-3 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          {members.map((m) => (
+            <li key={m.id} className="grid gap-2 px-4 py-3 sm:px-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="me-auto">
-                  <span className="block font-bold">{m.reference}{m.head && " (group head)"}</span>
-                  <span className="block text-sm text-mute">Joined {day(m.joined)}</span>
+                  <span className="block font-bold">{m.name ?? m.reference}{m.head && " (group head)"}</span>
+                  <span className="block text-sm text-mute">{m.name && `${m.reference} · `}Joined {day(m.joined)}</span>
                 </span>
                 {m.state !== "removed" && <Pill tone={m.payment.tone}>{m.payment.text}</Pill>}
                 {m.state !== "open" && <StatePill state={m.state} />}
               </div>
-              {m.state !== "open" && <p className="text-sm text-bad lg:col-start-1">Reason: {m.reason}</p>}
-              {!m.head && group.state !== "removed" && (canSuspend || canRemove) && <MoveForm groupId={group.id} membershipId={m.id} what="member" can={buttons(m.state)} />}
-              {!m.head && m.state === "open" && group.state === "open" && !group.headChange && canHead && <div className="grid lg:col-span-2"><NewHeadForm groupId={group.id} membershipId={m.id} member={m.reference} /></div>}
+              {m.state !== "open" && <p className="text-sm text-bad">Reason: {m.reason}</p>}
+              {!m.head && ((group.state !== "removed" && (canSuspend || canRemove)) || canHead || m.userId) && (
+                <details>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line px-4 font-semibold hover:bg-soft">Manage</summary>
+                  <div className="mt-3 grid gap-3">
+                    {group.state !== "removed" && (canSuspend || canRemove) && <MoveForm groupId={group.id} membershipId={m.id} what="member" can={buttons(m.state)} />}
+                    {m.state === "open" && group.state === "open" && !group.headChange && canHead && <NewHeadForm groupId={group.id} membershipId={m.id} member={m.name ?? m.reference} />}
+                    {m.userId && <DeleteAccountForm userId={m.userId} who={m.name ? `${m.name} (${m.reference})` : m.reference} button="Delete account…" />}
+                  </div>
+                </details>
+              )}
             </li>
           ))}
+          {!members.length && <li><Empty>Nobody found.</Empty></li>}
         </ul>
       </Card>
     </div>

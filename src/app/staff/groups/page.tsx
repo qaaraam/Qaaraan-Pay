@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/dal";
+import { allowed } from "@/lib/roles";
 import { GROUP_FILTERS, listGroups, type GroupFilter } from "@/lib/staff-groups";
 import { GroupRows } from "../group-rows";
 import { Card, PageHead, Pager, SearchBox, Tabs } from "../parts";
@@ -19,8 +20,8 @@ export default async function StaffGroupsPage({ searchParams }: PageProps<"/staf
 
   return (
     <div className="grid gap-5">
-      <PageHead title="Groups" text="Tap a group to see who has paid, or to suspend or remove it.">
-        <SearchBox label="Group code or head's email" value={search} keep={{ show }} />
+      <PageHead title="Groups">
+        <SearchBox label={allowed(viewer, "groups.names") ? "Group or person" : "Group code or email"} value={search} keep={{ show }} />
       </PageHead>
       <Tabs items={GROUP_FILTERS.map((f) => ({ href: link(f), label: `${LABEL[f]} (${counts[f]})`, on: f === show }))} />
       <Card flush><GroupRows groups={rows} empty="No groups here." /></Card>
