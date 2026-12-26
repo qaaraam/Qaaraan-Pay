@@ -25,18 +25,26 @@ function Arrow({ x, y }: { x: number; y: number }) {
   );
 }
 
-/** Step 1: Safari's bar at the bottom, with only the address showing. */
+/** Step 1: the bottom of Safari. Older iPhones: a row of buttons. Newer iPhones: only the address. */
 export function PicAddressBar() {
   return (
-    <Frame label="Tap the address at the bottom of Safari">
-      <rect x="0" y="0" width="280" height="74" fill="#ffffff" />
-      <rect x="20" y="16" width="150" height="9" rx="4" fill="#dfe3ec" />
-      <rect x="20" y="32" width="220" height="9" rx="4" fill="#dfe3ec" />
-      <rect x="20" y="48" width="180" height="9" rx="4" fill="#dfe3ec" />
-      <rect x="0" y="74" width="280" height="46" fill="#f2f2f7" />
-      <rect x="70" y="84" width="140" height="26" rx="13" fill="#ffffff" stroke={RING} strokeWidth="3" />
-      <text x="140" y="101" textAnchor="middle" fontSize="12" fill="#111">🔒 qaaraanpay.com</text>
-      <Arrow x={140} y={80} />
+    <Frame label="Older iPhones show a row of buttons at the bottom; newer iPhones show only the address, so tap it">
+      <text x="72" y="20" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#555">Older iPhones</text>
+      <rect x="8" y="30" width="128" height="40" rx="8" fill="#ffffff" />
+      <rect x="18" y="40" width="108" height="20" rx="6" fill="#f2f2f7" />
+      <text x="72" y="54" textAnchor="middle" fontSize="9" fill="#111">qaaraanpay.com</text>
+      <rect x="8" y="76" width="128" height="34" rx="8" fill="#ffffff" stroke={RING} strokeWidth="3" />
+      <text x="22" y="98" fontSize="14" fill="#8e8e93">‹ ›</text>
+      <path d="M72 84v11M68 88l4-4 4 4M66 91h-1v9h14v-9h-1" fill="none" stroke="#111" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="96" y="98" fontSize="12" fill="#8e8e93">▢ ⧉</text>
+      <text x="140" y="68" textAnchor="middle" fontSize="11" fill="#555">or</text>
+      <text x="212" y="20" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#555">Newer iPhones</text>
+      <rect x="152" y="30" width="120" height="40" rx="8" fill="#ffffff" />
+      <rect x="164" y="40" width="96" height="8" rx="4" fill="#dfe3ec" />
+      <rect x="164" y="54" width="70" height="8" rx="4" fill="#dfe3ec" />
+      <rect x="158" y="80" width="108" height="26" rx="13" fill="#ffffff" stroke={RING} strokeWidth="3" />
+      <text x="212" y="97" textAnchor="middle" fontSize="10" fill="#111">🔒 qaaraanpay.com</text>
+      <Arrow x={212} y={78} />
     </Frame>
   );
 }
@@ -101,6 +109,7 @@ export function PicAdd() {
       <text x="74" y="61" fontSize="12" fill="#111">Qaaraan Pay</text>
       <rect x="34" y="82" width="212" height="1" fill="#e5e5ea" />
       <text x="34" y="103" fontSize="11" fill="#111">Open as Web App</text>
+      <text x="130" y="103" fontSize="9" fill="#8e8e93">(newer iPhones)</text>
       <rect x="208" y="90" width="36" height="20" rx="10" fill="#34c759" />
       <circle cx="234" cy="100" r="8" fill="#fff" />
     </Frame>
