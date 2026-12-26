@@ -13,7 +13,7 @@
     "test": "vitest run",
     "make-super-admin": "tsx scripts/make-super-admin.ts",
     "typecheck": "tsc --noEmit",
-    "vercel-build": "prisma generate && prisma migrate deploy && node scripts/copy-reader.mjs && next build",
+    "vercel-build": "prisma generate && (prisma migrate resolve --rolled-back 20261226200000_push_notifications || true) && prisma migrate deploy && node scripts/copy-reader.mjs && next build",
     "postinstall": "prisma generate && node scripts/copy-reader.mjs"
   },
   "dependencies": {

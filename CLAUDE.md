@@ -275,6 +275,7 @@ None yet.
 - Turning on: `src/components/notifications.tsx` on the Account page ("Notifications on this phone") and a slim reminder on the group's Home (× hides it 30 days); `src/app/account/push-actions.ts` saves or removes the phone. On iPhone only in the app added to the home screen (iOS 16.4+); in Safari it says to add the app first.
 - Group head: a chat message from the odayga to Everyone notifies every other active member; a private one notifies only that member (`pushFromOdayga` in `src/lib/chat.ts`). Text: `push.headToGroup` / `push.headToYou`, in the phone's language.
 - Staff: `/staff/notice` ("Send a notice" in the staff menu under Manage; permission `notice.send`: super admin, admin, and any role the super admin makes with it ticked), `src/lib/staff-notice.ts`: up to 200 characters to every phone with notifications on, not locked accounts; once every 5 minutes per sender; access log `staff.sent_notice` (count only, not the text).
+- `vercel-build` first clears a failed mark for `20261226200000_push_notifications` (a short-lived renamed copy of this migration that failed in a Vercel preview build on 26 Dec 2026, which stops `prisma migrate deploy` with P3009). Harmless when there is nothing to clear; can be removed once a deploy has passed.
 - Tests: `tests/push.test.ts` (push services stood in by a fake). A real phone receiving one can only be checked on the live site.
 
 ## Logic Claude decided for push notifications, 26 Dec 2026 (change any of these)
