@@ -70,6 +70,9 @@ export const SO_MESSAGES: Record<string, string> = {
   "You have already paid.": "Horay ayaad u bixisay.",
   "You have no payments yet.": "Weli lacag bixin ma lihid.",
   "No payments were found in this file.": "Faylkan lagama helin wax lacag bixin ah.",
+  "Choose what your message is about.": "Dooro waxa ay fariintaadu ku saabsan tahay.",
+  "Write a little more, so we understand.": "Wax yar oo dheeraad ah qor, si aan u fahanno.",
+  "You have sent many messages. Wait an hour, then send more.": "Fariimo badan ayaad dirtay. Saacad sug, kadibna dir kuwo kale.",
   "Staff accounts are closed by the super admin. Ask them to change your role first.":
     "Akoonnada shaqaalaha waxaa xira maamulaha sare. Marka hore ka codso inuu beddelo doorkaaga.",
   "You run a group. Hand it over to another member first, from your group's page.":

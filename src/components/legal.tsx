@@ -38,7 +38,7 @@ export async function SiteFooter() {
   const t = await getT();
   const columns = [
     [t("foot.explore"), [["/", t("nav.home")], ["/#features", t("land.features")], ["/#how", t("land.how")], ["/#price", t("land.pricing")], ["/about", t("footer.about")]]],
-    [t("foot.account"), [["/sign-up", t("common.createAccount")], ["/sign-in", t("common.signIn")], ["/#faq", t("land.faq")]]],
+    [t("foot.account"), [["/sign-up", t("common.createAccount")], ["/sign-in", t("common.signIn")], ["/help", t("nav.help")]]],
     [t("foot.policies"), [["/privacy", t("footer.privacy")], ["/terms", t("footer.terms")]]],
   ] as const;
   const link = "inline-flex min-h-9 items-center break-all hover:text-white hover:underline";

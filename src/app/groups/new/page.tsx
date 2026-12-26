@@ -32,7 +32,7 @@ export default async function NewGroupPage() {
         </Alert>
       ) : (
         <>
-          <Alert tone="info">{billingOn() ? t("newGroup.payNext") : t("newGroup.testFree")}</Alert>
+          <Alert tone="info">{billingOn() ? t("newGroup.payNext") : t("newGroup.feeOff")}</Alert>
           <GroupDetailsForm />
         </>
       )}
