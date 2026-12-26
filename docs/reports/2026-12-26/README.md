@@ -20,3 +20,4 @@ The SEO check behind the first report is in `docs/seo/2026-12-26/`.
 - `Qaaraan-Pay-community-collections-research.pdf`: how communities collect money today (qaaraan, hagbad/ayuuto, appeals), UK rules, and a suggested list of allowed and not-allowed uses for the Qaaraan Pay use policy. First draft (from `html/community-collections-research.html`).
 - `Qaaraan-Pay-what-is-missing.pdf`: every role and page today, five things to fix before real groups join, missing permissions and pages, ideas, and a suggested order (from `html/what-is-missing.html`).
 - `Qaaraan-Pay-safety-fixes.pdf`: the four safety fixes, how to use them, and the steps for the daily email secret (from `html/safety-fixes.html`).
+- `Qaaraan-Pay-push-notifications.pdf`: phone app part 2, push notifications: what is built (group head messages, admin notices), how to switch them on with two keys in Vercel, and what was checked (from `html/push-notifications.html`, pictures in `html/img/push/`).

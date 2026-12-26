@@ -25,6 +25,7 @@ export type AuditAction =
   | "staff.unlocked_account"
   | "staff.changed_role"
   | "staff.sent_test_email"
+  | "staff.sent_notice"
   | "staff.role_created"
   | "staff.role_updated"
   | "staff.role_deleted"

@@ -671,6 +671,18 @@ export const en = {
   "app.android2": "Tap Install app or Add to Home screen, then Install.",
   "app.phoneWords": "Your phone may show these buttons in its own language.",
   "app.gotIt": "Got it",
+  "push.headToGroup": "The group head sent a message to the group.",
+  "push.headToYou": "The group head sent you a message.",
+  "notify.title": "Notifications on this phone",
+  "notify.text": "Get a notice when the group head writes to you or the group, and news from Qaaraan Pay. It never shows names, amounts or the message itself.",
+  "notify.on": "Turn on",
+  "notify.off": "Turn off",
+  "notify.isOn": "Notifications are on for this phone.",
+  "notify.blocked": "Notifications are blocked for Qaaraan Pay. Allow them in your phone's Settings, then try again.",
+  "notify.addFirst": "On iPhone, add Qaaraan Pay to your home screen first. Then open it from there and turn notifications on.",
+  "notify.notSupported": "This browser cannot show notifications.",
+  "notify.failed": "That did not work. Try again.",
+  "notify.banner": "Turn on notifications so you don't miss messages from the group head.",
 
   // Staff dashboards and groups stopped by staff, 26 Dec 2026
   "dash.headTitle": "Group head dashboard",

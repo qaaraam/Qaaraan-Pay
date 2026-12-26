@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { GroupError } from "@/lib/errors";
 import { loadGroup, type LoadedGroup } from "@/lib/groups";
+import { pushTo } from "@/lib/push";
+import { dictFor } from "@/i18n/server";
 
 /**
  * The group chat, and private messages between two members. Only active members (not paused) can
@@ -49,6 +51,28 @@ export async function postMessage(viewer: Viewer, groupId: string, text: string,
   }
   await db.message.create({ data: { groupId, membershipId: loaded.me.membershipId, replyToId: replyTo, toMembershipId: to, bodyEnc: loaded.cipher.enc("message", body) } });
   await markRead(loaded, to);
+  if (loaded.me.role === "ODAYGA") await pushFromOdayga(loaded, groupId, to);
+}
+
+/**
+ * A message from the group head goes to members' phones as a notification: to the whole group, or to
+ * the one member it was sent to. Like emails, it says only that the head wrote, never the text.
+ * Active members only (paused members are not in `members`). It never stops the message being sent.
+ */
+async function pushFromOdayga(loaded: LoadedGroup, groupId: string, to: string | null) {
+  const people = loaded.members.filter((m) => m.membershipId !== loaded.me.membershipId && (to === null || m.membershipId === to));
+  const url = `/groups/${groupId}/chat?to=${to === null ? "everyone" : loaded.me.membershipId}`;
+  try {
+    await pushTo(
+      people.map((m) => m.userId),
+      (lang) =>
+        to === null
+          ? { title: "Qaaraan Pay", body: dictFor(lang)["push.headToGroup"], url, tag: `chat-${groupId}` }
+          : { title: "Qaaraan Pay", body: dictFor(lang)["push.headToYou"], url, tag: `chat-${groupId}-me` },
+    );
+  } catch {
+    // A notice must never stop the message.
+  }
 }
 
 /** Another person who is in the group now. */

@@ -17,7 +17,7 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 
 - **Payments still off** (no Stripe keys), so the home price section says "This is a test version. Nothing is charged now." Dahir: reword later.
 - **Somali:** every screen is now in Somali. The 230 lines that were still English were drafted and switched on 26 Dec at Dahir's word ("approve, then we correct later"); his corrections go in as they come.
 - Reports, the **staff dashboard guide** and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
-- **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), the phone app as a progressive web app (plan in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`; Part 1 built, Part 2 push notifications next), check `QP_MASTER_KEY` is backed up.
+- **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), the phone app as a progressive web app (plan in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`; Parts 1 and 2 built; Part 2 needs the two VAPID keys in Vercel), check `QP_MASTER_KEY` is backed up.
 
 ## How Dahir works (read this first)
 - He talks by voice in plain English, often with a voice assistant alongside. "Qaran Bay", "Karan Bay" and similar mean Qaaraan Pay. Reply short and plain, with numbered steps and the exact button names.
@@ -269,6 +269,20 @@ None yet.
 - Terms and privacy wording updated for this (version 2026-12-26).
 - **Open question for Dahir:** should staff see the savings inside groups (today: no)?
 
+## Phone app, part 2: push notifications (built 26 Dec 2026)
+- `src/lib/push.ts` (package `web-push`, free): off unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (made once with `npx web-push generate-vapid-keys`; changing them means everyone turns notifications on again). Table `push_subscription` (one row per phone, with the language it was turned on in), migration `20261226190000_push_notifications`. A phone the push service reports gone (404/410) is deleted. `/api/health` shows `pushKeysSet`.
+- `public/sw.js` shows the notice and opens its link when tapped.
+- Turning on: `src/components/notifications.tsx` on the Account page ("Notifications on this phone") and a slim reminder on the group's Home (× hides it 30 days); `src/app/account/push-actions.ts` saves or removes the phone. On iPhone only in the app added to the home screen (iOS 16.4+); in Safari it says to add the app first.
+- Group head: a chat message from the odayga to Everyone notifies every other active member; a private one notifies only that member (`pushFromOdayga` in `src/lib/chat.ts`). Text: `push.headToGroup` / `push.headToYou`, in the phone's language.
+- Staff: `/staff/notice` ("Send a notice" in the staff menu under Manage; permission `notice.send`: super admin, admin, and any role the super admin makes with it ticked), `src/lib/staff-notice.ts`: up to 200 characters to every phone with notifications on, not locked accounts; once every 5 minutes per sender; access log `staff.sent_notice` (count only, not the text).
+- `vercel-build` first clears a failed mark for `20261226200000_push_notifications` (a short-lived renamed copy of this migration that failed in a Vercel preview build on 26 Dec 2026, which stops `prisma migrate deploy` with P3009). Harmless when there is nothing to clear; can be removed once a deploy has passed.
+- Tests: `tests/push.test.ts` (push services stood in by a fake). A real phone receiving one can only be checked on the live site.
+
+## Logic Claude decided for push notifications, 26 Dec 2026 (change any of these)
+- Like emails, a notice from a group never carries the message text, names or amounts (it shows on the lock screen); tapping opens the chat. Staff notices show the text staff wrote.
+- Only the group head's messages notify; ordinary members' messages do not. Paused members get none.
+- Dahir mentioned a third use on the call; not given yet.
+
 ## Search engines (built 26 Dec 2026)
 - `src/lib/seo.ts`: the public pages (home, about, privacy, terms), their titles and descriptions, `robots.txt` (`src/app/robots.ts`), `sitemap.xml` (`src/app/sitemap.ts`), the main address `https://www.qaaraanpay.com` (canonical on each public page), business details (schema.org JSON-LD on the home page, facts only from `legal.ts`), and the share picture (`src/app/opengraph-image.tsx`). `public/llms.txt` for AI tools (optional; Google does not use it).
 - **Hidden from Google until test mode is off.** The public pages may be listed only when `QP_SKIP_EMAIL_VERIFICATION` is not `1`, `QP_HIDE_FROM_SEARCH` is not `1`, and the page is opened on www.qaaraanpay.com. Until then every page says noindex and robots.txt says `Disallow: /`. `/api/health` shows `searchEnginesAllowed`. qaaraan-pay.vercel.app and preview links are never listed.
@@ -298,6 +312,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: push notifications for two uses: admin messages to everyone, and the group head's messages to the group or one person (see "Phone app, part 2"). Somali drafts for `push.*` and `notify.*` (approve-then-correct). 159 tests pass. Needs VAPID keys in Vercel. Report: `docs/reports/2026-12-26/Qaaraan-Pay-push-notifications.pdf`.
 - 26 Dec 2026: Dahir: someone suspended or locked is still charged £1 a month until removed or deleted. `moveMember` no longer pauses Stripe; terms, staff screens, the suspended member's page and both PDFs say so (one new Somali draft, `stop.stillPaying`).
 - 26 Dec 2026: Dahir: build fixes 1 to 4 from the review, without affecting anything else. See "Safety fixes". Migration `20261226190220_head_change`. All 171 earlier tests and 16 new ones pass; the journeys were tried in the browser on phone and computer sizes. Still for Dahir: add `CRON_SECRET` in Vercel.
 - 26 Dec 2026: Review of permissions, dashboards and pages (`docs/reports/2026-12-26/Qaaraan-Pay-what-is-missing.pdf`). Nothing built from it yet. Fix before Stripe or real groups: leaving, removal and hand-over do not cancel the member's Stripe subscription (and a paused member cannot leave); an accepted proof cannot be undone; nobody can take over from a head who disappears; staff do not need two-step login; `CRON_SECRET` is missing on the live site, so daily emails do not go out.

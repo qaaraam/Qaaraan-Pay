@@ -48,6 +48,7 @@ export async function GET(request: Request) {
       tables,
       emailServiceSet: !!process.env.RESEND_API_KEY,
       emailFromSet: !!process.env.EMAIL_FROM,
+      pushKeysSet: !!process.env.VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY,
       dailyJobSecretSet: !!process.env.CRON_SECRET,
       legalDetailsReady: legalDetailsReady(),
       emailOffTestMode: process.env.QP_SKIP_EMAIL_VERIFICATION === "1",

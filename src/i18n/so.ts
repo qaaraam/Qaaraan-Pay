@@ -682,6 +682,18 @@ export const so: Dict = {
   "app.android2": "Riix Install app ama Add to Home screen, kadibna Install.",
   "app.phoneWords": "Taleefankaagu badhamadan wuxuu ku qori karaa luqaddiisa.",
   "app.gotIt": "Waan fahmay",
+  "push.headToGroup": "Odayga ayaa fariin u diray kooxda.",
+  "push.headToYou": "Odayga ayaa fariin kuu diray.",
+  "notify.title": "Ogeysiisyada taleefankan",
+  "notify.text": "Hel ogeysiis marka odaygu kuu qoro adiga ama kooxda, iyo warka Qaaraan Pay. Weligiis ma muujiyo magacyo, lacag ama fariinta lafteeda.",
+  "notify.on": "Daar",
+  "notify.off": "Dami",
+  "notify.isOn": "Ogeysiisyadu way u daaran yihiin taleefankan.",
+  "notify.blocked": "Ogeysiisyada Qaaraan Pay waa la xiray. Ku oggolow Settings-ka taleefankaaga, kadibna isku day mar kale.",
+  "notify.addFirst": "iPhone-ka, marka hore Qaaraan Pay ku dar shaashadda hore. Kadib halkaas ka fur oo daar ogeysiisyada.",
+  "notify.notSupported": "Browser-kan ma muujin karo ogeysiisyo.",
+  "notify.failed": "Taasi ma shaqayn. Isku day mar kale.",
+  "notify.banner": "Daar ogeysiisyada si aadan u seegin fariimaha odayga.",
 
   // Staff dashboards and groups stopped by staff, 26 Dec 2026 (drafted; Dahir corrects later)
   "dash.headTitle": "Bogga odayga",
