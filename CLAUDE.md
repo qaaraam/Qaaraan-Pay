@@ -312,6 +312,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: push notifications work on his and a friend's older and newer iPhones. The phone PDF (`Qaaraan-Pay-put-it-on-your-phone.pdf`, now 6 pages) has a "Switch on notifications" page in English and Somali after the install steps, with pictures of the Account card and the group Home bar (made-up group). The Somali text is a draft (approve-then-correct).
 - 26 Dec 2026: Dahir: push notifications for two uses: admin messages to everyone, and the group head's messages to the group or one person (see "Phone app, part 2"). Somali drafts for `push.*` and `notify.*` (approve-then-correct). 159 tests pass. Needs VAPID keys in Vercel. Report: `docs/reports/2026-12-26/Qaaraan-Pay-push-notifications.pdf`.
 - 26 Dec 2026: Dahir: someone suspended or locked is still charged £1 a month until removed or deleted. `moveMember` no longer pauses Stripe; terms, staff screens, the suspended member's page and both PDFs say so (one new Somali draft, `stop.stillPaying`).
 - 26 Dec 2026: Dahir: build fixes 1 to 4 from the review, without affecting anything else. See "Safety fixes". Migration `20261226190220_head_change`. All 171 earlier tests and 16 new ones pass; the journeys were tried in the browser on phone and computer sizes. Still for Dahir: add `CRON_SECRET` in Vercel.
