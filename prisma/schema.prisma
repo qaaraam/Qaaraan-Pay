@@ -51,6 +51,7 @@ model User {
   accounts   Account[]
   twoFactors TwoFactor[]
   pushPhones PushSubscription[]
+  feedback   Feedback[]
 
   @@map("user")
 }
@@ -500,4 +501,29 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscription")
+}
+
+enum FeedbackKind {
+  PROBLEM
+  CONFUSING
+  IDEA
+  PRAISE
+}
+
+/// What a person sent from the feedback page. Staff read it, so people are asked not to put group data in it.
+/// Deleted when the person closes their account.
+model Feedback {
+  id        String       @id @default(uuid())
+  createdAt DateTime     @default(now())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      FeedbackKind
+  text      String
+  /// The page they came from, without the group's id. Empty when not known.
+  page      String       @default("")
+  doneAt    DateTime?
+
+  @@index([doneAt, createdAt])
+  @@index([userId])
+  @@map("feedback")
 }

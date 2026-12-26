@@ -154,6 +154,8 @@ export function Shell({
         <nav className="mt-auto grid gap-1 border-t border-white/20 pt-3">
           {groups.length > 1 && groups.map((g) => item(`/groups/${g.id}`, g.name, false))}
           {item("/", t("nav.website"), false)}
+          {item("/help", t("nav.help"), false)}
+          {item("/account/feedback", t("nav.feedback"), path === "/account/feedback")}
           {item("/account", t("nav.account"), path === "/account")}
           {item("/account/security", t("nav.security"), path === "/account/security")}
           {staff && item("/staff", t("nav.staff"), path.startsWith("/staff"))}
@@ -168,7 +170,16 @@ export function Shell({
           onTouchCancel={() => (touch.current = null)}
           aria-busy={moving}
           className={`mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-24 transition-opacity lg:px-8 lg:py-8 ${moving ? "opacity-40" : ""}`}
-        >{children}</main>
+        >
+          {children}
+          {/* Phones have no side menu. Not in the chat (its typing box is at the bottom) or on Account, which has its own buttons. */}
+          {!path.endsWith("/chat") && path !== "/account" && path !== "/account/feedback" && (
+            <nav className="mt-8 flex flex-wrap justify-center gap-x-6 text-mute lg:hidden">
+              <Link href="/help" className="inline-flex min-h-11 items-center underline">{t("nav.help")}</Link>
+              <Link href={`/account/feedback?from=${encodeURIComponent(path + (view ? `?view=${view}` : ""))}`} className="inline-flex min-h-11 items-center underline">{t("nav.feedback")}</Link>
+            </nav>
+          )}
+        </main>
       </div>
 
       {tabs.length > 1 && <nav aria-label={t("nav.menu")} className="fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-line bg-white shadow-[0_-8px_20px_-16px_rgba(11,31,77,0.5)] lg:hidden">

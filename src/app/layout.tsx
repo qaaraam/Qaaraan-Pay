@@ -13,7 +13,7 @@ import "./globals.css";
 const appFont = DM_Sans({ variable: "--font-app", subsets: ["latin"] });
 
 // Every page is hidden from search engines unless it says otherwise. Only the public pages
-// (home, about, privacy, terms) may be listed, through publicPageMetadata in src/lib/seo.ts.
+// (home, about, help, privacy, terms) may be listed, through publicPageMetadata in src/lib/seo.ts.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
