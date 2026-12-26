@@ -23,6 +23,7 @@ export type AuditAction =
   | "staff.viewed_audit_log"
   | "staff.locked_account"
   | "staff.unlocked_account"
+  | "staff.account_deleted"
   | "staff.changed_role"
   | "staff.sent_test_email"
   | "staff.role_created"

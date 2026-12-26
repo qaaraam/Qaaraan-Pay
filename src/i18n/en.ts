@@ -76,7 +76,7 @@ export const en = {
   "land.q1": "Does Qaaraan Pay hold our money?",
   "land.a1": "No. Members pay from their own bank app into the group's own account. The app only records and shows payments.",
   "land.q2": "Who can see our group?",
-  "land.a2": "Only the people in your group. Members see each other's names and amounts. Qaaraan Pay staff cannot open group records.",
+  "land.a2": "Only the people in your group. Members see each other's names and amounts. Qaaraan Pay staff cannot see your group's money, proofs or chat.",
   "land.q3": "Who can see my payment screenshot?",
   "land.a3": "Only you and the odayga.",
   "land.q4": "What if the numbers do not match the bank?",
@@ -128,7 +128,7 @@ export const en = {
   "home.lead":
     "Your group saves for one goal. Everyone sees the same statement: money in, money out and what is left. The money stays in your group's own bank account.",
   "home.privateTitle": "Private",
-  "home.privateText": "Only your group can open your group's records. Qaaraan Pay staff cannot.",
+  "home.privateText": "Only your group can open your group's money, proofs and chat. Qaaraan Pay staff cannot.",
   "home.honestTitle": "Honest",
   "home.honestText": "Payments are added from proof and bank statements. Every change is shown.",
   "home.safeTitle": "Safe sign-in",
@@ -155,7 +155,7 @@ export const en = {
     "The money never passes through Qaaraan Pay. It stays in your group's own bank account. Members send proof of payment, and the odayga uploads the bank statement; the two are matched automatically and shown to the whole group.",
   "about.privacyTitle": "Private by design",
   "about.privacyText":
-    "Each group's records are locked with their own encryption key. Only active members of a group can open its statement. Qaaraan Pay staff can see accounts and payment status, but never group names, members, money or chat.",
+    "Each group's records are locked with their own encryption key. Only active members of a group can open its statement. Qaaraan Pay staff can see accounts and payment status, and our management can see group and member names, but never a group's money, proofs or chat.",
   "about.whoTitle": "Who it is for",
   "about.whoText":
     "Any group saving for a shared goal: family contributions, a community project, a trip, an event, or a rotating savings group.",
@@ -676,6 +676,7 @@ export const en = {
   "dash.headTitle": "Group head dashboard",
   "dash.memberTitle": "Member dashboard",
   "group.code": "Group code: {code}. Give this to Qaaraan Pay support if you need help.",
+  "group.staffNote": "Qaaraan Pay's management can see this group's name and its members' names, so they can help you. They cannot see your money, proofs or chat.",
   "stop.label": "Stopped",
   "stop.groupSuspended": "Qaaraan Pay has suspended this group for now. Nobody in the group can open it. The records are kept.",
   "stop.groupRemoved": "Qaaraan Pay has removed this group. Nobody in the group can open it. The records are kept.",

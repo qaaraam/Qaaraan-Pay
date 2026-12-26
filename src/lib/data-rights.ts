@@ -113,9 +113,20 @@ export async function closeAccount(viewer: Viewer, input: { password: string; ty
   if (!account?.password || !(await verifyPassword({ hash: account.password, password: input.password }))) {
     throw new GroupError("That password is not right.");
   }
+  await eraseAccount(viewer, {
+    reason: "Closed by the person",
+    email: "Your account is closed and your personal details are removed. Your past payments stay in your group's statement as \"Former member\", so the group's totals stay right.\n\nIf you did not do this, reply to this email.\n\nQaaraan Pay",
+  });
+  await audit({ action: "account.closed", actorId: viewer.id });
+}
 
+/**
+ * Removes a person's account for good. The caller has already checked that this is allowed, and
+ * that any group they run has nobody else in it: such a group is deleted with them.
+ */
+export async function eraseAccount(person: { id: string; email: string }, words: { reason: string; email: string }) {
   // 1. Stop the £1 a month at Stripe, so nobody is charged after closing.
-  const memberships = await db.membership.findMany({ where: { userId: viewer.id }, include: { group: true } });
+  const memberships = await db.membership.findMany({ where: { userId: person.id }, include: { group: true } });
   if (billingOn()) {
     for (const m of memberships) {
       if (!m.subscriptionId || ["canceled", "incomplete_expired"].includes(m.subscriptionStatus ?? "")) continue;
@@ -125,16 +136,16 @@ export async function closeAccount(viewer: Viewer, input: { password: string; ty
 
   // 2. The goodbye email goes before the address is removed.
   await sendNotice({
-    to: viewer.email,
+    to: person.email,
     subject: "Your Qaaraan Pay account is closed",
-    text: "Your account is closed and your personal details are removed. Your past payments stay in your group's statement as \"Former member\", so the group's totals stay right.\n\nIf you did not do this, reply to this email.\n\nQaaraan Pay",
+    text: words.email,
   });
 
   const now = new Date();
   await db.$transaction(async (tx) => {
     for (const m of memberships) {
       // A group the person ran alone is closed with them: nobody else can see it.
-      if (m.group.odaygaId === viewer.id) {
+      if (m.group.odaygaId === person.id) {
         await tx.group.delete({ where: { id: m.groupId } });
         continue;
       }
@@ -168,23 +179,22 @@ export async function closeAccount(viewer: Viewer, input: { password: string; ty
         });
       }
     }
-    await tx.session.deleteMany({ where: { userId: viewer.id } });
-    await tx.account.deleteMany({ where: { userId: viewer.id } });
-    await tx.twoFactor.deleteMany({ where: { userId: viewer.id } });
-    await tx.emailSent.deleteMany({ where: { userId: viewer.id } });
+    await tx.session.deleteMany({ where: { userId: person.id } });
+    await tx.account.deleteMany({ where: { userId: person.id } });
+    await tx.twoFactor.deleteMany({ where: { userId: person.id } });
+    await tx.emailSent.deleteMany({ where: { userId: person.id } });
     await tx.user.update({
-      where: { id: viewer.id },
+      where: { id: person.id },
       data: {
         name: "Closed account",
-        email: `closed-${viewer.id}@closed.invalid`,
+        email: `closed-${person.id}@closed.invalid`,
         emailVerified: false,
         image: null,
         twoFactorEnabled: false,
         chatEmails: false,
         lockedAt: now,
-        lockedReason: "Closed by the person",
+        lockedReason: words.reason,
       },
     });
   });
-  await audit({ action: "account.closed", actorId: viewer.id });
 }

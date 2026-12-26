@@ -4,7 +4,7 @@ import { applySubscription, stripe } from "@/lib/billing";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { createGroup, createInvite, handOver, joinGroup, keepHead, leaveGroup, loadGroup, pausedIn, removeMember } from "@/lib/groups";
-import { decideProof, entryHistory, groupMoney, listProofs, memberReference, submitProof, undoProof, uploadStatement } from "@/lib/money";
+import { decideProof, entryHistory, groupMoney, listProofs, submitProof, undoProof, uploadStatement } from "@/lib/money";
 import { finishHeadChange, moveMember, staffGroup, startHeadChange, stopHeadChange } from "@/lib/staff-groups";
 
 const viewerNow = vi.hoisted(() => ({ session: null as unknown }));
@@ -176,7 +176,7 @@ describe("a new head when the head cannot be reached", () => {
   it("waits 7 days, tells the group, then changes the head", async () => {
     await startHeadChange(boss, groupId, aminaId, "Head has died");
     expect((await loadGroup(musa, groupId))!.takeover).toMatchObject({ name: "Amina" });
-    expect((await staffGroup(boss, groupId))!.headChange).toMatchObject({ member: memberReference(aminaId), ready: false });
+    expect((await staffGroup(boss, groupId))!.headChange).toMatchObject({ member: "Amina", ready: false });
     await expect(finishHeadChange(boss, groupId)).rejects.toThrow("to answer");
     await over();
     await finishHeadChange(boss, groupId);

@@ -161,6 +161,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
 
           <section className="grid gap-3 rounded-3xl border border-line p-4">
             <h2 className="text-lg font-bold">{t("group.membersTitle", { n: members.length })}</h2>
+            <p className="text-sm text-mute">{t("group.staffNote")}</p>
             <ul className="grid gap-2">
               {members.map((m) => (
                 <li key={m.membershipId} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl bg-soft p-3">

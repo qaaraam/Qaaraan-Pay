@@ -34,3 +34,17 @@ export async function billingStatus(viewer: Viewer, userIds: string[]) {
   }
   return out;
 }
+
+/** Who runs a group and who is a member of one, by account. Not which group. */
+export async function groupPlaces() {
+  const [groups, memberships] = await Promise.all([
+    db.group.findMany({ where: { removedAt: null }, select: { odaygaId: true } }),
+    db.membership.findMany({ where: { status: "ACTIVE", role: "MEMBER" }, select: { userId: true }, distinct: ["userId"] }),
+  ]);
+  return { heads: new Set(groups.map((g) => g.odaygaId)), members: new Set(memberships.map((m) => m.userId)) };
+}
+
+/** Does this person run a group that has other people in it? */
+export async function leadsOthers(userId: string) {
+  return (await db.membership.count({ where: { group: { odaygaId: userId }, status: "ACTIVE", userId: { not: userId } } })) > 0;
+}

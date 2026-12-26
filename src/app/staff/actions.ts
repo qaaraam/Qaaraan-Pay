@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
-import { StaffError, deleteCustomRole, giveRoleByEmail, saveCustomRole, setLocked, setRole } from "@/lib/staff";
+import { StaffError, deleteAccount, deleteCustomRole, giveRoleByEmail, saveCustomRole, setLocked, setRole } from "@/lib/staff";
 import { finishHeadChange, moveGroup, moveMember, startHeadChange, stopHeadChange } from "@/lib/staff-groups";
 import { sendTestEmail } from "@/lib/email-test";
 
@@ -43,6 +43,12 @@ async function run(work: () => Promise<unknown>, done: string): Promise<ActionRe
   return { ok: true, message: done };
 }
 const wrong: ActionResult = { ok: false, message: "Something is missing. Try again." };
+
+export async function deleteAccountAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("accounts.delete");
+  const input = z.object({ userId: z.string().min(1).max(100), typed: z.string().max(20), reason: z.string().max(200) }).safeParse(Object.fromEntries(form));
+  return input.success ? run(() => deleteAccount(viewer, input.data.userId, input.data), "Account deleted.") : wrong;
+}
 
 /** "ADMIN", "SUPPORT", "USER", or "custom:<id>" for a role the super admin made. */
 const roleChoice = z.union([z.enum(ASSIGNABLE_ROLES), z.string().regex(/^custom:[0-9a-f-]{36}$/)]);

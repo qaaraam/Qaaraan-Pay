@@ -9,18 +9,21 @@ import { memberReference } from "@/lib/money";
 import { noticeNewHead, noticeStaffAction } from "@/lib/notices";
 import { allowed } from "@/lib/roles";
 import { StaffError } from "@/lib/staff";
+import { groupNames } from "@/lib/staff-names";
 
 /**
  * Groups for the staff screens: who has paid Qaaraan Pay's fees, and suspending or removing.
- * Reads dates and Stripe status only. It never opens a group's name, members' names, savings,
- * proof or chat: a group is known by its code and its odayga's email, a member by the payment
- * reference they already see in the app. A test checks that no encrypted field is read here.
+ * Reads dates and Stripe status only. It never opens a group's savings, proof or chat: a group is
+ * known by its code and its odayga's email, a member by the payment reference they already see in
+ * the app. Names come from staff-names.ts, for staff with groups.names only. A test checks that no
+ * encrypted field is read here.
  */
 
 const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
 
 const MEMBER_FIELDS = {
   id: true,
+  userId: true,
   role: true,
   status: true,
   joinedAt: true,
@@ -97,13 +100,15 @@ function summary(g: Row) {
     fee: g.feePaidAt ? `£10 paid ${day(g.feePaidAt)}` : billing ? "£10 not paid" : "£10 not charged (payments are off)",
     feeOwed,
     people: active.length,
+    references: active.map((m) => memberReference(m.id)),
     paying,
     owing,
     unpaid: feeOwed || owing > 0,
     payment,
   };
 }
-export type GroupSummary = ReturnType<typeof summary> & { headEmail: string };
+/** `name` only for staff who may see names; `found` is who matched a search, when that was a member. */
+export type GroupSummary = ReturnType<typeof summary> & { headEmail: string; name?: string; found?: string };
 
 // ponytail: reads every group's billing dates each time; move the sums into SQL past a few thousand groups.
 async function allGroups(): Promise<GroupSummary[]> {
@@ -125,10 +130,19 @@ export async function listGroups(viewer: Viewer, search: string, filter: GroupFi
   if (!allowed(viewer, "groups.view")) throw new StaffError("Not allowed.");
   const take = 25;
   const q = search.toLowerCase();
-  const found = (await allGroups()).filter((g) => !q || g.headEmail.includes(q) || g.code.toLowerCase().includes(q));
+  const [all, names] = await Promise.all([allGroups(), groupNames(viewer)]);
+  const has = (text: string | undefined) => !!text && text.toLowerCase().includes(q);
+  const found = all.flatMap((group): GroupSummary[] => {
+    const n = names.get(group.id);
+    const g = { ...group, name: n?.group };
+    if (!q || has(g.name) || has(g.headEmail) || has(g.code)) return [g];
+    const people = [...(n?.members.values() ?? [])].filter(has);
+    const references = g.references.filter(has);
+    return people.length || references.length ? [{ ...g, found: [...people, ...references].slice(0, 3).join(", ") }] : [];
+  });
   const counts = Object.fromEntries(GROUP_FILTERS.map((f) => [f, found.filter(inFilter[f]).length])) as Record<GroupFilter, number>;
   const rows = found.filter(inFilter[filter]);
-  await audit({ action: "staff.viewed_groups", actorId: viewer.id, detail: { page, filter, searched: !!search } });
+  await audit({ action: "staff.viewed_groups", actorId: viewer.id, detail: { page, filter, searched: !!search, names: names.size > 0 } });
   return { rows: rows.slice((page - 1) * take, page * take), counts, pages: Math.max(1, Math.ceil(rows.length / take)) };
 }
 
@@ -138,6 +152,8 @@ export async function groupTotals(viewer: Viewer) {
   const groups = await allGroups();
   const count = (f: GroupFilter) => groups.filter(inFilter[f]).length;
   const live = groups.filter((g) => g.state === "open");
+  const late = live.filter((g) => g.unpaid).slice(0, 5);
+  const names = await groupNames(viewer, late.map((g) => g.id));
   const sum = (pick: (g: GroupSummary) => number) => live.reduce((n, g) => n + pick(g), 0);
   return {
     billing: billingOn(),
@@ -151,7 +167,7 @@ export async function groupTotals(viewer: Viewer) {
     owing: sum((g) => g.owing),
     /** The £10s not paid, and one £1 for each late member. */
     latePence: sum((g) => (g.feeOwed ? FEE_PENCE : 0) + g.owing * MONTHLY_PENCE),
-    toChase: live.filter((g) => g.unpaid).slice(0, 5),
+    toChase: late.map((g) => ({ ...g, name: names.get(g.id)?.group })),
   };
 }
 
@@ -160,16 +176,21 @@ export async function staffGroup(viewer: Viewer, groupId: string) {
   const g = await readGroup(groupId);
   if (!g) return null;
   const head = await db.user.findUnique({ where: { id: g.odaygaId }, select: { email: true } });
-  await audit({ action: "staff.viewed_groups", actorId: viewer.id, detail: { group: groupCode(groupId) } });
+  const names = (await groupNames(viewer, [groupId])).get(groupId);
+  await audit({ action: "staff.viewed_groups", actorId: viewer.id, detail: { group: groupCode(groupId), names: !!names } });
   return {
     ...summary(g),
+    name: names?.group,
     headEmail: head?.email ?? "",
-    headChange: g.newHeadId && g.newHeadFrom ? { member: memberReference(g.newHeadId), from: g.newHeadFrom, ready: g.newHeadFrom <= new Date() } : null,
+    headChange: g.newHeadId && g.newHeadFrom ? { member: names?.members.get(g.newHeadId) ?? memberReference(g.newHeadId), from: g.newHeadFrom, ready: g.newHeadFrom <= new Date() } : null,
     members: g.memberships
       .filter((m) => m.status === "ACTIVE" || m.staffRemovedAt)
       .map((m) => ({
         id: m.id,
+        /** Only for staff who may delete accounts: the page needs it for that button. */
+        userId: allowed(viewer, "accounts.delete") ? m.userId : null,
         reference: memberReference(m.id),
+        name: names?.members.get(m.id),
         head: m.role === "ODAYGA",
         joined: m.joinedAt,
         payment: memberPayment(m, g.freeUntil, billingOn()),

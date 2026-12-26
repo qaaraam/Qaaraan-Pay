@@ -59,6 +59,19 @@ describe("what staff see of a group", () => {
     expect(code).not.toMatch(/Enc\b|wrappedKey|cipher|db\.(message|proof|entry|statement|invite)\b/);
   });
 
+  it("shows names only with the permission to see them, and still nothing else", async () => {
+    const seen = JSON.stringify(await staffGroup(boss, groupId));
+    expect(seen).toMatch(/Secret Well Fund.*Amina.*Musa|Musa.*Amina/);
+    expect((await listGroups(boss, "secret well", "all", 1)).rows.map((g) => g.id)).toContain(groupId);
+    const byPerson = (await listGroups(boss, "amina", "all", 1)).rows.find((g) => g.id === groupId);
+    expect(byPerson).toMatchObject({ name: "Secret Well Fund", found: "Amina" });
+    expect((await listGroups(admin, "secret well", "all", 1)).rows).toHaveLength(0);
+    expect(JSON.stringify(await staffGroup(admin, groupId))).not.toMatch(/Secret Well|Amina|Musa/);
+    const code = readFileSync("src/lib/staff-names.ts", "utf8");
+    expect([...new Set(code.match(/\w+Enc\b/g))].sort()).toEqual(["displayNameEnc", "nameEnc"]);
+    expect(code).not.toMatch(/db\.(message|proof|entry|statement|invite)\b/);
+  });
+
   it("is not for ordinary users, even the group's own head", async () => {
     await expect(listGroups(head, "", "all", 1)).rejects.toThrow("Not allowed");
     await expect(staffGroup(head, groupId)).rejects.toThrow("Not allowed");

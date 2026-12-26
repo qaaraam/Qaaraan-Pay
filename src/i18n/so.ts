@@ -82,7 +82,7 @@ export const so: Dict = {
   "land.q1": "Qaaraan Pay ma hayaa lacagteenna?",
   "land.a1": "Maya. Xubnuhu waxay lacagta ka bixiyaan app-ka bangigooda, waxayna u diraan akoonka kooxda. App-ku wuxuu keliya diiwaangeliyaa oo muujiyaa lacag bixinta.",
   "land.q2": "Yaa arki kara kooxdeenna?",
-  "land.a2": "Dadka kooxdaada ku jira oo keliya. Xubnuhu waxay arkaan magacyada iyo lacagaha midba midka kale. Shaqaalaha Qaaraan Pay ma furi karaan diiwaanka kooxda.",
+  "land.a2": "Dadka kooxdaada ku jira oo keliya. Xubnuhu waxay arkaan magacyada iyo lacagaha midba midka kale. Shaqaalaha Qaaraan Pay ma arki karaan lacagta, caddaymaha ama chat-ka kooxdaada.",
   "land.q3": "Yaa arki kara sawirka lacag bixintayda?",
   "land.a3": "Adiga iyo odayga oo keliya.",
   "land.q4": "Maxaa dhacaya haddii tirooyinku aysan la mid ahayn bangiga?",
@@ -134,7 +134,7 @@ export const so: Dict = {
   "home.lead":
     "Kooxdiinnu waxay u kaydinaysaa hal hadaf. Qof kasta wuxuu arkaa isla kashfiga: lacagta soo gashay, lacagta baxday iyo inta hartay. Lacagtu waxay ku jirtaa akoonka bangiga ee kooxdiinna.",
   "home.privateTitle": "Qarsoodi",
-  "home.privateText": "Kooxdaada oo keliya ayaa furi karta diiwaanka kooxdaada. Shaqaalaha Qaaraan Pay ma furi karaan.",
+  "home.privateText": "Kooxdaada oo keliya ayaa furi karta lacagta, caddaymaha iyo chat-ka kooxdaada. Shaqaalaha Qaaraan Pay ma furi karaan.",
   "home.honestTitle": "Daacad",
   "home.honestText": "Lacag bixinta waxaa lagu daraa caddayn iyo kashfiga bangiga. Isbeddel kasta waa la muujiyaa.",
   "home.safeTitle": "Gelitaan ammaan ah",
@@ -162,7 +162,7 @@ export const so: Dict = {
     "Lacagtu weligeed kama gudbin Qaaraan Pay. Waxay ku sii jirtaa akoonka bangiga ee kooxda. Xubnuhu waxay soo dirsadaan caddayn lacag bixineed, odaygana wuxuu soo geliyaa kashfiga bangiga; labadaasna si toos ah ayaa loo isku dayaa oo loo muujiyaa kooxda oo dhan.",
   "about.privacyTitle": "Qarsoodi ahaan loo dhisay",
   "about.privacyText":
-    "Diiwaanka koox kasta waxaa ku xidhan furaha sirta ah ee gaarka u ah. Xubnaha firfircoon ee kooxda oo keliya ayaa furi kara kashfigeeda. Shaqaalaha Qaaraan Pay waxay arki karaan akoonnada iyo xaaladda lacag bixinta, laakiin weligood ma arki karaan magacyada kooxda, xubnaha, lacagta ama wada hadalka.",
+    "Diiwaanka koox kasta waxaa ku xidhan furaha sirta ah ee gaarka u ah. Xubnaha firfircoon ee kooxda oo keliya ayaa furi kara kashfigeeda. Shaqaalaha Qaaraan Pay waxay arki karaan akoonnada iyo xaaladda lacag bixinta, maamulkeennuna wuxuu arki karaa magacyada kooxaha iyo xubnaha, laakiin weligood ma arki karaan lacagta, caddaymaha ama chat-ka kooxda.",
   "about.whoTitle": "Yaa loogu talagalay",
   "about.whoText":
     "Koox kasta oo u kaydsanaysa hadaf wadaag ah: wax ka qayb qaadashada qoyska, mashruuc bulsheed, safar, munaasabad, ama koox kaydin oo wareeg ah.",
@@ -687,6 +687,7 @@ export const so: Dict = {
   "dash.headTitle": "Bogga odayga",
   "dash.memberTitle": "Bogga xubinta",
   "group.code": "Koodhka kooxda: {code}. Sii taageerada Qaaraan Pay haddii aad caawimo u baahan tahay.",
+  "group.staffNote": "Maamulka Qaaraan Pay wuxuu arki karaa magaca kooxdan iyo magacyada xubnaheeda, si uu idiin caawiyo. Ma arki karo lacagtiinna, caddaymihiinna ama chat-kiinna.",
   "stop.label": "Waa la joojiyay",
   "stop.groupSuspended": "Qaaraan Pay ayaa kooxdan hakisay hadda. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
   "stop.groupRemoved": "Qaaraan Pay ayaa kooxdan ka saartay. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",

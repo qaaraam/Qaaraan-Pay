@@ -5,7 +5,7 @@
 - Price: £10 once for the odayga (the person who opens the group), then £1 a month for each member after the first free month.
 - Languages: English and Somali.
 - Members pay from their own bank app into the group's own account. The odayga adds proof of payment and the bank statement (PDF, Excel or CSV), and the app shows every payment to the whole group.
-- Only the people in a group can see its records. Qaaraan Pay staff cannot open group records.
+- Only the people in a group can see its records. Qaaraan Pay staff cannot see a group's money, proofs or chat; its management can see group and member names.
 
 ## Pages
 

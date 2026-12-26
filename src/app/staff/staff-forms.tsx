@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
+import { deleteAccountAction, deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
 import { GRANTABLE, PERMISSION_TEXT, ROLE_LABEL } from "@/lib/roles";
 
 const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
@@ -44,6 +44,42 @@ export function LockForm({ userId, locked }: { userId: string; locked: boolean }
     <button type="button" className={`${small} border border-line hover:bg-soft`} onClick={() => setOpen(true)}>
       Lock…
     </button>
+  );
+}
+
+/** Deletes a person's account for good. The word has to be typed, so a tap by mistake does nothing. */
+export function DeleteAccountForm({ userId, who, button = "Delete…" }: { userId: string; who: string; button?: string }) {
+  const [state, action, pending] = useActionState(deleteAccountAction, null);
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button type="button" className={`${small} justify-self-start border border-bad text-bad hover:bg-bad-soft`} onClick={() => setOpen(true)}>
+        {button}
+      </button>
+    );
+  return (
+    <form action={action} className="grid w-full gap-3 rounded-xl border-2 border-bad p-4">
+      <input type="hidden" name="userId" value={userId} />
+      <p className="font-bold break-words">Delete the account of {who}?</p>
+      <p>This cannot be undone. Their name, email, login, messages and proof photos are removed, and any £1 a month stops. Their past payments stay in the group&apos;s statement as &quot;Former member&quot;. If they run a group with nobody else in it, that group is deleted too.</p>
+      <label className="font-semibold">
+        Reason (saved in the access log)
+        <input name="reason" required minLength={5} maxLength={200} className="mt-1 block min-h-11 w-full rounded-lg border border-mute/50 px-3 font-normal" />
+      </label>
+      <label className="font-semibold">
+        Type DELETE
+        <input name="typed" required autoComplete="off" autoCapitalize="characters" maxLength={20} className="mt-1 block min-h-11 w-full rounded-lg border border-mute/50 px-3 font-normal" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button className={`${small} bg-bad text-white`} disabled={pending}>
+          Delete for good
+        </button>
+        <button type="button" className={`${small} border border-line`} onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+      <Said state={state} />
+    </form>
   );
 }
 
