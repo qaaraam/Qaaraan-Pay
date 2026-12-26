@@ -42,6 +42,10 @@ export default function TermsPage() {
           whole group.
         </li>
         <li>The odayga can remove a member, with a reason, and can hand the group over to another member.</li>
+        <li>
+          If the odayga can no longer be reached, a member can ask us for a new one. We check, tell the odayga by email and show it to the whole
+          group. If the odayga does not answer within 7 days, we can make another member the odayga.
+        </li>
         <li>Members send proof of what they pay in and can see the full statement.</li>
         <li>
           <b>The group&apos;s bank statement is the true record.</b> Qaaraan Pay shows what the group adds. If the two disagree, the app shows a
@@ -63,7 +67,8 @@ export default function TermsPage() {
           If a monthly payment fails, you keep access for 7 days. After that, your access is paused until you pay. Your records are kept.
         </li>
         <li>
-          <b>Stopping:</b> you can stop the £1 a month any time from the app. It stops at the end of the month you have paid for. We do not
+          <b>Stopping:</b> you can stop the £1 a month any time from the app. It stops at the end of the month you have paid for. It also
+          stops by itself when you leave the group, are removed or become the odayga. We do not
           refund part of a month.
         </li>
         <li>

@@ -684,6 +684,7 @@ export const en = {
   "stop.reason": "Reason: {reason}",
   "stop.contact": "If you think this is wrong, contact our support and give them this group code: {code}.",
   "stop.memberTag": "Suspended by Qaaraan Pay",
+  "undo.done": "This proof was accepted by mistake and undone",
   "undo.button": "Undo: accepted by mistake",
   "undo.confirm": "Take this payment out of the balance? The proof goes back to Proofs to check. Everyone in the group sees that it was undone.",
   "head.soon": "Qaaraan Pay was told that the odayga can no longer run this group. {name} can become the new odayga from {date}.",

@@ -44,7 +44,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Next.js 16 (App Router, TypeScript, Tailwind), PostgreSQL 17 via Prisma 7, Better Auth 1.7.
 - Sign-up with email confirmation; sign-in; forgot and reset password (30-minute link, signs out everywhere); change password.
 - Passwords: 10 to 128 characters, checked against known leaked passwords (only 5 characters of a hash leave the server).
-- Two-step login: a 6-digit code **by email** (the easy way, since 26 Dec 2026) or an authenticator app (QR code or typed key, 10 backup codes). Lockout after 5 wrong codes for 15 minutes. "Trust this phone for 30 days" at sign-in. **Required for the odayga only** (since 26 Dec 2026); optional for members and staff.
+- Two-step login: a 6-digit code **by email** (the easy way, since 26 Dec 2026) or an authenticator app (QR code or typed key, 10 backup codes). Lockout after 5 wrong codes for 15 minutes. "Trust this phone for 30 days" at sign-in. **Required for the odayga and for all staff** (since 26 Dec 2026); optional for members.
 - Roles: Super admin, Admin, Support, User, and roles the super admin makes (`src/lib/roles.ts`; see "Staff dashboard").
 - Staff screens: see "Staff dashboard". No group data. No "log in as" (impersonation), on purpose.
 - Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
@@ -153,7 +153,7 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Members can be in several groups; the account page lists them.
 
 ## Logic Claude decided in phase 1 (change any of these)
-- Staff open the staff screens; two-step login is optional, not required (since 23 Dec 2026).
+- Staff open the staff screens; two-step login is required again (Dahir, 26 Dec 2026; it was optional from 23 to 26 Dec).
 - Admins lock users; only the super admin locks staff or changes roles; nobody changes their own role or locks themselves; the super admin role is given only by the command-line script.
 - Locking needs a written reason (kept in the access log) and signs the person out everywhere. A role change also signs them out.
 - Support can see accounts but cannot lock or read the access log.
@@ -228,6 +228,20 @@ None yet.
 - **Pictures are not accepted as bank statements** (Dahir, 23 Dec 2026): only PDF, Excel and CSV, one file at a time. Proof of payment still takes a photo or PDF. The picture reading stays for PDFs whose pages are only scanned pictures (`src/lib/photo-clean.ts`, `statement-reader.ts`): each page is evened out, made level and turned upright, then read up to 5 times prepared in different ways, stopping as soon as the payments add up to the bank's balance. `bestOf` in `bank-text.ts` puts readings together, and only uses lines that were read and that add up between two bank balances.
 - Excel (`src/lib/excel.ts`, package `read-excel-file`, free): turned into CSV in the browser, then goes in like a CSV with no check screen. The sheet with the most payments is used. Old `.xls` files and files with a password are refused with a message.
 
+## Safety fixes (built 26 Dec 2026, Dahir: "Yes, do all of them")
+- **£1 a month stops** at Stripe when a member leaves, is removed or becomes the odayga (`stopMonthly` in `billing.ts`), before our own change; if Stripe does not answer, nothing changes. A paused member can leave from the paused page. A payment finished after leaving is cancelled too.
+- **Undo a proof** accepted by mistake (`undoProof` in `money.ts`): odayga only, until the bank shows the payment. The line stays at £0.00 for everyone to see and the proof goes back to waiting.
+- **New head when the odayga cannot be reached** (`startHeadChange`, `stopHeadChange`, `finishHeadChange` in `staff-groups.ts`; `Group.newHeadId`, `newHeadFrom`): staff open the group, choose a member by payment reference and give a reason. Both are emailed and the group sees it on Home. The odayga has 7 days to press "I am still the odayga"; then staff press Finish.
+- **All staff need two-step login** (`requireStaff` in `dal.ts`): without it every staff page and action sends them to Account, Security.
+- Tests: `tests/safety-fixes.test.ts`.
+
+## Logic Claude decided for the safety fixes, 26 Dec 2026 (change any of these)
+- Only the super admin can change a group head. The permission "Change the group head" can be ticked for an own role. Nobody can make themselves the head.
+- 7 days, and the odayga can stop it without two-step login. Members ask by email with the group code and their reference (shown under Members).
+- After any hand-over the old odayga becomes a member and gets the usual 7 days to set up the £1.
+- New Somali lines (`undo.*`, `head.*`, two server messages) are drafts (approve-then-correct). Terms wording updated.
+- Not approved, so not built: deputy head, second yes for money out, approving new members, hagbad groups.
+
 ## Phone app, part 1 (built 26 Dec 2026)
 - Qaaraan Pay installs on phones as a progressive web app (no App Store). `src/app/manifest.ts` (name, icons, opens at `/start`), icons from `scripts/make-app-icons.mjs` (`public/icons/`, `src/app/apple-icon.png`), `appleWebApp` in `layout.tsx`.
 - `public/sw.js`: a service worker that stores nothing (no page, money or chat on the phone). Push notifications (part 2) will go here.
@@ -252,8 +266,8 @@ None yet.
 - A removed group still counts as the odayga's one group.
 - The staff screens are English only. New lines for members (`stop.*`, `dash.headTitle`, `dash.memberTitle`, `group.code`) have Somali drafts (approve-then-correct).
 - Terms and privacy wording updated for this (version 2026-12-26).
-- **Open questions for Dahir:** should staff see the savings inside groups (today: no)? Should staff have to use two-step login (the privacy page says they must, but it has been optional since 23 Dec)?
-- Known, not changed: when the odayga removes a member, or a member leaves, their £1 a month at Stripe is not cancelled by the app. Fix before payments go live.
+- **Open question for Dahir:** should staff see the savings inside groups (today: no)?
+- Known, not changed: an account locked by staff would still be charged £1 a month at Stripe. Decide before payments go live.
 
 ## Search engines (built 26 Dec 2026)
 - `src/lib/seo.ts`: the public pages (home, about, privacy, terms), their titles and descriptions, `robots.txt` (`src/app/robots.ts`), `sitemap.xml` (`src/app/sitemap.ts`), the main address `https://www.qaaraanpay.com` (canonical on each public page), business details (schema.org JSON-LD on the home page, facts only from `legal.ts`), and the share picture (`src/app/opengraph-image.tsx`). `public/llms.txt` for AI tools (optional; Google does not use it).
@@ -270,7 +284,7 @@ None yet.
 - No reviews, ratings or founding year in the business details until real ones exist.
 
 ## Logic Claude decided for two-step login by email, 26 Dec 2026 (change any of these)
-- Dahir chose: required for the group head (odayga) only, code by email (free; Resend), "Trust this phone for 30 days" ticked by default. Members and staff: optional.
+- Dahir chose: required for the group head (odayga) only, code by email (free; Resend), "Trust this phone for 30 days" ticked by default. Members: optional. Staff: required too, since later the same day.
 - Without it the odayga can still see the group, but cannot open a group or do any odayga action (invite, edit, money, statements, asks, remove, hand over). A red line on the group page links to Security. The new odayga after a hand-over is asked to switch it on the same way.
 - Email codes: 6 digits, work 10 minutes, stored hashed, 5 tries. At most 5 code emails per 10 minutes per internet address. The email says nothing about the group.
 - Switching on by email needs the code typed back (proves the email arrives); no password needed to switch on, the password is still needed to switch off.
@@ -284,6 +298,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: build fixes 1 to 4 from the review, without affecting anything else. See "Safety fixes". Migration `20261226190220_head_change`. All 171 earlier tests and 16 new ones pass; the journeys were tried in the browser on phone and computer sizes. Still for Dahir: add `CRON_SECRET` in Vercel.
 - 26 Dec 2026: Review of permissions, dashboards and pages (`docs/reports/2026-12-26/Qaaraan-Pay-what-is-missing.pdf`). Nothing built from it yet. Fix before Stripe or real groups: leaving, removal and hand-over do not cancel the member's Stripe subscription (and a paused member cannot leave); an accepted proof cannot be undone; nobody can take over from a head who disappears; staff do not need two-step login; `CRON_SECRET` is missing on the live site, so daily emails do not go out.
 - 26 Dec 2026: Dahir: he could not tell the admin side from the group side, and the old staff screens looked like a "baby dashboard". Rebuilt (see "Staff dashboard"): home with every action, Money, group controls, own roles, every screen size. Guide with pictures: `docs/reports/2026-12-26/Qaaraan-Pay-staff-dashboard-guide.pdf`. 171 tests pass; tried in the browser as super admin, admin, support, an own role, a head and a member, from 320 to 1920 wide.
 - 26 Dec 2026: Dahir: research how communities collect money (qaaraan, hagbad, appeals) for a use policy, "we correct later". `docs/reports/2026-12-26/Qaaraan-Pay-community-collections-research.pdf`: allowed and not-allowed uses suggested, 5 questions for Dahir. No policy written into the app yet.

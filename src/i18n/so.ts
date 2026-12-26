@@ -696,6 +696,7 @@ export const so: Dict = {
   "stop.contact": "Haddii aad u malaynayso inay khalad tahay, la xiriir taageeradayada oo sii koodhka kooxda: {code}.",
   "stop.memberTag": "Waxaa hakisay Qaaraan Pay",
   // Drafted 26 Dec 2026 with the safety fixes. Dahir corrects later.
+  "undo.done": "Caddayntan si khalad ah ayaa loo aqbalay, waana laga noqday",
   "undo.button": "Ka noqo: si khalad ah ayaa loo aqbalay",
   "undo.confirm": "Lacagtan ma laga saaraa haraaga? Caddayntu waxay ku noqonaysaa kuwa la hubinayo. Qof kasta oo kooxda ku jira wuu arki doonaa in laga noqday.",
   "head.soon": "Qaaraan Pay waxaa loo sheegay in odaygu uusan kooxdan sii maamuli karin. {name} ayaa noqon kara odayga cusub laga bilaabo {date}.",

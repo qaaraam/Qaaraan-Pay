@@ -75,7 +75,7 @@ export async function MoneySection({ viewer, loaded, view, show }: { viewer: Vie
             </summary>
             <div className="mt-3 grid gap-2 text-sm">
               <p>
-                {t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}
+                {e.source === "PROOF" && e.amount === 0 ? t("undo.done") : <>{t(`source.${e.source}`)} · {e.onBankStatement ? t("money.onBank") : t("money.notOnBank")}</>}
               </p>
               {(histories.get(e.id) ?? []).map((h, i) => (
                 <p key={i} className="text-mute">
