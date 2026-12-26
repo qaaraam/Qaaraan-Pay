@@ -10,7 +10,7 @@ const LINKS: (StaffLink & { needs: Permission })[] = [
   { section: "Main", href: "/staff/audit", label: "Access log", icon: "log", bar: "Log", needs: "audit.view" },
   { section: "More", href: "/staff/team", label: "Staff and roles", icon: "roles", needs: "staff.manage" },
   { section: "More", href: "/staff/notice", label: "Send a notice", icon: "bell", needs: "notice.send" },
-  { section: "More", href: "/staff/email-test", label: "Test email", icon: "email", needs: "staff.area" },
+  { section: "More", href: "/staff/feedback", label: "Feedback", icon: "email", needs: "feedback.view" },
 ];
 
 export default async function StaffLayout({ children }: LayoutProps<"/staff">) {

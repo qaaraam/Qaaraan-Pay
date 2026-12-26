@@ -54,11 +54,12 @@ export default async function AccountPage() {
       )}
 
       {/* Shortcuts to the other places, so nobody has to hunt for them. */}
-      <nav className="grid grid-cols-3 gap-3">
+      <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["/account/security", t("nav.security"), "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"],
           ["/", t("nav.website"), "M4 11l8-7 8 7v9h-5v-6H9v6H4z"],
-          ["/about", t("nav.about"), "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7v.5"],
+          ["/help", t("nav.help"), "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 16.5v.5"],
+          ["/account/feedback", t("nav.feedback"), "M4 5h16v11H9l-5 4zM8 9h8M8 12h5"],
         ].map(([href, label, icon]) => (
           <a key={href} href={href} className="grid min-h-24 content-start justify-items-center gap-2 rounded-3xl border border-line bg-white p-3 text-center text-sm font-bold text-deep shadow-sm hover:shadow-lg">
             <span className="grid size-11 place-items-center rounded-full bg-soft text-brand">

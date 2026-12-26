@@ -244,3 +244,18 @@
   .lp-features { grid-template-columns: repeat(4, 1fr); }
   .lp-features li:first-child, .lp-features li:last-child { grid-column: span 2; }
 }
+
+/* Help page: topics to jump to (a row on phones, a side list on computers), then the questions. */
+.lp-help { display: grid; gap: 1.5rem; }
+.lp-help > nav { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.5rem; }
+.lp-help > nav a { display: inline-flex; min-height: 2.75rem; align-items: center; border: 1px solid #dde4f0; border-radius: 99px; background: #fff; padding: 0 1rem; font-weight: 700; color: #0b1f4d; }
+.lp-help > nav a:hover { background: #eef3fc; }
+.lp-help section { scroll-margin-top: 6rem; }
+.lp-help section + section { margin-top: 2.25rem; }
+.lp-help h2 { margin-bottom: 0.9rem; font-size: 1.5rem; }
+.lp-help-contact { border-radius: 1.5rem; background: #eef3fc; padding: 1.5rem; }
+.lp-help-contact > div { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+@media (min-width: 64rem) {
+  .lp-help { grid-template-columns: 16rem 1fr; gap: 3rem; }
+  .lp-help > nav { position: sticky; top: 6.5rem; flex-direction: column; align-self: start; }
+}

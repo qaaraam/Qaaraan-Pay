@@ -31,6 +31,11 @@ export const PUBLIC_PAGES = {
     description:
       "Why we built Qaaraan Pay, how it works and how it keeps your group's records private. For family collections, mosque projects and friends saving together.",
   },
+  "/help": {
+    title: "Help: questions and answers",
+    description:
+      "How to join a group, pay in and send proof, who can see your group, what it costs and what to do if you cannot sign in to Qaaraan Pay.",
+  },
   "/privacy": {
     title: "Privacy policy",
     description: "What Qaaraan Pay keeps, who in your group sees what, how long we keep it and your rights under UK law.",
@@ -89,7 +94,7 @@ export function sitemapEntries(lastModified: Date): MetadataRoute.Sitemap {
     url: `${SITE_URL}${path === "/" ? "" : path}`,
     lastModified,
     changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority: path === "/" ? 1 : path === "/about" ? 0.8 : 0.3,
+    priority: path === "/" ? 1 : path === "/about" || path === "/help" ? 0.8 : 0.3,
   }));
 }
 

@@ -14,7 +14,7 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 
 - Live at **https://www.qaaraanpay.com** (qaaraanpay.com and .net redirect to www; DNS in Cloudflare). The old qaaraan-pay.vercel.app still works but is hidden from Google.
 - **Test mode is off** (`QP_SKIP_EMAIL_VERIFICATION` removed): new people confirm their email. Resend email works (`RESEND_API_KEY`, `EMAIL_FROM` set). Google may list the public pages (`searchEnginesAllowed: true`).
 - Dahir is **super admin** on the live site and has two-step login on. The group head must use two-step login (email code).
-- **Payments still off** (no Stripe keys), so the home price section says "This is a test version. Nothing is charged now." Dahir: reword later.
+- **Payments still off** (no Stripe keys), so the home price section says "Our fees are not switched on yet, so nothing is charged now."
 - **Somali:** every screen is now in Somali. The 230 lines that were still English were drafted and switched on 26 Dec at Dahir's word ("approve, then we correct later"); his corrections go in as they come.
 - Reports, the **staff dashboard guide** and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
 - **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), the phone app as a progressive web app (plan in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`; Parts 1 and 2 built; Part 2 needs the two VAPID keys in Vercel), check `QP_MASTER_KEY` is backed up.
@@ -251,7 +251,7 @@ None yet.
 ## Staff dashboard (rebuilt 26 Dec 2026)
 - Dahir asked for: clear and separate dashboards for each role, a home page with every action, money pages, group controls, his own roles, and screens that fit every size. **Staff screens and the group app must never look alike**: staff is white with an icon menu (`src/app/staff/staff-shell.tsx`, on phones and tablets a white bottom bar with Home, Groups, Accounts, Money and Log, and the rest behind Menu) and never shows anyone's groups; the group app is navy. Each role has its own title and colour.
 - After sign-in everyone goes to `/start`: staff to `/staff`, others to `/account`. Group Home says "Group head dashboard" or "Member dashboard".
-- Pages: Home, Money, Groups (and one group), Accounts, Staff and roles, Access log, Test email. Shared pieces in `parts.tsx`, `group-rows.tsx`, `icons.tsx`.
+- Pages: Home, Money, Groups (and one group), Accounts, Staff and roles, Access log, Send a notice, Feedback. Shared pieces in `parts.tsx`, `group-rows.tsx`, `icons.tsx`.
 - **Permissions** are in `src/lib/roles.ts`. Check a signed-in person with `allowed(viewer, ...)`, never `can(viewer.role, ...)`. Roles the super admin makes are in the table `staff_role` (`User.platformRole = CUSTOM`), read fresh on each page. `staff.manage` can never be ticked.
 - **Groups for staff** (`src/lib/staff-groups.ts`): a group is a code (`G` + 6 characters, also shown to the odayga under Group details) and its head's email; a member is their payment reference. No savings, proofs or chat; a test checks that no encrypted field is read. **Names** (Dahir, 26 Dec 2026: "yes, names only"): `src/lib/staff-names.ts` opens group and member names for staff with `groups.names` (super admin only unless ticked for an own role), who can search by them. The privacy page, the About page and a note above every group's members say so.
 - **Suspend, remove, bring back**, for a group or one member, always with a reason. Nothing is deleted. `staffStop` in `groups.ts` closes the group in `loadGroup`, invites, checkout and reminder emails. Suspending a whole group pauses its members' £1 at Stripe; suspending one member does not (see below); remove cancels it.
@@ -271,6 +271,14 @@ None yet.
 - The staff screens are English only. New lines for members (`stop.*`, `dash.headTitle`, `dash.memberTitle`, `group.code`) have Somali drafts (approve-then-correct).
 - Terms and privacy wording updated for this (version 2026-12-26).
 - **Open question for Dahir:** should staff see the savings inside groups (today: no)?
+
+## Help and feedback (built 26 Dec 2026)
+- `/help` (public, in the sitemap): 34 questions in 7 topics, English and Somali. Order in `src/app/help/topics.ts`, words under `help.*`. **When a rule changes in the app, change its Help answer too.** The answers about joining say an invite is for one person, one email, once: they need the secure invites change live.
+- `/account/feedback`: 4 kinds and up to 1,000 characters (`src/lib/feedback.ts`, table `feedback`). Linked from the bottom of the signed-in phone pages, the Account page, the sidebar and Help. Keeps the kind of page, never which group. At most 10 an hour per person.
+- `/staff/feedback` (permission `feedback.view`: super admin, admin, support, own roles): New and Done, with the sender's email to answer.
+- In the person's data download; deleted when they close their account. Privacy policy says so.
+- Removed as testing leftovers: the staff Test email page, and "test version" wording. The orange banner for test mode stays, but shows only if test mode is switched on.
+- Claude decided: nobody is told when feedback arrives, so staff must look at the page; people must be signed in to send it (others see the phone and email on Help).
 
 ## Phone app, part 2: push notifications (built 26 Dec 2026)
 - `src/lib/push.ts` (package `web-push`, free): off unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set in Vercel (made once with `npx web-push generate-vapid-keys`; changing them means everyone turns notifications on again). Table `push_subscription` (one row per phone, with the language it was turned on in), migration `20261226190000_push_notifications`. A phone the push service reports gone (404/410) is deleted. `/api/health` shows `pushKeysSet`.
@@ -316,6 +324,7 @@ None yet.
 
 ## Change log
 - 26 Dec 2026: Dahir used the staff dashboard on his phone: cleaner Home with a group search, a bar at the bottom with the main pages, account filters for every role, Delete on accounts and members, member search inside a group. He can now search by group and member name (his yes: names only, never money, proofs or chat); the privacy page and a note in every group say so. Somali drafts for the changed lines (approve-then-correct).
+- 26 Dec 2026: Dahir: get ready for friends to test: answer questions before people ask, remove testing leftovers, get feedback. See "Help and feedback". Migration `20261226210000_feedback`. Reports: `Qaaraan-Pay-ready-for-friends.pdf` (what is missing, questions only Dahir can answer) and `Qaaraan-Pay-friends-test-guide.pdf` (to send, English and Somali). New Somali lines are drafts (approve-then-correct).
 - 26 Dec 2026: Dahir: push notifications for two uses: admin messages to everyone, and the group head's messages to the group or one person (see "Phone app, part 2"). Somali drafts for `push.*` and `notify.*` (approve-then-correct). 159 tests pass. Needs VAPID keys in Vercel. Report: `docs/reports/2026-12-26/Qaaraan-Pay-push-notifications.pdf`.
 - 26 Dec 2026: Dahir: someone suspended or locked is still charged £1 a month until removed or deleted. `moveMember` no longer pauses Stripe; terms, staff screens, the suspended member's page and both PDFs say so (one new Somali draft, `stop.stillPaying`).
 - 26 Dec 2026: Dahir: build fixes 1 to 4 from the review, without affecting anything else. See "Safety fixes". Migration `20261226190220_head_change`. All 171 earlier tests and 16 new ones pass; the journeys were tried in the browser on phone and computer sizes. Still for Dahir: add `CRON_SECRET` in Vercel.

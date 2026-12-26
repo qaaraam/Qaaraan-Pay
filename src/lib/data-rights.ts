@@ -64,9 +64,10 @@ export async function exportMyData(viewer: Viewer) {
     });
   }
 
-  const [sessions, log] = await Promise.all([
+  const [sessions, log, feedback] = await Promise.all([
     db.session.findMany({ where: { userId: viewer.id }, select: { createdAt: true, expiresAt: true, ipAddress: true, userAgent: true } }),
     db.auditLog.findMany({ where: { actorId: viewer.id }, orderBy: { at: "asc" }, select: { at: true, action: true, ipAddress: true } }),
+    db.feedback.findMany({ where: { userId: viewer.id }, orderBy: { createdAt: "asc" } }),
   ]);
   await audit({ action: "account.data_downloaded", actorId: viewer.id });
 
@@ -84,6 +85,7 @@ export async function exportMyData(viewer: Viewer) {
       hasPaymentAccountWithStripe: !!user.stripeCustomerId,
     },
     groups,
+    feedbackYouSent: feedback.map((f) => ({ sent: f.createdAt.toISOString(), kind: f.kind.toLowerCase(), text: f.text, page: f.page })),
     signedInOn: sessions.map((s) => ({ started: s.createdAt.toISOString(), ends: s.expiresAt.toISOString(), ipAddress: s.ipAddress, device: s.userAgent })),
     yourActions: log.map((l) => ({ at: l.at.toISOString(), action: l.action, ipAddress: l.ipAddress })),
   };
@@ -184,6 +186,7 @@ export async function eraseAccount(person: { id: string; email: string }, words:
     await tx.twoFactor.deleteMany({ where: { userId: person.id } });
     await tx.emailSent.deleteMany({ where: { userId: person.id } });
     await tx.pushSubscription.deleteMany({ where: { userId: person.id } });
+    await tx.feedback.deleteMany({ where: { userId: person.id } });
     await tx.user.update({
       where: { id: person.id },
       data: {

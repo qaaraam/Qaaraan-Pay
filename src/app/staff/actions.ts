@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
 import { StaffError, deleteAccount, deleteCustomRole, giveRoleByEmail, saveCustomRole, setLocked, setRole } from "@/lib/staff";
 import { finishHeadChange, moveGroup, moveMember, startHeadChange, stopHeadChange } from "@/lib/staff-groups";
-import { sendTestEmail } from "@/lib/email-test";
+import { setFeedbackDone } from "@/lib/feedback";
 import { sendNotice } from "@/lib/staff-notice";
 
 // Every action checks the signed-in person again on the server. The page is never trusted.
@@ -117,15 +117,17 @@ export async function headAction(_prev: ActionResult | null, form: FormData): Pr
   return run(() => finishHeadChange(viewer, groupId), "Done. The group has a new head.");
 }
 
-export async function testEmailAction(): Promise<ActionResult> {
-  const viewer = await requireStaff("staff.area");
-  const result = await sendTestEmail(viewer);
-  return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
-}
-
 export async function noticeAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const viewer = await requireStaff("notice.send");
   const text = z.string().max(1000).parse(form.get("text") ?? "");
   const result = await sendNotice(viewer, text);
   return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
+}
+
+export async function feedbackDoneAction(form: FormData) {
+  const viewer = await requireStaff("feedback.view");
+  const input = z.object({ id: z.uuid(), done: z.enum(["1", "0"]) }).safeParse(Object.fromEntries(form));
+  if (!input.success) return;
+  await setFeedbackDone(viewer, input.data.id, input.data.done === "1");
+  revalidatePath("/staff/feedback");
 }

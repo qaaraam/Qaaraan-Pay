@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { deleteAccountAction, deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, noticeAction, roleAction, saveRoleAction, testEmailAction } from "./actions";
+import { deleteAccountAction, deleteRoleAction, giveRoleAction, headAction, lockAction, moveAction, noticeAction, roleAction, saveRoleAction } from "./actions";
 import { GRANTABLE, PERMISSION_TEXT, ROLE_LABEL } from "@/lib/roles";
 
 const small = "min-h-11 rounded-lg px-3 py-2 font-semibold";
@@ -320,18 +320,6 @@ export function HeadChangeButtons({ groupId, ready }: { groupId: string; ready: 
         </button>
       </div>
       <Said state={state} />
-    </form>
-  );
-}
-
-export function TestEmailForm({ email, ready }: { email: string; ready: boolean }) {
-  const [state, action, pending] = useActionState(testEmailAction, null);
-  return (
-    <form action={action} className="grid gap-2">
-      <button className={`${small} bg-brand text-white disabled:opacity-50`} disabled={pending || !ready}>
-        {pending ? "Sending…" : `Send a test email to ${email}`}
-      </button>
-      {state && <p role="status" className={`break-words ${state.ok ? "text-good" : "text-bad"}`}>{state.message}</p>}
     </form>
   );
 }
