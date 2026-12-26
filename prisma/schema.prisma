@@ -198,6 +198,10 @@ model Group {
   removedAt     DateTime?
   /// Why, written by staff for the odayga to read. Not group data, so not encrypted.
   staffReason   String?
+  /// Staff are making this member (membership id) the odayga, because the odayga cannot be reached.
+  newHeadId     String?
+  /// The first moment staff may finish it. Until then the odayga can stop it from the app.
+  newHeadFrom   DateTime?
 
   memberships Membership[]
   invites     Invite[]

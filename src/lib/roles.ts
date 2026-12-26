@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   "groups.view", // see groups: code, group head's email, fees paid or not
   "groups.suspend", // suspend a group or a member, and switch them back on
   "groups.remove", // remove a group or a member, and bring them back
+  "groups.head", // make a member the group head when the head cannot be reached
   "money.view", // see what Qaaraan Pay was paid: totals, months, each payment
   "accounts.list", // see accounts: email, created, two-step on, locked, role
   "accounts.lock", // lock or unlock an account
@@ -20,13 +21,14 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** What the super admin can tick for a role of their own. Managing staff is never one of them. */
-export const GRANTABLE = ["groups.view", "groups.suspend", "groups.remove", "money.view", "accounts.list", "accounts.lock", "audit.view", "notice.send"] as const satisfies readonly Permission[];
+export const GRANTABLE = ["groups.view", "groups.suspend", "groups.remove", "groups.head", "money.view", "accounts.list", "accounts.lock", "audit.view", "notice.send"] as const satisfies readonly Permission[];
 export type Grantable = (typeof GRANTABLE)[number];
 
 /** A permission that is no use without another one. */
 const NEEDS: Partial<Record<Permission, Permission>> = {
   "groups.suspend": "groups.view",
   "groups.remove": "groups.view",
+  "groups.head": "groups.view",
   "money.view": "groups.view",
   "accounts.lock": "accounts.list",
 };
@@ -36,6 +38,7 @@ export const PERMISSION_TEXT: Record<Permission, { label: string; help: string }
   "groups.view": { label: "See groups and who has paid", help: "The group's code, its head's email, and which fees are paid. Never names, savings, proofs or chat." },
   "groups.suspend": { label: "Suspend groups and members", help: "Stops a group or one member opening the app's group pages. Can be switched back on." },
   "groups.remove": { label: "Remove groups and members", help: "Takes a group or one member off. Records are kept, so it can be brought back." },
+  "groups.head": { label: "Change the group head", help: "Gives a group to one of its members when the head cannot be reached. Takes 7 days, and the head can stop it." },
   "money.view": { label: "See Qaaraan Pay's money", help: "Totals, each month, and every £10 and £1 paid to us. Never a group's own savings." },
   "accounts.list": { label: "See accounts", help: "Email, role, two-step login and payment status." },
   "accounts.lock": { label: "Lock and unlock accounts", help: "Signs an ordinary user out everywhere and stops them signing in." },

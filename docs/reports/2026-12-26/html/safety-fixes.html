@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: the safety fixes</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px;break-after:avoid}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:4px 0;break-inside:avoid}
+pre{background:#eef2f9;padding:8px;border-radius:4px;font-size:9pt;white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<h1>Qaaraan Pay: the safety fixes</h1>
+<p class="sub">26 December 2026 · fixes 1 to 4 are built; number 5 is one setting only you can add</p>
+<h2>What is new</h2>
+<ol>
+<li><b>The £1 a month stops by itself</b> when a member leaves, is removed or becomes the group head. A member who is paused for not paying can now leave.</li>
+<li><b>Undo a proof accepted by mistake.</b> The group head opens the line in Statement and presses <b>Undo: accepted by mistake</b>. The line stays at £0.00 so everyone sees it, and the proof goes back to be checked. It cannot be undone once the bank shows the payment.</li>
+<li><b>A new head when the head disappears.</b> A member emails support with the group code and their payment reference (both shown under Members). In the staff dashboard, open <b>Groups</b>, choose the group, press <b>Make group head…</b> beside the member and write the reason. The head and the member get an email and the whole group sees it. The head has 7 days to press <b>I am still the odayga</b>. If they don't, come back and press <b>Finish: make them the head</b>.</li>
+<li><b>All staff need two-step login.</b> Without it, the staff dashboard sends them to switch it on.</li>
+</ol>
+<h2>How it was checked</h2>
+<p>All 171 earlier tests still pass, with 16 new ones. The new journeys and the staff pages were tried in a browser on phone and computer sizes, with made-up people. Real Stripe payments were not tried, because Stripe is not switched on yet.</p>
+<h2>What you need to do: the daily emails (number 5)</h2>
+<ol>
+<li>Open <b>PowerShell</b> and run the line below. It copies a new secret; nothing shows on the screen.
+<pre>$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); (($b | ForEach-Object { $_.ToString('x2') }) -join '') | Set-Clipboard</pre></li>
+<li>Go to vercel.com, open the project <b>qaaraan-pay</b> and press <b>Environment Variables</b> in the menu at the side.</li>
+<li>In <b>Name</b> type <b>CRON_SECRET</b>. Click in <b>Value</b> and press Ctrl + V.</li>
+<li>Choose only <b>Production</b>, then press <b>Save</b>.</li>
+<li>Now merge the pull request. That puts the new version live, and the secret starts working with it. If you merged first, open <b>Deployments</b>, press the three dots on the newest Production one, then <b>Redeploy</b>.</li>
+</ol>
+<div class="box">Do not send the secret to anyone, or paste it in chat. Do not change any other setting there, above all <b>QP_MASTER_KEY</b>.</div>
+<h2>Good to know</h2>
+<ul>
+<li>Only the super admin can change a group head. You can tick <b>Change the group head</b> for a role you make.</li>
+<li>A member who is suspended, or whose account is locked, is still charged £1 a month until they are removed or their account is closed. If a whole group is suspended, its members are not charged.</li>
+<li>The new Somali lines are drafts for you to correct.</li>
+</ul></body></html>

@@ -20,6 +20,8 @@ export const SO_MESSAGES: Record<string, string> = {
   "This group is stopped by Qaaraan Pay. Contact support.": "Kooxdan waxaa joojisay Qaaraan Pay. La xiriir taageerada.",
   "Qaaraan Pay has stopped the group you run. Contact support to close your account.":
     "Qaaraan Pay ayaa joojisay kooxda aad maamusho. La xiriir taageerada si akoonkaaga loo xiro.",
+  "Stripe did not answer, so nothing was changed. Try again in a minute.": "Stripe ma jawaabin, markaa waxba lama beddelin. Daqiiqad kadib isku day mar kale.",
+  "The bank has already shown this payment, so it cannot be undone.": "Bangigu horay ayuu lacag bixintan u muujiyay, markaa lagama noqon karo.",
   "Nothing was changed.": "Waxba lama beddelin.",
   "Only money in has a payer.": "Lacagta soo gasha oo keliya ayaa leh qof bixiyay.",
   "Only the odayga can do this.": "Odayga oo keliya ayaa tan samayn kara.",

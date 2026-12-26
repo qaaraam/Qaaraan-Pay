@@ -9,6 +9,7 @@ import {
   createInvite,
   handOver,
   joinGroup,
+  keepHead,
   leaveGroup,
   removeMember,
   revokeInvites,
@@ -91,6 +92,14 @@ export async function handOverAction(_prev: FormState, form: FormData): Promise<
   const groupId = id.parse(form.get("groupId"));
   const membershipId = id.parse(form.get("membershipId"));
   const result = await run(() => handOver(viewer, groupId, membershipId), "msg.handed");
+  revalidatePath(`/groups/${groupId}`);
+  return result;
+}
+
+export async function keepHeadAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireViewer();
+  const groupId = id.parse(form.get("groupId"));
+  const result = await run(() => keepHead(viewer, groupId), "common.done");
   revalidatePath(`/groups/${groupId}`);
   return result;
 }

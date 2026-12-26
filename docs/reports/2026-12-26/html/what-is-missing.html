@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: what is built and what is missing</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+code{font-size:9.5pt;background:#eef2f9;padding:0 3px;border-radius:3px}</style></head><body>
+<h1>Qaaraan Pay: what is built and what is missing</h1>
+<p class="sub">Permissions, dashboards and pages · 26 December 2026 · checked in the code, plus the live site's own settings page</p>
+
+<div class="box"><b>In short:</b> the group side is strong: private, clear and well checked. The biggest gaps are what happens when something goes wrong: a member leaves but is still charged, a wrong payment cannot be undone, or the group head disappears. <b>Fix the five things in part 3 before Stripe is switched on or a real group joins.</b></div>
+
+<h2>1. Who can do what today</h2>
+<table><tr><th>Role</th><th>Can</th><th>Cannot</th></tr>
+<tr><td class="w">Group head</td><td>Invite and remove members, check proofs, add bank statements, record money out, ask members to pay, hand the group over.</td><td>Change a bank date or amount. Read other people's private messages.</td></tr>
+<tr><td class="w">Member</td><td>See the balance, statement, reports and members. Send proof of payment. Chat.</td><td>Change any money record. Open another member's proof.</td></tr>
+<tr><td class="w">Super admin</td><td>See accounts, payment status and the access log. Lock accounts. Give staff roles.</td><td rowspan="3">See any group's name, members, money, proofs or chat.</td></tr>
+<tr><td class="w">Admin</td><td>The same, but locks ordinary users only and cannot give roles.</td></tr>
+<tr><td class="w">Support</td><td>See accounts and payment status only.</td></tr>
+</table>
+
+<h2>2. The pages today</h2>
+<table><tr><th>Area</th><th>Pages</th></tr>
+<tr><td class="w">Public</td><td>Home, About, Privacy, Terms, Join by invite link</td></tr>
+<tr><td class="w">Sign-in</td><td>Create account, Check email, Sign in, Code, Forgot password, New password</td></tr>
+<tr><td class="w">Account</td><td>Account, Security, Close account, Account closed</td></tr>
+<tr><td class="w">Group (everyone)</td><td>Home, Statement, Monthly reports, I paid in, Members, Chat</td></tr>
+<tr><td class="w">Group (head only)</td><td>Open a group, Add money, Add a bank statement, Record money out, Ask members to pay, Proofs to check, Group details</td></tr>
+<tr><td class="w">Staff</td><td>Accounts, Access log, Test email</td></tr>
+</table>
+<div class="box blue"><b>Already being built in another thread, so not repeated below:</b> a new staff dashboard, a list of groups with paid or not paid, suspend and remove a group, your own staff roles with chosen permissions, and a page of the fees Qaaraan Pay receives.</div>
+
+<h2>3. Fix first</h2>
+<table><tr><th></th><th>What is wrong</th><th>What to do</th></tr>
+<tr><td class="n">1</td><td><b>People who leave are still charged £1 a month.</b> Leaving, being removed, or becoming the new head does not stop the Stripe payment. They also lose the page where they could stop it. A paused member cannot leave at all. Not happening yet, because Stripe is off.</td><td>Stop the payment automatically in each case. Let a paused member leave.</td></tr>
+<tr><td class="n">2</td><td><b>A proof accepted by mistake cannot be undone.</b> The money stays in the group's balance for good. Money out can be cancelled; money in cannot.</td><td>An "Undo" for the head, shown to everyone, until the bank confirms the payment.</td></tr>
+<tr><td class="n">3</td><td><b>If the head disappears, the group is stuck.</b> Only the head can hand the group over. If they fall ill, die, are locked or lose their email, nobody can run it.</td><td>A deputy head (see part 4), and a staff process to move the group to a member after checks and a waiting time.</td></tr>
+<tr><td class="n">4</td><td><b>Staff do not need two-step login.</b> Only heads must have it. A stolen staff password would show every person's email address.</td><td>Require the email code for super admin, admin and support.</td></tr>
+<tr><td class="n">5</td><td><b>The daily emails are not going out.</b> The live site says <code>CRON_SECRET</code> is missing, so the daily run is refused. Today that stops the chat emails; later it would stop payment reminders too.</td><td>Add <code>CRON_SECRET</code> in Vercel, then redeploy. No code needed.</td></tr>
+</table>
+
+<h2>4. Missing permissions</h2>
+<ul>
+<li><b>Deputy head or treasurer:</b> one or two trusted members who can check proofs and add statements. Today one person does everything.</li>
+<li><b>A second yes for money out:</b> above an amount the group chooses, another trusted member confirms it. Also, the head can accept their own proof today; a second person should do that.</li>
+<li><b>Approve new members:</b> today anyone holding the invite link joins at once and sees names and money. The head should be able to say yes or no first.</li>
+</ul>
+
+<h2>5. Missing pages</h2>
+<table><tr><th>For</th><th>Page</th><th>Why</th></tr>
+<tr><td class="w">Members</td><td><b>My payments</b></td><td>One place for "what have I paid, and what do I still owe?" Today they search the group statement.</td></tr>
+<tr><td class="w">Head</td><td><b>Who has paid</b></td><td>A payment request does not track who has paid it, and no email goes out about it. The head needs paid, part paid, not paid, and a Remind button.</td></tr>
+<tr><td class="w">Everyone</td><td><b>Receipts for money out</b></td><td>Members must send proof for money in, but the head can record money out with only a few words.</td></tr>
+<tr><td class="w">Everyone</td><td><b>Help and Report this group</b></td><td>There is no help page inside the app, and no safe way to report a fake group.</td></tr>
+<tr><td class="w">Everyone</td><td><b>Notifications</b></td><td>A removed member is told nothing: the group just vanishes. The app tells the head they can see the reason, but it only appears in their data download. There is no notice for a new member or a request to pay.</td></tr>
+<tr><td class="w">Everyone</td><td><b>My details and devices</b></td><td>Name and email cannot be changed, and a lost phone cannot be signed out on its own.</td></tr>
+<tr><td class="w">Head</td><td><b>Close the group</b></td><td>Your plan promised a 30-day closing with notice to all. It is not built.</td></tr>
+<tr><td class="w">Staff</td><td><b>Help requests</b></td><td>Support can look at accounts but has nothing to answer. Also needed: resetting two-step login for someone who lost their email.</td></tr>
+</table>
+
+<h2>6. Ideas that would make Qaaraan Pay special</h2>
+<ol>
+<li><b>Hagbad (ayuuto) groups:</b> a fixed monthly amount, a turn order everyone sees, and whose turn it is now. I think this is the strongest idea, because the community already saves this way and a plain bank app does not show it.</li>
+<li><b>Group votes:</b> "Shall we spend £300 on this?" with yes or no, kept beside the payment.</li>
+<li><b>Phone notifications:</b> already planned as part 2 of the phone app.</li>
+<li><b>Emails in Somali:</b> the screens are in Somali, but every email is still English.</li>
+</ol>
+
+<div class="keep"><h2>7. The order I suggest</h2>
+<table><tr><th>Step</th><th>What</th></tr>
+<tr><td class="w">1. Safety</td><td>The five fixes in part 3</td></tr>
+<tr><td class="w">2. Daily use</td><td>My payments, Who has paid with reminders, receipts for money out</td></tr>
+<tr><td class="w">3. Trust</td><td>Deputy head, second yes for money out, approve new members, Help and Report</td></tr>
+<tr><td class="w">4. Growth</td><td>Hagbad groups, votes, phone notifications, Somali emails</td></tr>
+</table>
+<p><small>How this was checked: by reading the code on the main branch on 26 December 2026 and the live site's public settings page. The Stripe problem was found by reading the code, not by a test payment. Database backups could not be checked from here; ask for proof that a backup can be restored before real groups join. The ICO number is also still missing.</small></p></div>
+</body></html>

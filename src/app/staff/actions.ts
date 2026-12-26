@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
 import { StaffError, deleteCustomRole, giveRoleByEmail, saveCustomRole, setLocked, setRole } from "@/lib/staff";
-import { moveGroup, moveMember } from "@/lib/staff-groups";
+import { finishHeadChange, moveGroup, moveMember, startHeadChange, stopHeadChange } from "@/lib/staff-groups";
 import { sendTestEmail } from "@/lib/email-test";
 import { sendNotice } from "@/lib/staff-notice";
 
@@ -64,7 +64,7 @@ export async function giveRoleAction(_prev: ActionResult | null, form: FormData)
   if (!input.success) return wrong;
   const [role, customId] = readRole(input.data.role);
   if (role === "USER") return wrong;
-  return run(() => giveRoleByEmail(viewer, input.data.email, role, customId), "Done. Ask them to sign in again, and their dashboard opens.");
+  return run(() => giveRoleByEmail(viewer, input.data.email, role, customId), "Done. Ask them to sign in again, and their dashboard opens. The first time, they switch on two-step login.");
 }
 
 export async function saveRoleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -96,6 +96,19 @@ export async function moveAction(_prev: ActionResult | null, form: FormData): Pr
   const { groupId, membershipId, move, reason } = input.data;
   const done = { suspend: "Suspended.", remove: "Removed.", restore: "Switched back on." }[move];
   return run(() => (membershipId ? moveMember(viewer, groupId, membershipId, move, reason) : moveGroup(viewer, groupId, move, reason)), done);
+}
+
+const headInput = z.object({ groupId: z.uuid(), membershipId: z.union([z.uuid(), z.literal("")]), step: z.enum(["start", "stop", "finish"]), reason: z.string().max(200).default("") });
+
+/** A new group head, when the head cannot be reached: start the 7 days, stop it, or finish it. */
+export async function headAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("groups.head");
+  const input = headInput.safeParse(Object.fromEntries(form));
+  if (!input.success) return wrong;
+  const { groupId, membershipId, step, reason } = input.data;
+  if (step === "start") return run(() => startHeadChange(viewer, groupId, membershipId, reason), "Started. The group head has 7 days to answer.");
+  if (step === "stop") return run(() => stopHeadChange(viewer, groupId), "Stopped. The group head stays the same.");
+  return run(() => finishHeadChange(viewer, groupId), "Done. The group has a new head.");
 }
 
 export async function testEmailAction(): Promise<ActionResult> {

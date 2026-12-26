@@ -703,8 +703,18 @@ export const so: Dict = {
   "stop.groupSuspended": "Qaaraan Pay ayaa kooxdan hakisay hadda. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
   "stop.groupRemoved": "Qaaraan Pay ayaa kooxdan ka saartay. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
   "stop.memberSuspended": "Qaaraan Pay ayaa booskaaga kooxdan hakisay hadda. Lacagahaaga iyo diiwaankaaga waa la hayaa.",
+  "stop.stillPaying": "£1-kaaga bishii wuu sii socdaa inta aad hakisan tahay. Wuu joogsadaa haddii lagaa saaro kooxda ama aad xirto akoonkaaga, ama halkan ayaad ka joojin kartaa.",
   "stop.memberRemoved": "Qaaraan Pay ayaa kaa saartay kooxdan. Lacagihii aad hore u bixisay waxay ku jirayaan kashfiga kooxda.",
   "stop.reason": "Sababta: {reason}",
   "stop.contact": "Haddii aad u malaynayso inay khalad tahay, la xiriir taageeradayada oo sii koodhka kooxda: {code}.",
   "stop.memberTag": "Waxaa hakisay Qaaraan Pay",
+  // Drafted 26 Dec 2026 with the safety fixes. Dahir corrects later.
+  "undo.done": "Caddayntan si khalad ah ayaa loo aqbalay, waana laga noqday",
+  "undo.button": "Ka noqo: si khalad ah ayaa loo aqbalay",
+  "undo.confirm": "Lacagtan ma laga saaraa haraaga? Caddayntu waxay ku noqonaysaa kuwa la hubinayo. Qof kasta oo kooxda ku jira wuu arki doonaa in laga noqday.",
+  "head.soon": "Qaaraan Pay waxaa loo sheegay in odaygu uusan kooxdan sii maamuli karin. {name} ayaa noqon kara odayga cusub laga bilaabo {date}.",
+  "head.still": "Weli ma joogtaa? Taabo badhanka, waxbana isma beddelayaan.",
+  "head.keep": "Weli anigaa odayga ah",
+  "head.goneTitle": "Odaygu ma maqan yahay?",
+  "head.goneText": "Haddii odaygu uusan kooxda sii maamuli karin, u qor taageeradayada. Sii koodhka kooxda {code} iyo tixraacaaga lacag bixinta {ref}. Waan hubinaynaa, odaygana waxaan siinaynaa 7 maalmood inuu ka jawaabo, kadibna xubin ayaan ka dhigi karnaa odayga cusub.",
 };
