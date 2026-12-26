@@ -202,6 +202,35 @@ export async function decideProof(viewer: Viewer, groupId: string, proofId: stri
   await noticeProofDecided(groupId, proof.membershipId, true);
 }
 
+/**
+ * For a proof accepted by mistake. Its line stays in the statement at £0.00, marked cancelled, and the change is
+ * shown to everyone. The proof goes back to "waiting", so the odayga can reject it with a reason or accept it again.
+ * Once the bank has shown the payment the money is really there, so it can no longer be undone.
+ */
+export async function undoProof(viewer: Viewer, groupId: string, entryId: string) {
+  const loaded = await requireOdayga(viewer, groupId);
+  const c = loaded.cipher;
+  const entry = await db.entry.findFirst({ where: { id: entryId, groupId, source: "PROOF", proofId: { not: null } } });
+  if (!entry) throw new GroupError("That line was not found.");
+  if (entry.bankLineHash) throw new GroupError("The bank has already shown this payment, so it cannot be undone.");
+  const pounds = (Number(c.dec("amount", entry.amountEnc)) / 100).toFixed(2);
+  const description = `Cancelled (was £${pounds}): ${c.dec("description", entry.descriptionEnc)}`;
+
+  await db.$transaction(async (tx) => {
+    // Checked again here: a statement added at the same moment may just have confirmed it.
+    const updated = await tx.entry.updateMany({
+      where: { id: entryId, proofId: entry.proofId, bankLineHash: null },
+      data: { amountEnc: c.enc("amount", "0"), descriptionEnc: c.enc("description", description), proofId: null },
+    });
+    if (updated.count !== 1) throw new GroupError("That line was not found.");
+    await tx.proof.update({ where: { id: entry.proofId! }, data: { status: "PENDING", decidedAt: null, decidedById: null } });
+    await tx.entryChange.create({
+      data: { entryId, changedById: viewer.id, field: "amount", oldEnc: c.enc("change-old", `£${pounds}`), newEnc: c.enc("change-new", "£0.00") },
+    });
+  });
+  await audit({ action: "proof.undone", actorId: viewer.id, targetType: "group", targetId: groupId });
+}
+
 async function findUnclaimedBankLine(loaded: LoadedGroup, amount: number, on: Date, payer: string) {
   const candidates = await db.entry.findMany({
     where: {

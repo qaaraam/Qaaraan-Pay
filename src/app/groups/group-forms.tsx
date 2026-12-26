@@ -7,6 +7,7 @@ import {
   createGroupAction,
   handOverAction,
   joinGroupAction,
+  keepHeadAction,
   leaveGroupAction,
   newInviteAction,
   removeMemberAction,
@@ -155,6 +156,22 @@ export function MemberActions({ groupId, membershipId, name }: { groupId: string
       <Message state={removeState} />
       <Message state={handState} />
     </div>
+  );
+}
+
+/** For an odayga our staff were told is gone. */
+export function KeepHead({ groupId }: { groupId: string }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(keepHeadAction, null);
+  return (
+    <form action={action} className="grid gap-3">
+      <input type="hidden" name="groupId" value={groupId} />
+      <p>{t("head.still")}</p>
+      <Button type="submit" disabled={pending}>
+        {t("head.keep")}
+      </Button>
+      <Message state={state} />
+    </form>
   );
 }
 

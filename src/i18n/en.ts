@@ -684,6 +684,13 @@ export const en = {
   "stop.reason": "Reason: {reason}",
   "stop.contact": "If you think this is wrong, contact our support and give them this group code: {code}.",
   "stop.memberTag": "Suspended by Qaaraan Pay",
+  "undo.button": "Undo: accepted by mistake",
+  "undo.confirm": "Take this payment out of the balance? The proof goes back to Proofs to check. Everyone in the group sees that it was undone.",
+  "head.soon": "Qaaraan Pay was told that the odayga can no longer run this group. {name} can become the new odayga from {date}.",
+  "head.still": "Are you still here? Press the button and nothing changes.",
+  "head.keep": "I am still the odayga",
+  "head.goneTitle": "Is the odayga gone?",
+  "head.goneText": "If the odayga can no longer run the group, write to our support. Give them the group code {code} and your payment reference {ref}. We check, give the odayga 7 days to answer, and can then make a member the new odayga.",
 } as const;
 
 export type Key = keyof typeof en;

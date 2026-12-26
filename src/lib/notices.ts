@@ -88,6 +88,31 @@ export async function noticeStaffAction(userId: string, groupId: string, about: 
   });
 }
 
+/** The odayga cannot be reached, so our staff are giving the group to a member. Told to both. */
+export async function noticeNewHead(headId: string, newHeadId: string, groupId: string, step: { from: Date } | "done") {
+  const [head, newHead] = await Promise.all([emailOf(headId), emailOf(newHeadId)]);
+  const link = `${groupLink(groupId)}${SIGN_OFF}`;
+  const done = step === "done";
+  if (head) {
+    await sendNotice({
+      to: head,
+      subject: done ? "Your savings group has a new odayga" : "Are you still running your savings group?",
+      text: done
+        ? `We could not reach you, so a member now runs your group. You are still a member. If this is wrong, contact our support:\n${link}`
+        : `We were told that you can no longer run your group. If we hear nothing, a member can take over from ${day(step.from)}.\n\nIf you are still here, open your group and press "I am still the odayga". Nothing will change:\n${link}`,
+    });
+  }
+  if (newHead) {
+    await sendNotice({
+      to: newHead,
+      subject: done ? "You now run your savings group" : "You were chosen to run your savings group",
+      text: done
+        ? `You are now the odayga of your group. Switch on two-step login when the app asks, then you can manage it:\n${link}`
+        : `Our support chose you to run your group, because its odayga cannot be reached. It can happen from ${day(step.from)}, unless the odayga answers. If you do not want this, contact our support:\n${link}`,
+    });
+  }
+}
+
 // ---------- once a day ----------
 
 /** Reminders and chat summaries. Safe to run more than once a day: each email goes once. */

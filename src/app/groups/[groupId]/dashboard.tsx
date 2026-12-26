@@ -8,6 +8,7 @@ import { groupMoney, listProofs } from "@/lib/money";
 import { monthly } from "@/lib/monthly";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
+import { KeepHead } from "../group-forms";
 import { CloseAsk } from "../money-forms";
 import { BankWarning } from "./bank-warning";
 import { MoneyChart } from "./money-chart";
@@ -31,7 +32,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
   const now = new Date();
   const month = new Intl.DateTimeFormat(t.lang === "so" ? "so" : "en-GB", { month: "long", timeZone: "UTC" }).format(now);
   const paid = new Set(
-    money.entries.filter((e) => e.direction === "IN" && e.membershipId && monthKey(e.date) === monthKey(now)).map((e) => e.membershipId),
+    money.entries.filter((e) => e.direction === "IN" && e.amount > 0 && e.membershipId && monthKey(e.date) === monthKey(now)).map((e) => e.membershipId),
   );
   const paidCount = members.filter((m) => paid.has(m.membershipId)).length;
   // If statements are missing, the bank is right about what is there now, so the app follows it.
@@ -93,6 +94,13 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
           {t("group.freeUntil")}: {formatDay(group.freeUntil, t.lang)}
         </p>
       </section>
+
+      {loaded.takeover && (
+        <section className="grid gap-3 rounded-2xl border-2 border-bad bg-white p-4 shadow-sm">
+          <p className="font-bold break-words">{t("head.soon", { name: who(loaded.takeover.name), date: formatDay(loaded.takeover.from, t.lang) })}</p>
+          {isOdayga && <KeepHead groupId={group.id} />}
+        </section>
+      )}
 
       {asks.map((a) => (
         <section key={a.id} className="grid gap-2 rounded-2xl border-2 border-brand bg-white p-4 shadow-sm">

@@ -7,6 +7,7 @@ import { BillingSection, FeeSection } from "./billing-section";
 import Link from "next/link";
 import { PayButton } from "../billing-forms";
 import { OPERATOR } from "@/lib/legal";
+import { memberReference } from "@/lib/money";
 import { siteUrl } from "@/lib/site-url";
 import { formatDay } from "@/i18n/format";
 import { getT } from "@/i18n/server";
@@ -53,6 +54,9 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
         <h1 className="text-3xl font-bold break-words">{paused.name}</h1>
         <p className="text-lg">{t("group.paused")}</p>
         <PayButton groupId={groupId} kind="monthly" label={t("group.payMonthly")} />
+        <div className="border-t border-line pt-4">
+          <LeaveGroup groupId={groupId} />
+        </div>
       </section>
     );
   }
@@ -177,6 +181,18 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
             <section className="grid gap-3 rounded-3xl border border-line p-6">
               <h2 className="text-xl font-bold">{t("group.leaveTitle")}</h2>
               <LeaveGroup groupId={group.id} />
+            </section>
+          )}
+
+          {!isOdayga && (
+            <section className="grid gap-2 rounded-3xl border border-line p-6">
+              <h2 className="text-xl font-bold">{t("head.goneTitle")}</h2>
+              <p>{t("head.goneText", { code: groupCode(group.id), ref: memberReference(me.membershipId) })}</p>
+              {OPERATOR.email && (
+                <a href={`mailto:${OPERATOR.email}`} className="inline-flex min-h-11 items-center font-semibold underline">
+                  {OPERATOR.email}
+                </a>
+              )}
             </section>
           )}
         </>

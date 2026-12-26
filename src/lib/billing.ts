@@ -189,6 +189,27 @@ export async function applyCheckoutSession(session: CheckoutLike, getSubscriptio
   }
 }
 
+const ENDED = new Set(["canceled", "incomplete_expired"]);
+
+/**
+ * Cancels a member's £1 a month at Stripe, for someone who leaves, is removed or becomes the odayga.
+ * Runs before our own change, and is safe to run twice: if Stripe fails, nothing is half done.
+ * Time already paid for is kept (paidUntil), in case they come back.
+ */
+export async function stopMonthly(m: { id: string; subscriptionId: string | null; subscriptionStatus: string | null }) {
+  if (!billingOn() || !m.subscriptionId || ENDED.has(m.subscriptionStatus ?? "")) return;
+  try {
+    await stripe().subscriptions.cancel(m.subscriptionId);
+  } catch (error) {
+    // Stripe no longer has it: it was already cancelled, which is what we want.
+    if ((error as { code?: string }).code !== "resource_missing") {
+      console.error(`[stripe] cancel failed: ${(error as Error).message}`);
+      throw new GroupError("Stripe did not answer, so nothing was changed. Try again in a minute.");
+    }
+  }
+  await db.membership.update({ where: { id: m.id }, data: { subscriptionStatus: "canceled" } });
+}
+
 /**
  * Keeps a member's subscription status in step with Stripe.
  * `paidUntil` moves forward ONLY when money was really taken (`paid`): a paid invoice, or a Checkout
@@ -213,6 +234,8 @@ export async function applySubscription(sub: SubscriptionLike, opts: { paid?: bo
     },
   });
   await audit({ action: "billing.member_status", actorId: null, targetType: "group", targetId: membership.groupId, detail: { status: sub.status } });
+  // They left, were removed or became the odayga while the payment page was still open: do not keep charging them.
+  if (membership.status !== "ACTIVE" || membership.role === "ODAYGA") await stopMonthly({ id: membershipId, subscriptionId: sub.id, subscriptionStatus: sub.status });
 }
 
 /** A Stripe webhook event, handled once. */
