@@ -231,7 +231,7 @@ export default async function Home() {
                 <p>{t("land.memberLabel")}</p>
               </div>
             </div>
-            {!billingOn() && <p className="lp-note">{t("land.testFree")}</p>}
+            {!billingOn() && <p className="lp-note">{t("land.feesOff")}</p>}
           </div>
         </section>
 
@@ -248,6 +248,9 @@ export default async function Home() {
                   <p>{t(a)}</p>
                 </details>
               ))}
+              <Link href="/help" className="lp-btn lp-line">
+                {t("help.more")}
+              </Link>
             </div>
           </div>
         </section>

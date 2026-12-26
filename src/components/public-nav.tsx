@@ -19,7 +19,7 @@ export async function PublicHeader() {
     ["/#features", t("land.features")],
     ["/#how", t("land.how")],
     ["/#price", t("land.pricing")],
-    ["/#faq", t("land.faq")],
+    ["/help", t("nav.help")],
     ["/about", t("nav.about")],
   ] as const;
   const main = viewer ? { href: "/account", label: t("nav.myAccount") } : { href: "/sign-up", label: t("common.createAccount") };
