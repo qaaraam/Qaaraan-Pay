@@ -42,8 +42,8 @@ First the website, which works well on phones and can be added to the home scree
 ## Who can do what
 | Role | Can | Can never |
 |---|---|---|
-| **Super admin** (Dahir) | Manage staff; see accounts, billing, payments and the access log; lock an account | See group data: balances, names inside groups, proof, statements or chat |
-| **Admin** (staff) | Help with accounts and billing; refunds; lock an account | Same as above; manage staff |
+| **Super admin** (Dahir) | Manage staff and make roles; suspend or remove groups and members; see fees paid; see accounts, billing, payments and the access log; lock an account | See group data: balances, names inside groups, proof, statements or chat |
+| **Admin** (staff) | Suspend groups and members; see fees paid; help with accounts and billing; refunds; lock an account | Same as above; manage staff |
 | **Support** (staff) | Read help requests; see account and billing status; send password-reset links | Same as above; refunds |
 | **Odayga** | Open the group (£10); invite by link; accept or reject proof; upload statements; correct entries; chat; remove members; hand over the group | Change bank dates or amounts; see other groups |
 | **Member** | Register by invite link; pay £1 a month; send proof; see balance and statement; chat | Change the balance; see other groups |

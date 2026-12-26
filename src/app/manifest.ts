@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
 
 // What a phone needs to put Qaaraan Pay on its home screen as an app (a progressive web app).
-// Opening it starts at the Account page; anyone signed out is sent to sign-in first.
+// Opening it starts at the Account page (staff: the staff dashboard); anyone signed out is sent to sign-in first.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
     name: "Qaaraan Pay",
     short_name: "Qaaraan Pay",
     description: "Save together. Everyone in the group sees every payment in and out.",
-    start_url: "/account",
+    start_url: "/start",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

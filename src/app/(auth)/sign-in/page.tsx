@@ -9,7 +9,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
-  const { next } = await searchParams;
+  const { next: asked } = await searchParams;
+  const next = safeNext(asked, "/start");
   const t = await getT();
   return (
     <AuthShell
@@ -17,13 +18,13 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       foot={
         <>
           {t("signIn.newHere")}{" "}
-          <Link href={`/sign-up?next=${encodeURIComponent(safeNext(next))}`} className="font-semibold text-ink underline">
+          <Link href={`/sign-up?next=${encodeURIComponent(next)}`} className="font-semibold text-ink underline">
             {t("common.createAccount")}
           </Link>
         </>
       }
     >
-      <SignInForm next={safeNext(next)} />
+      <SignInForm next={next} />
     </AuthShell>
   );
 }

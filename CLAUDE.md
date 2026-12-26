@@ -16,7 +16,7 @@ Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 
 - Dahir is **super admin** on the live site and has two-step login on. The group head must use two-step login (email code).
 - **Payments still off** (no Stripe keys), so the home price section says "This is a test version. Nothing is charged now." Dahir: reword later.
 - **Somali:** every screen is now in Somali. The 230 lines that were still English were drafted and switched on 26 Dec at Dahir's word ("approve, then we correct later"); his corrections go in as they come.
-- Reports and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
+- Reports, the **staff dashboard guide** and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
 - **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Dahir's corrections to the Somali drafts, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), the phone app as a progressive web app (plan in `docs/reports/2026-12-26/Qaaraan-Pay-phone-app-plan.pdf`; Part 1 built, Part 2 push notifications next), check `QP_MASTER_KEY` is backed up.
 
 ## How Dahir works (read this first)
@@ -45,8 +45,8 @@ Online (Vercel + Prisma Postgres): Vercel runs `npm run vercel-build`. It needs 
 - Sign-up with email confirmation; sign-in; forgot and reset password (30-minute link, signs out everywhere); change password.
 - Passwords: 10 to 128 characters, checked against known leaked passwords (only 5 characters of a hash leave the server).
 - Two-step login: a 6-digit code **by email** (the easy way, since 26 Dec 2026) or an authenticator app (QR code or typed key, 10 backup codes). Lockout after 5 wrong codes for 15 minutes. "Trust this phone for 30 days" at sign-in. **Required for the odayga only** (since 26 Dec 2026); optional for members and staff.
-- Roles: Super admin, Admin, Support, User (`src/lib/roles.ts`). Group roles (odayga, member) come in phase 2.
-- Staff screens: accounts (email, joined, email confirmed, two-step, role, locked) and the access log. No group data. No "log in as" (impersonation), on purpose.
+- Roles: Super admin, Admin, Support, User, and roles the super admin makes (`src/lib/roles.ts`; see "Staff dashboard").
+- Staff screens: see "Staff dashboard". No group data. No "log in as" (impersonation), on purpose.
 - Access log: every sign-up, sign-in, failed sign-in, two-step change, password change, lock, role change and staff view. The database itself refuses any change or delete to it.
 - Rate limits on sign-in, sign-up, reset and codes. Security headers. Locked accounts cannot get a session.
 
@@ -234,6 +234,27 @@ None yet.
 - `src/components/install-app.tsx`: a slim bar at the top of every page on phones, "Qaaraan Pay app" with **Install** (Android: the browser's own install box) or **Show me how** (iPhone: 5 steps with drawn pictures of Safari from `src/components/install-pictures.tsx`: tap the address at the bottom, Share or ⋯ then Share, Add to Home Screen or View More, Add, open and sign in once more). The × hides it for 30 days. "Get the Qaaraan Pay app" card on the Account page for later. Nothing shows on computers or when opened from the home screen.
 - Claude decided: the app opens at the Account page; the banner shows on public and signed-in pages; iPhone button names stay in English in the steps (the phone shows its own language).
 
+## Staff dashboard (rebuilt 26 Dec 2026)
+- Dahir asked for: clear and separate dashboards for each role, a home page with every action, money pages, group controls, his own roles, and screens that fit every size. **Staff screens and the group app must never look alike**: staff is white with an icon menu (`src/app/staff/staff-shell.tsx`, Menu button on phones and tablets) and never shows anyone's groups; the group app is navy with a bottom bar. Each role has its own title and colour.
+- After sign-in everyone goes to `/start`: staff to `/staff`, others to `/account`. Group Home says "Group head dashboard" or "Member dashboard".
+- Pages: Home, Money, Groups (and one group), Accounts, Staff and roles, Access log, Test email. Shared pieces in `parts.tsx`, `group-rows.tsx`, `icons.tsx`.
+- **Permissions** are in `src/lib/roles.ts`. Check a signed-in person with `allowed(viewer, ...)`, never `can(viewer.role, ...)`. Roles the super admin makes are in the table `staff_role` (`User.platformRole = CUSTOM`), read fresh on each page. `staff.manage` can never be ticked.
+- **Groups for staff** (`src/lib/staff-groups.ts`): a group is a code (`G` + 6 characters, also shown to the odayga under Group details) and its head's email; a member is their payment reference. No names, savings, proofs or chat; a test checks that no encrypted field is read.
+- **Suspend, remove, bring back**, for a group or one member, always with a reason. Nothing is deleted. `staffStop` in `groups.ts` closes the group in `loadGroup`, invites, checkout and reminder emails. Suspend pauses the £1 at Stripe; remove cancels it.
+- **Money** (`src/lib/staff-money.ts`, table `fee_payment`): each £10 and £1 really paid to Qaaraan Pay, written down from Stripe once. Never a group's savings.
+
+## Logic Claude decided for the staff dashboard, 26 Dec 2026 (change any of these)
+- Admin: everything except removing groups and giving roles. Support: only looks at groups and accounts, no money page.
+- Super admin is still given only by the command on the computer.
+- The odayga cannot be suspended as a member: suspend the group instead. A person staff removed cannot use an invite link.
+- The odayga sees the reason for a suspended group; other members see only that it is suspended. The odayga or member is told by email, with no group data.
+- £1 bills that fall due while suspended are cancelled, and the member is covered until the next one. After a removal, members set up payment again.
+- A removed group still counts as the odayga's one group.
+- The staff screens are English only. New lines for members (`stop.*`, `dash.headTitle`, `dash.memberTitle`, `group.code`) have Somali drafts (approve-then-correct).
+- Terms and privacy wording updated for this (version 2026-12-26).
+- **Open questions for Dahir:** should staff see the savings inside groups (today: no)? Should staff have to use two-step login (the privacy page says they must, but it has been optional since 23 Dec)?
+- Known, not changed: when the odayga removes a member, or a member leaves, their £1 a month at Stripe is not cancelled by the app. Fix before payments go live.
+
 ## Search engines (built 26 Dec 2026)
 - `src/lib/seo.ts`: the public pages (home, about, privacy, terms), their titles and descriptions, `robots.txt` (`src/app/robots.ts`), `sitemap.xml` (`src/app/sitemap.ts`), the main address `https://www.qaaraanpay.com` (canonical on each public page), business details (schema.org JSON-LD on the home page, facts only from `legal.ts`), and the share picture (`src/app/opengraph-image.tsx`). `public/llms.txt` for AI tools (optional; Google does not use it).
 - **Hidden from Google until test mode is off.** The public pages may be listed only when `QP_SKIP_EMAIL_VERIFICATION` is not `1`, `QP_HIDE_FROM_SEARCH` is not `1`, and the page is opened on www.qaaraanpay.com. Until then every page says noindex and robots.txt says `Disallow: /`. `/api/health` shows `searchEnginesAllowed`. qaaraan-pay.vercel.app and preview links are never listed.
@@ -263,6 +284,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: he could not tell the admin side from the group side, and the old staff screens looked like a "baby dashboard". Rebuilt (see "Staff dashboard"): home with every action, Money, group controls, own roles, every screen size. Guide with pictures: `docs/reports/2026-12-26/Qaaraan-Pay-staff-dashboard-guide.pdf`. 171 tests pass; tried in the browser as super admin, admin, support, an own role, a head and a member, from 320 to 1920 wide.
 - 26 Dec 2026: Dahir and a colleague found Android easier (one Install button). Apple does not let a website show an install button on iPhone, so the iPhone guide now has a drawn picture for each step, with a blue ring where to tap, and the steps that worked on his iPhone. The same pictures are in the phone PDF guide.
 - 26 Dec 2026: Dahir put Qaaraan Pay on his iPhone. Safari's toolbar was shrunk and the arrow in the in-app guide is only a picture, so the working steps are: tap the address at the bottom, Share (or ⋯ then Share), Add to Home Screen (View More if hidden), Add. A PDF to send to people, English and Somali: `docs/reports/2026-12-26/Qaaraan-Pay-put-it-on-your-phone.pdf`.
 - 26 Dec 2026: Dahir: build part 1 of the phone app plan. Qaaraan Pay can be added to the home screen on iPhone and Android (see "Phone app, part 1"). Somali drafts for the new `app.*` lines (approve-then-correct). 152 tests pass; tried as iPhone 13, iPhone SE, Pixel 7 and a computer.

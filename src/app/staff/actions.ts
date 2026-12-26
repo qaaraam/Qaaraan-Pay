@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
-import { StaffError, setLocked, setRole } from "@/lib/staff";
+import { StaffError, deleteCustomRole, giveRoleByEmail, saveCustomRole, setLocked, setRole } from "@/lib/staff";
+import { moveGroup, moveMember } from "@/lib/staff-groups";
 import { sendTestEmail } from "@/lib/email-test";
 
 // Every action checks the signed-in person again on the server. The page is never trusted.
@@ -26,24 +27,74 @@ export async function lockAction(_prev: ActionResult | null, form: FormData): Pr
     if (error instanceof StaffError) return { ok: false, message: error.message };
     throw error;
   }
-  revalidatePath("/staff");
+  revalidatePath("/staff", "layout");
   return { ok: true, message: input.data.lock === "1" ? "Account locked and signed out." : "Account unlocked." };
 }
 
-const roleInput = z.object({ userId: z.string().min(1).max(100), role: z.enum(ASSIGNABLE_ROLES) });
-
-export async function roleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
-  const viewer = await requireStaff("staff.manage");
-  const input = roleInput.safeParse(Object.fromEntries(form));
-  if (!input.success) return { ok: false, message: "Choose a role." };
+/** Runs one staff change and turns its refusals into a message on the page. */
+async function run(work: () => Promise<unknown>, done: string): Promise<ActionResult> {
   try {
-    await setRole(viewer, input.data.userId, input.data.role);
+    await work();
   } catch (error) {
     if (error instanceof StaffError) return { ok: false, message: error.message };
     throw error;
   }
-  revalidatePath("/staff");
-  return { ok: true, message: "Role saved. They will need to sign in again." };
+  revalidatePath("/staff", "layout");
+  return { ok: true, message: done };
+}
+const wrong: ActionResult = { ok: false, message: "Something is missing. Try again." };
+
+/** "ADMIN", "SUPPORT", "USER", or "custom:<id>" for a role the super admin made. */
+const roleChoice = z.union([z.enum(ASSIGNABLE_ROLES), z.string().regex(/^custom:[0-9a-f-]{36}$/)]);
+const readRole = (value: z.infer<typeof roleChoice>) =>
+  value === "ADMIN" || value === "SUPPORT" || value === "USER" ? ([value, null] as const) : (["CUSTOM", value.slice("custom:".length)] as const);
+
+export async function roleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("staff.manage");
+  const input = z.object({ userId: z.string().min(1).max(100), role: roleChoice }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { ok: false, message: "Choose a role." };
+  const [role, customId] = readRole(input.data.role);
+  return run(() => setRole(viewer, input.data.userId, role, customId), "Role saved. They will need to sign in again.");
+}
+
+export async function giveRoleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("staff.manage");
+  const input = z.object({ email: z.string().min(3).max(200), role: roleChoice }).safeParse(Object.fromEntries(form));
+  if (!input.success) return wrong;
+  const [role, customId] = readRole(input.data.role);
+  if (role === "USER") return wrong;
+  return run(() => giveRoleByEmail(viewer, input.data.email, role, customId), "Done. Ask them to sign in again, and their dashboard opens.");
+}
+
+export async function saveRoleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("staff.manage");
+  const input = z
+    .object({ roleId: z.uuid().nullable(), name: z.string().max(100), permissions: z.array(z.string().max(40)).max(20) })
+    .safeParse({ roleId: form.get("roleId"), name: form.get("name"), permissions: form.getAll("permission") });
+  if (!input.success) return wrong;
+  return run(() => saveCustomRole(viewer, input.data.roleId, input.data), input.data.roleId ? "Saved." : "Role made. You can now give it to someone.");
+}
+
+export async function deleteRoleAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("staff.manage");
+  const id = z.uuid().safeParse(form.get("roleId"));
+  return id.success ? run(() => deleteCustomRole(viewer, id.data), "Role deleted.") : wrong;
+}
+
+const moveInput = z.object({
+  groupId: z.uuid(),
+  membershipId: z.union([z.uuid(), z.literal("")]),
+  move: z.enum(["suspend", "remove", "restore"]),
+  reason: z.string().max(200).default(""),
+});
+
+export async function moveAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("groups.view");
+  const input = moveInput.safeParse(Object.fromEntries(form));
+  if (!input.success) return wrong;
+  const { groupId, membershipId, move, reason } = input.data;
+  const done = { suspend: "Suspended.", remove: "Removed.", restore: "Switched back on." }[move];
+  return run(() => (membershipId ? moveMember(viewer, groupId, membershipId, move, reason) : moveGroup(viewer, groupId, move, reason)), done);
 }
 
 export async function testEmailAction(): Promise<ActionResult> {

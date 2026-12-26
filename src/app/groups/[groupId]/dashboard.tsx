@@ -65,7 +65,7 @@ export async function Dashboard({ viewer, loaded }: { viewer: Viewer; loaded: Lo
       <section className="grid gap-3 rounded-3xl bg-deep bg-[radial-gradient(circle_at_100%_0%,var(--color-brand),transparent_60%)] p-4 text-white">
         <div className="min-w-0">
           <h1 className="text-lg font-bold break-words">{group.name}</h1>
-          <p className="text-xs text-lime">{isOdayga ? t("group.youOdayga") : t("group.youMember")}</p>
+          <p className={`my-1 w-fit rounded-full px-3 py-1 text-xs font-bold ${isOdayga ? "bg-lime text-deep" : "border border-white/50"}`}>{isOdayga ? t("dash.headTitle") : t("dash.memberTitle")}</p>
           {group.purpose && <p className="text-xs text-white/75 break-words">{group.purpose}</p>}
         </div>
         <div className="flex items-end justify-between gap-3">

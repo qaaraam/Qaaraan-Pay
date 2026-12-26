@@ -5,7 +5,7 @@ import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { emailOff } from "@/lib/config";
 import { db } from "@/lib/db";
-import { can, type Permission, type PlatformRole } from "@/lib/roles";
+import { allowed, type Permission, type PlatformRole } from "@/lib/roles";
 
 /**
  * Data access layer: the only place pages and actions learn who is signed in.
@@ -16,6 +16,8 @@ export type Viewer = {
   email: string;
   name: string;
   role: PlatformRole;
+  /// Only when role is CUSTOM: the role the super admin made, read fresh each time.
+  customRole?: { name: string; permissions: string[] } | null;
   twoFactorEnabled: boolean;
   /// A small photo as a data: URL, or null. Set from /account. Optional so existing
   /// test fixtures that build a Viewer by hand don't need updating for this field.
@@ -27,7 +29,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!session) return null;
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, name: true, platformRole: true, twoFactorEnabled: true, lockedAt: true, emailVerified: true, image: true },
+    select: { id: true, email: true, name: true, platformRole: true, staffRole: { select: { name: true, permissions: true } }, twoFactorEnabled: true, lockedAt: true, emailVerified: true, image: true },
   });
   if (!user || user.lockedAt || (!user.emailVerified && !emailOff)) return null;
   return {
@@ -35,6 +37,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email: user.email,
     name: user.name,
     role: user.platformRole,
+    customRole: user.staffRole,
     twoFactorEnabled: !!user.twoFactorEnabled,
     image: user.image,
   };
@@ -52,6 +55,6 @@ export async function requireViewer(): Promise<Viewer> {
  */
 export async function requireStaff(permission: Permission): Promise<Viewer> {
   const viewer = await requireViewer();
-  if (!can(viewer.role, permission)) notFound();
+  if (!allowed(viewer, permission)) notFound();
   return viewer;
 }
