@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay: Google and AI search report</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+</style></head><body>
+<h1>Qaaraan Pay: Google and AI search</h1>
+<p class="sub">What was done and what is still missing · updated 26 December 2026 · www.qaaraanpay.com</p>
+
+<div class="box"><b>In short:</b> the website is ready for Google, Bing and AI tools such as ChatGPT, and it is <b>now open to them</b>: the fixes are live and test mode is off. The next step is Google Search Console, so Google finds it sooner.</div>
+
+<h2>1. What I checked</h2>
+<p>I used your Midnimo <b>/seo</b> skill on the live site and read every public page. Nothing was changed on the site during the check.</p>
+<table><tr><th>Problem found</th><th>Now</th></tr>
+<tr><td>Every page told Google "don't list me" (noindex)</td><td class="ok">Fixed: public pages can be listed once test mode is off</td></tr>
+<tr><td>No sitemap.xml</td><td class="ok">Added: www.qaaraanpay.com/sitemap.xml</td></tr>
+<tr><td>No robots.txt (rules for Google and AI bots)</td><td class="ok">Added: allows the public pages, blocks private ones</td></tr>
+<tr><td>No main address, so vercel.app looked like a copy</td><td class="ok">Fixed: every page points to www.qaaraanpay.com; vercel.app stays hidden</td></tr>
+<tr><td>All pages had the same description</td><td class="ok">Fixed: each page has its own title and description</td></tr>
+<tr><td>Home page title was just "Qaaraan Pay"</td><td class="ok">Fixed: "Qaaraan Pay: group savings app, every payment shown"</td></tr>
+<tr><td>No business details for Google and AI (schema)</td><td class="ok">Added: name, address, phone, email, what the app does, the £10 and £1 prices</td></tr>
+<tr><td>No picture when the link is shared on WhatsApp</td><td class="ok">Added: a blue share picture with the name and slogan</td></tr>
+<tr><td>Common questions missing</td><td class="ok">Added 4: Is it a bank? Which banks? How much? Somali?</td></tr>
+<tr><td>No llms.txt (a short summary for AI tools)</td><td class="ok">Added. Optional: Google says it doesn't use it</td></tr>
+</table>
+<p><small>Kept hidden on purpose: sign-in, sign-up, account, groups, staff, invite links. Tests: 149 passed at the time. Pull request: qaaraam/Qaaraan-Pay#11.</small></p>
+
+<div class="keep"><h2>2. Where it stands, and what is next</h2>
+<table><tr><th></th><th>Step</th><th>Status</th></tr>
+<tr><td class="n">1</td><td><b>Fixes put live</b> (pull request 11, merged and published by Vercel).</td><td class="ok">Done</td></tr>
+<tr><td class="n">2</td><td><b>Test mode turned off.</b> The site is now open to Google: www.qaaraanpay.com/api/health shows <b>searchEnginesAllowed: true</b>, and the orange "Test version" banner is gone.</td><td class="ok">Done</td></tr>
+<tr><td class="n">3</td><td><b>Google Search Console</b> (free, search.google.com/search-console): add the domain qaaraanpay.com, verify with the TXT record it gives you (add it in Cloudflare, DNS), then send the sitemap: www.qaaraanpay.com/sitemap.xml</td><td class="w">Next: Dahir, Claude guides</td></tr>
+<tr><td class="n">4</td><td><b>Bing Webmaster Tools</b> (free, bing.com/webmasters): sign in and import from Google Search Console in one click. Bing also feeds Copilot and partly ChatGPT search.</td><td class="w">After step 3</td></tr>
+<tr><td class="n">5</td><td>After 2 to 4 weeks, look at Search Console to see which searches show the site.</td><td class="w">Later</td></tr>
+</table></div>
+<div class="box"><b>One thing to decide:</b> the price section on the home page still says "This is a test version. Nothing is charged now", because card payments (Stripe) are not switched on yet. Google may show this text. It goes away by itself when payments are on, or the wording can be changed sooner.</div>
+<div class="box blue"><b>The "new Google thing":</b> Google's AI answers are called <b>AI Overviews</b> and <b>AI Mode</b>. There is nothing extra to switch on: once Google lists the site, it can appear in them. The new questions and business details help it.</div>
+
+<h2>3. Still missing: details only you can give</h2>
+<table><tr><th></th><th>What</th><th>Why it matters</th></tr>
+<tr><td class="n">1</td><td><b>ICO registration number</b> (data protection fee, about £52 a year, check on ico.org.uk). Don't pay until you decide.</td><td>UK law for apps that keep personal data. The privacy page still shows "to be added".</td></tr>
+<tr><td class="n">2</td><td><b>Business name</b>: Qaaraan Pay, Midnimo, or a new company (with its Companies House number)</td><td>Google and AI tools trust a real, named business. Used in the privacy page and the business details.</td></tr>
+<tr><td class="n">3</td><td><b>Year started</b> (optional)</td><td>Added to the business details.</td></tr>
+<tr><td class="n">4</td><td><b>Social media pages</b> for Qaaraan Pay (Facebook, TikTok, YouTube, LinkedIn), if you make them</td><td>Linked from the business details, so Google and AI know they belong together.</td></tr>
+<tr><td class="n">5</td><td><b>support@ and info@ working</b>: Cloudflare, Email, Email Routing, forward them to your own inbox</td><td>The emails are on every page and in the business details.</td></tr>
+<tr><td class="n">6</td><td><b>Somali for the 4 new questions</b>: approve, or tell me the words</td><td>Somali screens show them in English until then.</td></tr>
+<tr><td class="n">7</td><td><b>Somali search words</b>: what people type when they look for a group collection</td><td>So the pages use the same words.</td></tr>
+</table>
+<p><b>Address:</b> your address (350/A Howard Way, Interchange Park, Newport Pagnell, MK16 9PY) is already on every page and in the business details. Nothing to add.</p>
+<p><b>Google Business Profile:</b> only if customers can visit that address. An online-only app usually can't have one, so skip it unless that's an office open to the public.</p>
+
+<h2>4. Later, to grow</h2>
+<ul>
+<li>Real reviews from your first groups (for example Trustpilot). Never paid or fake reviews.</li>
+<li>Links from mosques, community groups and Somali websites to www.qaaraanpay.com.</li>
+<li>A short video or post that explains the app, linking to the site.</li>
+<li>Separate Somali web addresses, if Google in Somali becomes important.</li>
+</ul>
+<p><small>All steps in this report are free except the ICO fee. Paid SEO tools (Semrush and similar) were not used.</small></p>
+</body></html>
