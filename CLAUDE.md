@@ -1,6 +1,6 @@
 # Qaaraan Pay (group savings app)
 
-Project memory. Read this first. Last updated: 13 December 2026.
+Project memory. Read this first. Last updated: 26 December 2026.
 
 **The full app is planned in `PLAN.md` (roles, fees, privacy, technology, phases, costs). Read it before any build work.**
 
@@ -8,7 +8,23 @@ Project memory. Read this first. Last updated: 13 December 2026.
 A group saves money together for one agreed purpose. People register in an app, join their group, and everyone sees the same statement: money in, money out, the balance and the goal. This is its own repository: https://github.com/qaaraam/Qaaraan-Pay (private). `README.md` is the short map; this file holds the detail.
 
 ## Status
-Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 to 5 are built** (base, groups, money, payments, chat). Live at https://qaaraan-pay.vercel.app (test mode, emails off). Payments stay off until Stripe keys are added. Next: test payments with Stripe test cards, then phase 6 (launch: Somali text, security check, privacy policy, real Stripe and email). **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+Its own project since 13 Dec 2026. Dahir approved `PLAN.md` on 13 Dec. **Phases 1 to 5 are built** (base, groups, money, payments, chat) and most of phase 6. **Pay for nothing without live costs and his go.** He wants simple logic questions decided without asking him, and listed in `PLAN.md` or below.
+
+**Where it stands on 26 Dec 2026:**
+- Live at **https://www.qaaraanpay.com** (qaaraanpay.com and .net redirect to www; DNS in Cloudflare). The old qaaraan-pay.vercel.app still works but is hidden from Google.
+- **Test mode is off** (`QP_SKIP_EMAIL_VERIFICATION` removed): new people confirm their email. Resend email works (`RESEND_API_KEY`, `EMAIL_FROM` set). Google may list the public pages (`searchEnginesAllowed: true`).
+- Dahir is **super admin** on the live site and has two-step login on. The group head must use two-step login (email code).
+- **Payments still off** (no Stripe keys), so the home price section says "This is a test version. Nothing is charged now." Dahir: reword later.
+- Reports and the **How to use guide** (PDF with pictures, for heads and members) are in `docs/reports/2026-12-26/`.
+- **Still to do:** Stripe (test cards, then live), ICO number and business name in `legal.ts`, support@ and info@ mail routing, Somali approval of the newer lines, Google Search Console (Dahir's colleague has the guide), a short explainer video later (reuse the guide's pictures), check `QP_MASTER_KEY` is backed up.
+
+## How Dahir works (read this first)
+- He talks by voice in plain English, often with a voice assistant alongside. "Qaran Bay", "Karan Bay" and similar mean Qaaraan Pay. Reply short and plain, with numbered steps and the exact button names.
+- He doesn't use code. Commands for him go in their own copyable blocks; he runs them in **PowerShell** on his Windows laptop, project folder `C:\Users\home\Documents\Qaaraan-Pay` (`git pull` there brings GitHub's changes down).
+- After each piece of work: offer a pull request, give the link and the two merge steps (Merge pull request, Confirm merge), then offer to watch it. He usually merges straight away.
+- He wants a small report when work is finished, as a **PDF made from HTML**, kept in `docs/reports/<date>/` (see "Reports and PDFs").
+- Guides for people use pictures from a test copy of the app with made-up names, never real data.
+- Never ask him to paste secrets (database address, keys) into chat.
 
 ## How to run it on this computer
 1. `npm install` (first time only).
@@ -240,6 +256,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: keep everything in the notes so a new chat needs no explaining. Status brought up to date and a "How Dahir works" section added.
 - 26 Dec 2026: Dahir: a How to use guide for people, as a PDF with pictures (`docs/reports/2026-12-26/Qaaraan-Pay-how-to-use-guide.pdf`): the group head from sign-up, email, two-step login, opening the group and inviting; a member from the invite link to joining and "I paid in"; and what everyone sees after the head adds a bank statement (Home, Statement, monthly reports), with a made-up 5-payment example. Pictures from a test copy with made-up names. A short explainer video may come later.
 - 26 Dec 2026: Dahir: keep every PDF and report in the project folder. Today's three PDFs and their HTML are in `docs/reports/2026-12-26/`; `scripts/make-report-pdf.mjs` remakes a PDF from its HTML.
 - 26 Dec 2026: Dahir: two-step login by a 6-digit email code instead of an authenticator app, required for the group head only, with "Trust this phone for 30 days". `src/lib/auth.ts` (otpOptions), sign-in code page, Security page, banners on the group and new-group pages. 152 tests pass; tried the whole journey on a phone-sized screen (switch on, sign in with code, trusted phone signs in without one).
