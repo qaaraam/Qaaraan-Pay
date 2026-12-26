@@ -680,6 +680,7 @@ export const en = {
   "stop.groupSuspended": "Qaaraan Pay has suspended this group for now. Nobody in the group can open it. The records are kept.",
   "stop.groupRemoved": "Qaaraan Pay has removed this group. Nobody in the group can open it. The records are kept.",
   "stop.memberSuspended": "Qaaraan Pay has suspended your place in this group for now. Your payments and records are kept.",
+  "stop.stillPaying": "Your £1 a month carries on while you are suspended. It stops if you are removed or close your account, or you can stop it here.",
   "stop.memberRemoved": "Qaaraan Pay has removed you from this group. Your past payments stay in the group's statement.",
   "stop.reason": "Reason: {reason}",
   "stop.contact": "If you think this is wrong, contact our support and give them this group code: {code}.",

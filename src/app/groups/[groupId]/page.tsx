@@ -38,6 +38,12 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <h1 className="text-3xl font-bold break-words">{stopped.name}</h1>
           <p className="text-lg">{t(`stop.${stopped.stop}`)}</p>
           {stopped.reason && <p className="rounded-xl bg-bad-soft p-3 text-bad break-words">{t("stop.reason", { reason: stopped.reason })}</p>}
+          {stopped.stillPaying && (
+            <>
+              <p>{t("stop.stillPaying")}</p>
+              <PayButton groupId={groupId} kind="manage" label={t("bill.manage")} />
+            </>
+          )}
           <p>{t("stop.contact", { code: stopped.code })}</p>
           {OPERATOR.email && (
             <a href={`mailto:${OPERATOR.email}`} className="inline-flex min-h-11 items-center font-semibold underline">

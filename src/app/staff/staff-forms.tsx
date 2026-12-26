@@ -29,6 +29,7 @@ export function LockForm({ userId, locked }: { userId: string; locked: boolean }
         Reason (saved in the access log)
         <input name="reason" required minLength={5} maxLength={200} className="mt-1 block min-h-11 w-64 rounded-lg border border-mute/50 px-3 text-[16px] font-normal" />
       </label>
+      <p className="max-w-sm text-sm">They cannot sign in. Any £1 a month carries on. To stop it, remove them from the group.</p>
       <div className="flex gap-2">
         <button className={`${small} bg-bad text-white`} disabled={pending}>
           Lock account
@@ -160,7 +161,7 @@ const MOVES = {
   suspend: {
     button: "Suspend",
     group: "Nobody in the group can open it until you switch it back on. Nothing is deleted, and the £1 a month is not taken meanwhile. The group head gets an email and sees your reason.",
-    member: "This member cannot open the group until you switch them back on. Their £1 a month is not taken meanwhile. They get an email and see your reason.",
+    member: "This member cannot open the group until you switch them back on. Their £1 a month carries on until they are removed or close their account. They get an email and see your reason.",
   },
   remove: {
     button: "Remove",

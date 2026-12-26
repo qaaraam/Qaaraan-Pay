@@ -208,6 +208,24 @@ describe("suspending and removing one member", () => {
     expect(await loadGroup(musa, groupId)).not.toBeNull();
   });
 
+  it("keeps charging a suspended member until they are removed", async () => {
+    stripeOn();
+    const update = vi.spyOn(stripe().subscriptions, "update").mockResolvedValue({ status: "active", items: { data: [] } } as never);
+    const cancel = vi.spyOn(stripe().subscriptions, "cancel").mockResolvedValue({} as never);
+    await db.membership.update({ where: { id: musaId }, data: { subscriptionId: `sub_s_${run}`, subscriptionStatus: "active" } });
+    await moveMember(admin, groupId, musaId, "suspend", "Rude in the chat");
+    expect(update).not.toHaveBeenCalled();
+    expect(await stoppedIn(musa, groupId)).toMatchObject({ stillPaying: true });
+    // A whole-group suspension pauses everyone, and afterwards theirs carries on again too.
+    await moveGroup(admin, groupId, "suspend", "Short check");
+    await moveGroup(admin, groupId, "restore", "");
+    expect(update.mock.calls.filter((c) => c[0] === `sub_s_${run}`).map((c) => c[1])).toEqual([{ pause_collection: { behavior: "void" } }, { pause_collection: "" }]);
+    await moveMember(boss, groupId, musaId, "remove", "Broke the terms");
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(`sub_s_${run}`);
+    await moveMember(boss, groupId, musaId, "restore", "");
+    expect(await stoppedIn(musa, groupId)).toBeNull();
+  });
+
   it("a removed member cannot use an invite link, and can be brought back by staff", async () => {
     await moveMember(boss, groupId, musaId, "remove", "Broke the terms");
     expect((await loadGroup(head, groupId))?.members).toHaveLength(2);

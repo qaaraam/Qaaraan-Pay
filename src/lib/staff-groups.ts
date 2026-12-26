@@ -199,8 +199,9 @@ type Sub = { id: string; subscriptionId: string | null; subscriptionStatus: stri
 const LIVE_SUB = new Set(["active", "trialing", "past_due"]);
 
 /**
- * Nobody is charged £1 for a group they cannot open. Suspended: Stripe stops collecting.
- * Removed: the £1 a month is cancelled. Runs before our own change, and is safe to run twice,
+ * A whole group suspended: Stripe stops collecting its members' £1, as they did nothing wrong.
+ * One member suspended: their £1 a month carries on until they are removed (Dahir, 26 Dec 2026), so
+ * moveMember calls this only to remove. Removed: the £1 a month is cancelled. Runs before our own change, and is safe to run twice,
  * so if Stripe fails nothing is half done and staff can press the button again.
  */
 async function moveSubscriptions(members: Sub[], move: StaffMove) {
@@ -232,8 +233,7 @@ export async function moveGroup(viewer: Viewer, groupId: string, move: StaffMove
   const g = await db.group.findUnique({ where: { id: groupId }, select: { odaygaId: true, suspendedAt: true, removedAt: true } });
   if (!g || !allowed(viewer, "groups.view")) throw new StaffError("That group was not found.");
   const text = checkMove(viewer, move, g.removedAt ? "removed" : g.suspendedAt ? "suspended" : "open", reason);
-  // A member suspended on their own stays as they are when the group comes back.
-  const members = await db.membership.findMany({ where: { groupId, status: "ACTIVE", ...(move === "restore" ? { suspendedAt: null } : {}) }, select: SUB_FIELDS });
+  const members = await db.membership.findMany({ where: { groupId, status: "ACTIVE" }, select: SUB_FIELDS });
   await moveSubscriptions(members, move);
   const now = new Date();
   await db.group.update({
@@ -251,13 +251,13 @@ export async function moveGroup(viewer: Viewer, groupId: string, move: StaffMove
 export async function moveMember(viewer: Viewer, groupId: string, membershipId: string, move: StaffMove, reason: string) {
   const m = await db.membership.findUnique({
     where: { id: membershipId },
-    select: { ...SUB_FIELDS, groupId: true, userId: true, role: true, status: true, suspendedAt: true, staffRemovedAt: true, group: { select: { suspendedAt: true, removedAt: true } } },
+    select: { ...SUB_FIELDS, groupId: true, userId: true, role: true, status: true, suspendedAt: true, staffRemovedAt: true },
   });
   // Someone who left, or whom the odayga removed, is not ours to bring back.
   if (!m || m.groupId !== groupId || !allowed(viewer, "groups.view") || (m.status !== "ACTIVE" && !m.staffRemovedAt)) throw new StaffError("That member was not found.");
   if (m.role === "ODAYGA") throw new StaffError("This is the group head. Suspend or remove the whole group instead.");
   const text = checkMove(viewer, move, m.staffRemovedAt ? "removed" : m.suspendedAt ? "suspended" : "open", reason);
-  if (!(move === "restore" && (m.group.suspendedAt || m.group.removedAt))) await moveSubscriptions([m], move);
+  if (move === "remove") await moveSubscriptions([m], move);
   const now = new Date();
   await db.membership.update({
     where: { id: membershipId },

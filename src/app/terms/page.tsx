@@ -88,7 +88,9 @@ export default function TermsPage() {
       </ul>
       <p>
         If you do, we may pause or close your account, or suspend or remove a member or a group. We may also suspend or remove a group when our
-        fees are not paid. The group&apos;s records are kept, and we do not take the £1 a month while you cannot open the group. Unless it would be unsafe or against the law, we will tell you why and you can reply.
+        fees are not paid. The group&apos;s records are kept, and we do not take the £1 a month while a
+        whole group is suspended. <b>If only your place or your account is suspended or locked, your £1 a month carries on</b> until you stop it, you
+        are removed or your account is closed. You can ask us at {email} to stop it. Unless it would be unsafe or against the law, we will tell you why and you can reply.
       </p>
 
       <h2>Your content</h2>

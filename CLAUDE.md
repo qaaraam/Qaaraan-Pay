@@ -254,7 +254,7 @@ None yet.
 - Pages: Home, Money, Groups (and one group), Accounts, Staff and roles, Access log, Test email. Shared pieces in `parts.tsx`, `group-rows.tsx`, `icons.tsx`.
 - **Permissions** are in `src/lib/roles.ts`. Check a signed-in person with `allowed(viewer, ...)`, never `can(viewer.role, ...)`. Roles the super admin makes are in the table `staff_role` (`User.platformRole = CUSTOM`), read fresh on each page. `staff.manage` can never be ticked.
 - **Groups for staff** (`src/lib/staff-groups.ts`): a group is a code (`G` + 6 characters, also shown to the odayga under Group details) and its head's email; a member is their payment reference. No names, savings, proofs or chat; a test checks that no encrypted field is read.
-- **Suspend, remove, bring back**, for a group or one member, always with a reason. Nothing is deleted. `staffStop` in `groups.ts` closes the group in `loadGroup`, invites, checkout and reminder emails. Suspend pauses the £1 at Stripe; remove cancels it.
+- **Suspend, remove, bring back**, for a group or one member, always with a reason. Nothing is deleted. `staffStop` in `groups.ts` closes the group in `loadGroup`, invites, checkout and reminder emails. Suspending a whole group pauses its members' £1 at Stripe; suspending one member does not (see below); remove cancels it.
 - **Money** (`src/lib/staff-money.ts`, table `fee_payment`): each £10 and £1 really paid to Qaaraan Pay, written down from Stripe once. Never a group's savings.
 
 ## Logic Claude decided for the staff dashboard, 26 Dec 2026 (change any of these)
@@ -262,12 +262,12 @@ None yet.
 - Super admin is still given only by the command on the computer.
 - The odayga cannot be suspended as a member: suspend the group instead. A person staff removed cannot use an invite link.
 - The odayga sees the reason for a suspended group; other members see only that it is suspended. The odayga or member is told by email, with no group data.
-- £1 bills that fall due while suspended are cancelled, and the member is covered until the next one. After a removal, members set up payment again.
+- **Dahir, 26 Dec 2026: someone suspended (or locked) is still charged £1 a month until they are removed or their account is closed.** Claude decided: a whole suspended group is still not charged, as its members did nothing wrong; a suspended member sees that the £1 carries on and can still stop it.
+- £1 bills that fall due while the whole group is suspended are cancelled, and the member is covered until the next one. After a removal, members set up payment again.
 - A removed group still counts as the odayga's one group.
 - The staff screens are English only. New lines for members (`stop.*`, `dash.headTitle`, `dash.memberTitle`, `group.code`) have Somali drafts (approve-then-correct).
 - Terms and privacy wording updated for this (version 2026-12-26).
 - **Open question for Dahir:** should staff see the savings inside groups (today: no)?
-- Known, not changed: an account locked by staff would still be charged £1 a month at Stripe. Decide before payments go live.
 
 ## Search engines (built 26 Dec 2026)
 - `src/lib/seo.ts`: the public pages (home, about, privacy, terms), their titles and descriptions, `robots.txt` (`src/app/robots.ts`), `sitemap.xml` (`src/app/sitemap.ts`), the main address `https://www.qaaraanpay.com` (canonical on each public page), business details (schema.org JSON-LD on the home page, facts only from `legal.ts`), and the share picture (`src/app/opengraph-image.tsx`). `public/llms.txt` for AI tools (optional; Google does not use it).
@@ -298,6 +298,7 @@ None yet.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
 ## Change log
+- 26 Dec 2026: Dahir: someone suspended or locked is still charged £1 a month until removed or deleted. `moveMember` no longer pauses Stripe; terms, staff screens, the suspended member's page and both PDFs say so (one new Somali draft, `stop.stillPaying`).
 - 26 Dec 2026: Dahir: build fixes 1 to 4 from the review, without affecting anything else. See "Safety fixes". Migration `20261226190220_head_change`. All 171 earlier tests and 16 new ones pass; the journeys were tried in the browser on phone and computer sizes. Still for Dahir: add `CRON_SECRET` in Vercel.
 - 26 Dec 2026: Review of permissions, dashboards and pages (`docs/reports/2026-12-26/Qaaraan-Pay-what-is-missing.pdf`). Nothing built from it yet. Fix before Stripe or real groups: leaving, removal and hand-over do not cancel the member's Stripe subscription (and a paused member cannot leave); an accepted proof cannot be undone; nobody can take over from a head who disappears; staff do not need two-step login; `CRON_SECRET` is missing on the live site, so daily emails do not go out.
 - 26 Dec 2026: Dahir: he could not tell the admin side from the group side, and the old staff screens looked like a "baby dashboard". Rebuilt (see "Staff dashboard"): home with every action, Money, group controls, own roles, every screen size. Guide with pictures: `docs/reports/2026-12-26/Qaaraan-Pay-staff-dashboard-guide.pdf`. 171 tests pass; tried in the browser as super admin, admin, support, an own role, a head and a member, from 320 to 1920 wide.

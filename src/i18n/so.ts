@@ -691,6 +691,7 @@ export const so: Dict = {
   "stop.groupSuspended": "Qaaraan Pay ayaa kooxdan hakisay hadda. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
   "stop.groupRemoved": "Qaaraan Pay ayaa kooxdan ka saartay. Qof kooxda ka mid ahi ma furi karo. Diiwaanka waa la hayaa.",
   "stop.memberSuspended": "Qaaraan Pay ayaa booskaaga kooxdan hakisay hadda. Lacagahaaga iyo diiwaankaaga waa la hayaa.",
+  "stop.stillPaying": "£1-kaaga bishii wuu sii socdaa inta aad hakisan tahay. Wuu joogsadaa haddii lagaa saaro kooxda ama aad xirto akoonkaaga, ama halkan ayaad ka joojin kartaa.",
   "stop.memberRemoved": "Qaaraan Pay ayaa kaa saartay kooxdan. Lacagihii aad hore u bixisay waxay ku jirayaan kashfiga kooxda.",
   "stop.reason": "Sababta: {reason}",
   "stop.contact": "Haddii aad u malaynayso inay khalad tahay, la xiriir taageeradayada oo sii koodhka kooxda: {code}.",

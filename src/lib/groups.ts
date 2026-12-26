@@ -92,6 +92,8 @@ export async function stoppedIn(viewer: Viewer, groupId: string) {
     stop,
     name: openGroup(me.group).details.name,
     code: groupCode(groupId),
+    // Suspended on their own: the £1 a month carries on, so they are told, and can still stop it.
+    stillPaying: stop === "memberSuspended" && billingOn() && ["active", "trialing", "past_due"].includes(me.subscriptionStatus ?? ""),
     reason: wholeGroup ? (me.role === "ODAYGA" ? me.group.staffReason : null) : me.staffReason,
   };
 }
