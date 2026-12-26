@@ -11,12 +11,13 @@ export const PERMISSIONS = [
   "accounts.lock", // lock or unlock an account
   "audit.view", // read the access log
   "staff.manage", // give or remove staff roles
+  "notice.send", // send a notification to everyone's phone
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const GRANTS: Record<PlatformRole, readonly Permission[]> = {
-  SUPER_ADMIN: ["staff.area", "accounts.list", "accounts.lock", "audit.view", "staff.manage"],
-  ADMIN: ["staff.area", "accounts.list", "accounts.lock", "audit.view"],
+  SUPER_ADMIN: ["staff.area", "accounts.list", "accounts.lock", "audit.view", "staff.manage", "notice.send"],
+  ADMIN: ["staff.area", "accounts.list", "accounts.lock", "audit.view", "notice.send"],
   SUPPORT: ["staff.area", "accounts.list"],
   USER: [],
 };

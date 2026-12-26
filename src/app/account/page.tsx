@@ -1,4 +1,6 @@
 import { GetAppCard } from "@/components/install-app";
+import { NotificationsCard } from "@/components/notifications";
+import { pushPublicKey } from "@/lib/push";
 import type { Metadata } from "next";
 import { Alert, Avatar, ButtonLink } from "@/components/ui";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -66,6 +68,7 @@ export default async function AccountPage() {
       </nav>
 
       <GetAppCard />
+      <NotificationsCard publicKey={pushPublicKey()} />
 
       {!viewer.twoFactorEnabled && (
         <Alert tone="info">

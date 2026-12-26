@@ -45,6 +45,7 @@ model User {
   sessions   Session[]
   accounts   Account[]
   twoFactors TwoFactor[]
+  pushPhones PushSubscription[]
 
   @@map("user")
 }
@@ -423,4 +424,21 @@ model EmailSent {
 
   @@unique([userId, kind, key])
   @@map("email_sent")
+}
+
+/// A phone or browser where the person switched on notifications. Only the push service's address
+/// and the keys to encrypt to it; no group data. Removed when the push service says it is gone.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// "en" or "so": the language the person used when they switched notifications on.
+  lang      String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscription")
 }

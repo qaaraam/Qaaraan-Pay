@@ -25,6 +25,7 @@ export type AuditAction =
   | "staff.unlocked_account"
   | "staff.changed_role"
   | "staff.sent_test_email"
+  | "staff.sent_notice"
   | "system.super_admin_granted"
   | "group.created"
   | "group.updated"

@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/dal";
 import { ASSIGNABLE_ROLES } from "@/lib/roles";
 import { StaffError, setLocked, setRole } from "@/lib/staff";
 import { sendTestEmail } from "@/lib/email-test";
+import { sendNotice } from "@/lib/staff-notice";
 
 // Every action checks the signed-in person again on the server. The page is never trusted.
 
@@ -49,5 +50,12 @@ export async function roleAction(_prev: ActionResult | null, form: FormData): Pr
 export async function testEmailAction(): Promise<ActionResult> {
   const viewer = await requireStaff("staff.area");
   const result = await sendTestEmail(viewer);
+  return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
+}
+
+export async function noticeAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const viewer = await requireStaff("notice.send");
+  const text = z.string().max(1000).parse(form.get("text") ?? "");
+  const result = await sendNotice(viewer, text);
   return result.ok ? { ok: true, message: result.message } : { ok: false, message: result.message };
 }

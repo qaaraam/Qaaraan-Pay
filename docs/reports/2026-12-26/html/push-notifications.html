@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Qaaraan Pay push notifications: what is built and how to switch them on</title>
+<style>
+@page{size:A4;margin:16mm 15mm}
+body{font:11pt/1.5 "DejaVu Sans",Arial,sans-serif;color:#14213d;margin:0}
+h1{font-size:22pt;color:#0b1f4d;margin:0 0 4px}
+.sub{color:#555;margin:0 0 14px}
+h2{font-size:14pt;color:#0b1f4d;border-bottom:2px solid #2f6fed;padding-bottom:3px;margin:20px 0 8px}
+.box{background:#fff4e0;border-left:4px solid #f5b942;padding:8px 12px;margin:10px 0}
+.box.blue{background:#eaf1ff;border-color:#2f6fed}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:6px 0}
+th,td{border:1px solid #cfd8ea;padding:6px 7px;text-align:left;vertical-align:top}
+th{background:#0b1f4d;color:#fff}
+td.n{width:22px;text-align:center;font-weight:bold}
+td.w{white-space:nowrap;font-weight:bold}
+ol,ul{margin:4px 0 4px 20px;padding:0}li{margin:3px 0}
+.ok{color:#1b7f3b;font-weight:bold}
+tr{page-break-inside:avoid}h2{break-after:avoid}.keep{break-inside:avoid}
+small{color:#666}
+code{font-size:9.5pt;background:#eef2f9;padding:0 3px;border-radius:3px}</style>
+</head><body>
+<h1>Push notifications</h1>
+<p class="sub">Phone app, part 2 · built 26 December 2026 · not live until the pull request is merged and the two keys are added in Vercel</p>
+
+<div class="box"><b>In short:</b> people who added Qaaraan Pay to their phone can turn on notifications. Then they get a notice on the phone when <b>the group head writes</b> to the group or to them, and when <b>you send a notice as admin</b>. It is free. It needs two keys in Vercel, made once.</div>
+
+<h2>What is built</h2>
+<table>
+<tr><th>Who sends</th><th>Who gets it</th><th>What the phone shows</th></tr>
+<tr><td class="w">Group head (odayga), in Group chat</td><td>A message to <b>Everyone</b>: every other member. A message to <b>one person</b>: only that person.</td><td>"The group head sent a message to the group." or "The group head sent you a message." In Somali for people who use Somali. Tapping it opens that chat. <b>The message itself is not shown</b>, like the emails, because it shows on the lock screen.</td></tr>
+<tr><td class="w">Admin or super admin, Staff → <b>Send a notice</b></td><td>Everyone who turned notifications on (not locked accounts).</td><td>The words you write (up to 200 characters). Tapping it opens Qaaraan Pay.</td></tr>
+</table>
+<ul>
+<li>Members turn it on in <b>Account → Notifications on this phone → Turn on</b>, and the phone asks to allow. A slim reminder on the group's Home also has <b>Turn on</b> (× hides it for 30 days).</li>
+<li><b>iPhone:</b> Apple allows notifications only in the app added to the home screen (iOS 16.4 or later). In Safari the card says to add the app first.</li>
+<li>Messages from ordinary members do not send a notice (Claude decided; easy to change).</li>
+<li>Paused members get nothing. Each admin can send one notice every 5 minutes; each one is in the access log.</li>
+</ul>
+<p><img src="img/push/account-card.png" style="width:48%;vertical-align:top"> <img src="img/push/group-home.png" style="width:38%;vertical-align:top"></p>
+<p><img src="img/push/send-a-notice.png" style="width:90%"></p>
+
+<h2>To switch it on (once)</h2>
+<ol>
+<li>Merge the pull request.</li>
+<li>In PowerShell, run <code>npx web-push generate-vapid-keys</code>. It shows a <b>Public Key</b> and a <b>Private Key</b>. Keep the private key secret: never in chat or email.</li>
+<li>Vercel → the Qaaraan Pay project → <b>Settings</b> → <b>Environment Variables</b>. Add <code>VAPID_PUBLIC_KEY</code> (the Public Key) and <code>VAPID_PRIVATE_KEY</code> (the Private Key), for Production. Save.</li>
+<li><b>Deployments</b> → the latest → <b>⋯</b> → <b>Redeploy</b>.</li>
+<li>Check: Staff → <b>Send a notice</b> shows the keys as <b>Set</b>. Turn on notifications on your own phone and send yourself a test notice.</li>
+</ol>
+<p>If the keys are ever changed, everyone has to turn notifications on again. Save both in your password manager.</p>
+
+<h2>Checked</h2>
+<ul>
+<li>159 tests pass, including 7 new ones: who gets each notice, the Somali text, no message text or group name in any notice, private messages only to that person, locked accounts skipped, phones that were removed are forgotten.</li>
+<li>The notification keys and encryption tested together. The final step (a real phone receiving it) needs the live site and a real phone: test browsers here cannot reach Google's or Apple's push service.</li>
+</ul>
+<p><small>Pictures from a test copy with made-up names.</small></p>
+</body></html>
