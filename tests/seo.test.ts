@@ -26,7 +26,7 @@ describe("search engines", () => {
 
   it("puts only the public pages in the sitemap, on www", () => {
     const urls = sitemapEntries(new Date("2026-12-22")).map((e) => e.url);
-    expect(urls).toEqual(["https://www.qaaraanpay.com", "https://www.qaaraanpay.com/about", "https://www.qaaraanpay.com/privacy", "https://www.qaaraanpay.com/terms"]);
+    expect(urls).toEqual(["https://www.qaaraanpay.com", "https://www.qaaraanpay.com/about", "https://www.qaaraanpay.com/help", "https://www.qaaraanpay.com/privacy", "https://www.qaaraanpay.com/terms"]);
   });
 
   it("keeps page titles and descriptions to a length Google shows", () => {

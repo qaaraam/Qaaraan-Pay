@@ -51,6 +51,10 @@ export default function PrivacyPage() {
         <li>
           <b>Emails we send you:</b> a note of which reminders we sent, so you do not get the same one twice.
         </li>
+        <li>
+          <b>Feedback you send us:</b> your message, the kind of page you came from and your email, so our staff can read it and answer.
+          It is deleted when you close your account.
+        </li>
       </ul>
 
       <h2>How we protect it</h2>
