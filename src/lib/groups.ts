@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { audit } from "@/lib/audit";
-import { groupCipher, hashToken, newGroupKey, newInviteToken, unwrapGroupKey, type GroupCipher } from "@/lib/crypto";
+import { groupCipher, hashToken, isTestWrapped, newGroupKey, newInviteToken, rewrapWithMaster, unwrapGroupKey, type GroupCipher } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/dal";
 import { Prisma } from "@/generated/prisma/client";
@@ -42,6 +42,17 @@ export function formatPounds(pence: number): string {
 
 type GroupRow = Prisma.GroupGetPayload<object>;
 
+/**
+ * A group made in test mode is moved to the master key (QP_MASTER_KEY) the first time it is opened
+ * once that key is set, so it no longer depends on the login secret. The data itself is unchanged.
+ */
+async function upgradeTestKey(group: { id: string; wrappedKey: string }) {
+  if (!isTestWrapped(group.wrappedKey)) return;
+  const wrapped = rewrapWithMaster(group.id, unwrapGroupKey(group.id, group.wrappedKey));
+  if (!wrapped) return;
+  await db.group.updateMany({ where: { id: group.id, wrappedKey: group.wrappedKey }, data: { wrappedKey: wrapped } });
+}
+
 function openGroup(group: GroupRow) {
   const c = groupCipher(group.id, unwrapGroupKey(group.id, group.wrappedKey));
   const goal = c.dec("goal", group.goalEnc);
@@ -76,6 +87,7 @@ export async function myGroups(viewer: Viewer) {
     include: { group: true },
     orderBy: { joinedAt: "asc" },
   });
+  await Promise.all(rows.map((m) => upgradeTestKey(m.group)));
   return rows.map((m) => ({ id: m.groupId, role: m.role, name: openGroup(m.group).details.name }));
 }
 
@@ -98,6 +110,7 @@ export async function loadGroup(viewer: Viewer, groupId: string) {
   // A paused member sees only the page asking them to pay. Their records are kept.
   if (access.state === "paused") return null;
 
+  await upgradeTestKey(me.group);
   const { cipher, details } = openGroup(me.group);
   const [rows] = await Promise.all([
     db.membership.findMany({

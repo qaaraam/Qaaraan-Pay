@@ -34,6 +34,25 @@ function testModeKey(): Buffer | null {
 
 const TEST_PREFIX = "test:";
 
+/**
+ * Opens groups that were locked with the test-mode key, whether test mode is still on or not.
+ * Turning test mode off must not lock people out of groups made while it was on (26 Dec 2026).
+ * New groups are never locked this way once test mode is off: see testModeKey and newGroupKey.
+ */
+function testOpeningKey(): Buffer | null {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) return null;
+  return Buffer.from(hkdfSync("sha256", secret, "qaaraan-pay", "group-master-key-test-mode", 32));
+}
+
+export const isTestWrapped = (wrapped: string) => wrapped.startsWith(TEST_PREFIX);
+
+/** The group key locked again with QP_MASTER_KEY, or null while that key is not set. */
+export function rewrapWithMaster(groupId: string, key: Buffer): string | null {
+  if (!masterKeyIsSet()) return null;
+  return seal(masterKey(), key.toString("base64"), `group-key:${groupId}`);
+}
+
 export function masterKeyIsSet(): boolean {
   try {
     masterKey();
@@ -91,8 +110,8 @@ export function newGroupKey(groupId: string): { key: Buffer; wrapped: string } {
 export function unwrapGroupKey(groupId: string, wrapped: string): Buffer {
   const context = `group-key:${groupId}`;
   if (wrapped.startsWith(TEST_PREFIX)) {
-    const test = testModeKey();
-    if (!test) throw new Error("This group was made in test mode, and test mode is off.");
+    const test = testOpeningKey();
+    if (!test) throw new Error("This group was made in test mode, and BETTER_AUTH_SECRET is not set.");
     return Buffer.from(open(test, wrapped.slice(TEST_PREFIX.length), context), "base64");
   }
   return Buffer.from(open(masterKey(), wrapped, context), "base64");
