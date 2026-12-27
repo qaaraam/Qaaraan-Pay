@@ -14,8 +14,8 @@ export const OPERATOR = {
   email: "support@qaaraanpay.com" as string | null,
   /** General questions. */
   infoEmail: "info@qaaraanpay.com",
-  /** The Cal.com calendar behind "Book a call" (/book): username/event. The same one as haldoor.co.uk/book. */
-  calLink: "nur-kasim-m0eszm/30min",
+  /** The Cal.com calendar behind "Book a call" (/book): username/event. */
+  calLink: "qaaraanpay-sg55bb/30min",
   /** ICO registration number, once the data protection fee is paid. */
   icoNumber: null as string | null,
 };

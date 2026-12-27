@@ -336,7 +336,7 @@ None yet.
 
 ## Book a call (built 27 Dec 2026)
 - Dahir: remove the phone number and add Cal.com booking like haldoor.co.uk. `/book` (public, in the sitemap): pick a day, a time, then name and email. Linked from the top bar, the phone menu, the footer and Help. Our phone number is nowhere in the app.
-- `src/lib/booking.ts` asks Cal.com's public API from our server (no key, no Content Security Policy change). Cal.com emails the video link. The calendar is `OPERATOR.calLink` in `legal.ts`, the same one as haldoor.co.uk/book. Its emails say "30 min meeting" and HALDOOR LTD.
+- `src/lib/booking.ts` asks Cal.com's public API from our server (no key, no Content Security Policy change). Cal.com emails the video link. The calendar is `OPERATOR.calLink` in `legal.ts`: Qaaraan Pay's own Cal.com account (`qaaraanpay-sg55bb/30min`, given by Dahir 27 Dec 2026). Its hours and the name on its emails are set in Cal.com.
 - Tests: `tests/booking.test.ts` (Cal.com stood in by a fake). **Never test against the real bookings address: it books a real call.**
 - Claude decided: free times up to 3 months ahead, in the visitor's own time zone; nothing about a booking is stored in the app; the privacy page names Cal.com; Somali lines (`book.*`, `nav.book`) are drafts (approve-then-correct).
 
