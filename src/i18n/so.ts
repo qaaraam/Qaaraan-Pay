@@ -811,6 +811,10 @@ export const so: Dict = {
   "fb.another": "Mid kale dir",
   // Book a call (27 Dec 2026): drafts, approve-then-correct
   "nav.book": "Wicitaan ballanso",
+  "land.bookFree": "Bilaash",
+  "land.bookTime": "30 daqiiqo",
+  "land.bookVideo": "Wicitaan muuqaal ah",
+  "land.bookBtn": "Dooro waqti",
   "book.eyebrow": "Wicitaan ballanso",
   "book.title": "Nala hadal",
   "book.lead": "Wicitaan muuqaal ah oo bilaash ah, 30 daqiiqo, oo ku saabsan Qaaraan Pay. Dooro maalin iyo saacad, linkiga wicitaankana email ayaan kuugu soo diraynaa.",
