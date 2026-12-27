@@ -801,6 +801,10 @@ export const en = {
   "fb.another": "Send another",
   // Book a call (27 Dec 2026)
   "nav.book": "Book a call",
+  "land.bookFree": "Free",
+  "land.bookTime": "30 minutes",
+  "land.bookVideo": "Video call",
+  "land.bookBtn": "Choose a time",
   "book.eyebrow": "Book a call",
   "book.title": "Talk to us",
   "book.lead": "A free 30-minute video call about Qaaraan Pay. Pick a day and a time, and we email you the video link.",

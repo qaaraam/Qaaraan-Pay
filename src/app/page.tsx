@@ -135,6 +135,33 @@ export default async function Home() {
           </dl>
         </section>
 
+        <section className="lp-book" aria-labelledby="book-title">
+          <div className="lp-wrap">
+            <div className="lp-book-card">
+              <div className="lp-book-text">
+                <p className="lp-book-tag">{t("book.eyebrow")}</p>
+                <h2 id="book-title">{t("book.title")}</h2>
+                <p>{t("book.lead")}</p>
+                <ul className="lp-book-facts">
+                  <li>{t("land.bookFree")}</li>
+                  <li>{t("land.bookTime")}</li>
+                  <li>{t("land.bookVideo")}</li>
+                </ul>
+              </div>
+              <div className="lp-book-go">
+                <span className="lp-book-cal" aria-hidden>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h3v3H8z" />
+                  </svg>
+                </span>
+                <Link href="/book" className="lp-btn lp-pale">
+                  {t("land.bookBtn")}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="features" className="lp-section">
           <div className="lp-wrap">
             <div className="lp-head">

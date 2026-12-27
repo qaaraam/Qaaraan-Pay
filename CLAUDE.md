@@ -341,6 +341,7 @@ None yet.
 - Claude decided: free times up to 3 months ahead, in the visitor's own time zone; nothing about a booking is stored in the app; the privacy page names Cal.com; Somali lines (`book.*`, `nav.book`) are drafts (approve-then-correct).
 
 ## Change log
+- 27 Dec 2026: Dahir: a "Book a call" band on the home page, just above Features, like the title band of `/book` (his picture), with the type made a little stronger. Navy card with "Talk to us", the `book.lead` line, three small labels (Free, 30 minutes, Video call) and a **Choose a time** button to `/book` (`.lp-book` in `landing.css`). New lines `land.bookFree`, `land.bookTime`, `land.bookVideo`, `land.bookBtn`; Somali drafts (approve-then-correct). 221 tests pass; tried on iPhone 13 and a 1366-wide laptop in English and Somali.
 - 27 Dec 2026: Dahir: phone number removed everywhere (site, Google details, friends' test guide PDF) and "Book a call" added with Cal.com. See "Book a call". 221 tests pass.
 - 26 Dec 2026: The live build failed after pull requests 28 and 29 were merged one after the other: a new test from 28 (`tests/staff-delete.test.ts`) still called `createInvite` without the person that 29 made required. Fixed in the test; 216 tests pass. The live site kept running the version from 28 until the fix.
 - 26 Dec 2026: Dahir: an invite must work for one person and one email only, and no group may see another. See "Personal invites". No leak between groups was found. How to use guide updated. Report: `docs/reports/2026-12-26/Qaaraan-Pay-personal-invites.pdf`. 206 tests pass.
