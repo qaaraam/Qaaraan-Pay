@@ -33,7 +33,7 @@ export async function PublicHeader() {
             {t("land.trust1")}
           </p>
           <div>
-            <a href={`tel:${OPERATOR.phoneLink}`}>{OPERATOR.phone}</a>
+            <Link href="/book">{t("nav.book")}</Link>
             <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
             <LangSwitch />
           </div>
@@ -64,7 +64,7 @@ export async function PublicHeader() {
               {main.label}
             </Link>
             <Menu label={t("nav.menu")}>
-              {links.map(([href, label]) => (
+              {[...links, ["/book", t("nav.book")] as const].map(([href, label]) => (
                 <a key={href} href={href}>
                   {label}
                   <span aria-hidden>→</span>

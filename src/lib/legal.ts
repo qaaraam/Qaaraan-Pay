@@ -4,7 +4,7 @@
  * new sign-ups then record that they agreed to the new version.
  */
 export const TERMS_VERSION = "2026-12-26";
-export const LEGAL_UPDATED = "26 December 2026";
+export const LEGAL_UPDATED = "27 December 2026";
 
 export const OPERATOR = {
   /** The business that runs Qaaraan Pay and receives the fees (Dahir decides: Midnimo or a new company). */
@@ -14,9 +14,8 @@ export const OPERATOR = {
   email: "support@qaaraanpay.com" as string | null,
   /** General questions. */
   infoEmail: "info@qaaraanpay.com",
-  /** UK number, with the +44 form used for the dial link. */
-  phone: "07751 558462",
-  phoneLink: "+447751558462",
+  /** The Cal.com calendar behind "Book a call" (/book): username/event. */
+  calLink: "qaaraanpay-sg55bb/30min",
   /** ICO registration number, once the data protection fee is paid. */
   icoNumber: null as string | null,
 };
