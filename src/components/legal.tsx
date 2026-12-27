@@ -75,9 +75,9 @@ export async function SiteFooter() {
         <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p className="font-semibold text-white">{t("foot.contact")}</p>
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-6">
-            <a href={`tel:${OPERATOR.phoneLink}`} className={link}>
-              {OPERATOR.phone}
-            </a>
+            <Link href="/book" className={link}>
+              {t("nav.book")}
+            </Link>
             {[OPERATOR.email, OPERATOR.infoEmail].map((email) => (
               <a key={email} href={`mailto:${email}`} className={link}>
                 {email}

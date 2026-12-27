@@ -36,6 +36,10 @@ export const PUBLIC_PAGES = {
     description:
       "How to join a group, pay in and send proof, who can see your group, what it costs and what to do if you cannot sign in to Qaaraan Pay.",
   },
+  "/book": {
+    title: "Book a call",
+    description: "Book a free 30-minute video call with Qaaraan Pay. Pick a day and a time, and we email you the video link.",
+  },
   "/privacy": {
     title: "Privacy policy",
     description: "What Qaaraan Pay keeps, who in your group sees what, how long we keep it and your rights under UK law.",
@@ -94,7 +98,7 @@ export function sitemapEntries(lastModified: Date): MetadataRoute.Sitemap {
     url: `${SITE_URL}${path === "/" ? "" : path}`,
     lastModified,
     changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority: path === "/" ? 1 : path === "/about" || path === "/help" ? 0.8 : 0.3,
+    priority: path === "/" ? 1 : path === "/about" || path === "/help" || path === "/book" ? 0.8 : 0.3,
   }));
 }
 
@@ -110,8 +114,7 @@ export function homeStructuredData() {
     url: SITE_URL,
     logo: `${SITE_URL}/icon.svg`,
     email: OPERATOR.email ?? undefined,
-    telephone: OPERATOR.phoneLink,
-    contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: OPERATOR.email ?? undefined, telephone: OPERATOR.phoneLink, areaServed: "GB", availableLanguage: ["English", "Somali"] },
+    contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: OPERATOR.email ?? undefined, url: `${SITE_URL}/book`, areaServed: "GB", availableLanguage: ["English", "Somali"] },
   };
   if (OPERATOR.address) {
     const m = OPERATOR.address.match(/^(.*),\s*([^,]+),\s*([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})$/i);

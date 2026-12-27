@@ -334,7 +334,14 @@ None yet.
 - **Every report or PDF made for Dahir is kept in the project**, never only in the chat: `docs/reports/<date>/`, the PDF plus the HTML it was made from (`html/`), and a short `README.md` listing them. Make PDFs from HTML with `node scripts/make-report-pdf.mjs <input.html> <output.pdf>`.
 - So far: `docs/reports/2026-12-26/` (Google search report, sign-in and admin report, Google Search Console guide, How to use guide with pictures). SEO checks: `docs/seo/<date>/`.
 
+## Book a call (built 27 Dec 2026)
+- Dahir: remove the phone number and add Cal.com booking like haldoor.co.uk. `/book` (public, in the sitemap): pick a day, a time, then name and email. Linked from the top bar, the phone menu, the footer and Help. Our phone number is nowhere in the app.
+- `src/lib/booking.ts` asks Cal.com's public API from our server (no key, no Content Security Policy change). Cal.com emails the video link. The calendar is `OPERATOR.calLink` in `legal.ts`, the same one as haldoor.co.uk/book. Its emails say "30 min meeting" and HALDOOR LTD.
+- Tests: `tests/booking.test.ts` (Cal.com stood in by a fake). **Never test against the real bookings address: it books a real call.**
+- Claude decided: free times up to 3 months ahead, in the visitor's own time zone; nothing about a booking is stored in the app; the privacy page names Cal.com; Somali lines (`book.*`, `nav.book`) are drafts (approve-then-correct).
+
 ## Change log
+- 27 Dec 2026: Dahir: phone number removed everywhere (site, Google details, friends' test guide PDF) and "Book a call" added with Cal.com. See "Book a call". 221 tests pass.
 - 26 Dec 2026: The live build failed after pull requests 28 and 29 were merged one after the other: a new test from 28 (`tests/staff-delete.test.ts`) still called `createInvite` without the person that 29 made required. Fixed in the test; 216 tests pass. The live site kept running the version from 28 until the fix.
 - 26 Dec 2026: Dahir: an invite must work for one person and one email only, and no group may see another. See "Personal invites". No leak between groups was found. How to use guide updated. Report: `docs/reports/2026-12-26/Qaaraan-Pay-personal-invites.pdf`. 206 tests pass.
 - 26 Dec 2026: Dahir: push notifications work on his and a friend's older and newer iPhones. The phone PDF (`Qaaraan-Pay-put-it-on-your-phone.pdf`, now 6 pages) has a "Switch on notifications" page in English and Somali after the install steps, with pictures of the Account card and the group Home bar (made-up group). The Somali text is a draft (approve-then-correct).
@@ -393,7 +400,7 @@ None yet.
 - 22 Dec 2026: Dahir: keep the Baasey quality but look different from the Quran academy, and fit laptop screens. Now one typeface (DM Sans), inset rounded hero with coin rings, pill menu, mixed feature cards, separate figure tiles, boxed steps. Colours unchanged. Test laptop sizes (1280×600, 1366×650, 1536×730) as well as phones.
 - 22 Dec 2026: Dahir asked for the layout of Baasey.com with the same blue colours: contact bar, two-line logo, underlined menu, hero with an example group card, figures strip, icon cards, footer columns, side panel on sign-in screens; fonts now Plus Jakarta Sans with Fraunces headings. The drawn hero picture (`hero-art.tsx`) is gone. New `land.*` and `foot.*` lines are English in `so.ts` until the Somali is approved. Nothing in the Baasey repo was changed.
 - 22 Dec 2026: Dahir chose the blue design from his `qaaraan-pay-design.html` over black and gold: navy, royal-blue buttons, pale blue, amber; DM Sans; smaller type scale. Same hands logo, recoloured.
-- 22 Dec 2026: Logo is now two hands holding money. Dahir's contact details are in `legal.ts` (address, 07751 558462, support@ and info@qaaraan-pay.com) and the footer. **The domain qaaraan-pay.com is not bought yet, so those emails do not work**; ICO number still empty.
+- 22 Dec 2026: Logo is now two hands holding money. Dahir's contact details are in `legal.ts` (address, a phone number (removed 27 Dec 2026), support@ and info@qaaraan-pay.com) and the footer. **The domain qaaraan-pay.com is not bought yet, so those emails do not work**; ICO number still empty.
 - 22 Dec 2026: New logo (`logo.tsx`, `app/icon.svg`: five people forming one circle, no letter) in every header; hero picture redrawn as the app's group screen with a payment card and "Bixi Qaaraanka".
 - 22 Dec 2026: New hero drawing: phone with the Qaaraan Pay logo, "Bixi Qaaraanka" (Dahir's wording), a payment card, pound notes and coins.
 - 22 Dec 2026: Signed-in logo and a "Website home page" sidebar link lead to `/`; signed-in visitors see "My account" on the home page buttons; hero drawing uses only black, gold, white and grey. `nav.website` is English in `so.ts` until approved.

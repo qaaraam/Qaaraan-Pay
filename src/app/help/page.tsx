@@ -46,9 +46,9 @@ export default async function HelpPage() {
                 <h2>{t("help.stillTitle")}</h2>
                 <p>{t("help.stillText")}</p>
                 <div>
-                  <a href={`tel:${OPERATOR.phoneLink}`} className="lp-btn lp-solid">
-                    {OPERATOR.phone}
-                  </a>
+                  <Link href="/book" className="lp-btn lp-solid">
+                    {t("nav.book")}
+                  </Link>
                   <a href={`mailto:${OPERATOR.email}`} className="lp-btn lp-line">
                     {OPERATOR.email}
                   </a>
